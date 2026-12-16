@@ -1,0 +1,412 @@
+{
+  "12306": {
+    "id": 564818797,
+    "country": "cn",
+    "trackName": "铁路12306",
+    "seller": "(人工核对)"
+  },
+  "ChatGPT": {
+    "id": 6448311069,
+    "country": "us",
+    "trackName": "ChatGPT",
+    "seller": "OpenAI OpCo, LLC"
+  },
+  "Claude": {
+    "id": 6473753684,
+    "country": "us",
+    "trackName": "Claude",
+    "seller": "(人工核对)"
+  },
+  "Gemini": {
+    "id": 6477489729,
+    "country": "us",
+    "trackName": "Gemini",
+    "seller": "(人工核对)"
+  },
+  "DeepSeek": {
+    "id": 6737597349,
+    "country": "cn",
+    "trackName": "DeepSeek - AI 智能助手",
+    "seller": "Hangzhou DeepSeek Artificial Intelligence Co., Ltd"
+  },
+  "Kimi": {
+    "id": 6474233312,
+    "country": "cn",
+    "trackName": "Kimi",
+    "seller": "Beijing Moonshot Technology Co., Ltd"
+  },
+  "豆包": {
+    "id": 6459478672,
+    "country": "cn",
+    "trackName": "豆包 - 生活工作 AI 助手",
+    "seller": "Beijing Chuntian Zhiyun Technology Co., Ltd."
+  },
+  "通义": {
+    "id": 6466733523,
+    "country": "cn",
+    "trackName": "千问",
+    "seller": "(人工核对)"
+  },
+  "Perplexity": {
+    "id": 1668000334,
+    "country": "us",
+    "trackName": "Perplexity: AI Agent & Search",
+    "seller": "Perplexity AI Inc."
+  },
+  "Midjourney": null,
+  "Hugging Face": null,
+  "知乎": {
+    "id": 432274380,
+    "country": "cn",
+    "trackName": "知乎",
+    "seller": "Beijing Zhizhetianxia Technology Co., Ltd."
+  },
+  "微博": {
+    "id": 350962117,
+    "country": "cn",
+    "trackName": "微博",
+    "seller": "SINA Corporation"
+  },
+  "小红书": {
+    "id": 741292507,
+    "country": "cn",
+    "trackName": "小红书 - 你的生活兴趣社区",
+    "seller": "Xingin Information Technology (Shanghai) Co., Ltd"
+  },
+  "豆瓣": {
+    "id": 907002334,
+    "country": "cn",
+    "trackName": "豆瓣",
+    "seller": "(人工核对)"
+  },
+  "V2EX": null,
+  "少数派": {
+    "id": 1191720421,
+    "country": "cn",
+    "trackName": "少数派",
+    "seller": "Shenzhen Shaomai Network Technology Co., Ltd."
+  },
+  "X": {
+    "id": 333903271,
+    "country": "us",
+    "trackName": "X",
+    "seller": "(人工核对)"
+  },
+  "Reddit": {
+    "id": 1064216828,
+    "country": "us",
+    "trackName": "Reddit",
+    "seller": "REDDIT, INC."
+  },
+  "贴吧": null,
+  "虎扑": {
+    "id": 906632439,
+    "country": "cn",
+    "trackName": "虎扑-评分篮球足球游戏影视",
+    "seller": "Shanghai Kuanghui Network Technology Co., LTD"
+  },
+  "哔哩哔哩": {
+    "id": 736536022,
+    "country": "cn",
+    "trackName": "哔哩哔哩-弹幕番剧直播高清视频",
+    "seller": "Shanghai Bilibili Animation Co.,Ltd"
+  },
+  "YouTube": {
+    "id": 544007664,
+    "country": "cn",
+    "trackName": "YouTube",
+    "seller": "Google LLC"
+  },
+  "抖音": {
+    "id": 1142110895,
+    "country": "cn",
+    "trackName": "抖音",
+    "seller": "Beijing Douyin Technology Co., Ltd."
+  },
+  "爱奇艺": {
+    "id": 393765873,
+    "country": "cn",
+    "trackName": "爱奇艺-《两京十五日》成毅领衔全网独播",
+    "seller": "Beijing IQIYI Science & Technology Co., Ltd."
+  },
+  "腾讯视频": null,
+  "优酷": {
+    "id": 336141475,
+    "country": "cn",
+    "trackName": "优酷视频-《无声的回响》独播",
+    "seller": "Youku.com Inc."
+  },
+  "Netflix": {
+    "id": 363590051,
+    "country": "us",
+    "trackName": "Netflix",
+    "seller": "Netflix, Inc."
+  },
+  "斗鱼": {
+    "id": 863882795,
+    "country": "cn",
+    "trackName": "斗鱼",
+    "seller": "(人工核对)"
+  },
+  "网易云音乐": {
+    "id": 590338362,
+    "country": "cn",
+    "trackName": "网易云音乐-数亿音乐畅听",
+    "seller": "Hangzhou Netease Cloud Music Technology Co., Ltd."
+  },
+  "QQ 音乐": {
+    "id": 414603431,
+    "country": "cn",
+    "trackName": "QQ音乐",
+    "seller": "(人工核对)"
+  },
+  "Spotify": {
+    "id": 324684580,
+    "country": "us",
+    "trackName": "Spotify: Music and Podcasts",
+    "seller": "Spotify"
+  },
+  "Apple Music": {
+    "id": 1108187390,
+    "country": "cn",
+    "trackName": "Apple Music",
+    "seller": "Apple Distribution International"
+  },
+  "喜马拉雅": {
+    "id": 876336838,
+    "country": "cn",
+    "trackName": "喜马拉雅「听书社区」电台有声小说相声评书",
+    "seller": "Xi Da (Shanghai) Network Technology Co., Ltd."
+  },
+  "淘宝": null,
+  "京东": {
+    "id": 414245413,
+    "country": "cn",
+    "trackName": "京东-又好又便宜",
+    "seller": "Beijing Jingdong Century Trading Co., Ltd."
+  },
+  "天猫": null,
+  "拼多多": null,
+  "闲鱼": {
+    "id": 510909506,
+    "country": "cn",
+    "trackName": "闲鱼 - 上闲鱼，赚一笔 !",
+    "seller": "Zhejiang Alibaba Xianyu Network Technology Co., Ltd."
+  },
+  "Amazon": {
+    "id": 297606951,
+    "country": "us",
+    "trackName": "Amazon",
+    "seller": "(人工核对)"
+  },
+  "什么值得买": {
+    "id": 518213356,
+    "country": "cn",
+    "trackName": "什么值得买",
+    "seller": "Beijing Zhidemai Technology Co., Ltd."
+  },
+  "GitHub": {
+    "id": 1477376905,
+    "country": "us",
+    "trackName": "GitHub",
+    "seller": "(人工核对)"
+  },
+  "掘金": {
+    "id": 987739104,
+    "country": "cn",
+    "trackName": "稀土掘金",
+    "seller": "(人工核对)"
+  },
+  "Stack Overflow": null,
+  "MDN": null,
+  "Gitee": null,
+  "CSDN": {
+    "id": 1437086352,
+    "country": "cn",
+    "trackName": "CSDN-程序员计算机技术交友学习社区",
+    "seller": "CSDN Network Technology Co., Ltd."
+  },
+  "npm": null,
+  "Vercel": null,
+  "Cloudflare": null,
+  "LeetCode": {
+    "id": 1470936215,
+    "country": "cn",
+    "trackName": "力扣 LeetCode",
+    "seller": "Lingkou Network"
+  },
+  "Can I use": null,
+  "Figma": {
+    "id": 1152747299,
+    "country": "cn",
+    "trackName": "Figma",
+    "seller": "Figma, Inc."
+  },
+  "Dribbble": null,
+  "Behance": {
+    "id": 489667151,
+    "country": "us",
+    "trackName": "Behance – Creative Portfolios",
+    "seller": "Adobe Inc."
+  },
+  "站酷": {
+    "id": 1014933300,
+    "country": "cn",
+    "trackName": "ZCOOL站酷 - 设计师赚钱、找灵感、看资讯社区",
+    "seller": "Beijing ZCOOL Network Technology Co., Ltd."
+  },
+  "Unsplash": {
+    "id": 1290631746,
+    "country": "cn",
+    "trackName": "Unsplash",
+    "seller": "Unsplash Inc"
+  },
+  "Pinterest": {
+    "id": 429047995,
+    "country": "us",
+    "trackName": "Pinterest",
+    "seller": "(人工核对)"
+  },
+  "Canva": {
+    "id": 897446215,
+    "country": "cn",
+    "trackName": "Canva可画-AI辅助社媒图片海报一键制作设计工具",
+    "seller": "Canva Pty Ltd"
+  },
+  "iconfont": null,
+  "Notion": {
+    "id": 1232780281,
+    "country": "cn",
+    "trackName": "Notion: 笔记，任务，AI",
+    "seller": "Notion Labs, Incorporated"
+  },
+  "Gmail": {
+    "id": 422689480,
+    "country": "cn",
+    "trackName": "Gmail - Google 打造的电子邮件服务",
+    "seller": "Google LLC"
+  },
+  "QQ 邮箱": {
+    "id": 473225145,
+    "country": "cn",
+    "trackName": "QQ邮箱",
+    "seller": "Tencent Technology (Shenzhen) Company Limited"
+  },
+  "飞书": {
+    "id": 1401729613,
+    "country": "cn",
+    "trackName": "飞书 - 字节跳动旗下 AI 工作平台",
+    "seller": "Beijing Feishu Technology Co., Ltd."
+  },
+  "语雀": {
+    "id": 1601937668,
+    "country": "cn",
+    "trackName": "语雀 - 文档笔记和知识库工具",
+    "seller": "Ant Financial Hangzhou Network Technology Co., Ltd."
+  },
+  "腾讯文档": {
+    "id": 1370780836,
+    "country": "cn",
+    "trackName": "腾讯文档",
+    "seller": "Tencent Technology (Shenzhen) Company Limited"
+  },
+  "Google 翻译": {
+    "id": 414706506,
+    "country": "us",
+    "trackName": "Google Translate",
+    "seller": "(人工核对)"
+  },
+  "DeepL": {
+    "id": 1552407475,
+    "country": "cn",
+    "trackName": "DeepL 翻译",
+    "seller": "DeepL SE"
+  },
+  "百度网盘": {
+    "id": 547166701,
+    "country": "cn",
+    "trackName": "百度网盘",
+    "seller": "Beijing Duyou Science and Technology Co.,Ltd."
+  },
+  "Google Drive": {
+    "id": 507874739,
+    "country": "cn",
+    "trackName": "Google 云端硬盘",
+    "seller": "Google LLC"
+  },
+  "Trello": {
+    "id": 461504587,
+    "country": "cn",
+    "trackName": "Trello：每日任务跟踪器",
+    "seller": "Trello, Inc."
+  },
+  "36氪": {
+    "id": 593394038,
+    "country": "cn",
+    "trackName": "36氪-财经创业融资产业资讯平台",
+    "seller": "Beijing 36Kr Media Tech Co., Ltd."
+  },
+  "IT之家": {
+    "id": 570610859,
+    "country": "cn",
+    "trackName": "IT之家 - 快速全面客观的科技新闻头条快讯",
+    "seller": "Qingdao Ruanmei Network Technology Co., ltd."
+  },
+  "虎嗅": {
+    "id": 557509598,
+    "country": "cn",
+    "trackName": "虎嗅-科技头条财经新闻热点资讯",
+    "seller": "Beijing Huxiu Information Technology Co., Ltd."
+  },
+  "Hacker News": null,
+  "澎湃新闻": {
+    "id": 878962716,
+    "country": "cn",
+    "trackName": "澎湃新闻-时政新闻资讯",
+    "seller": "Shanghai Dongfang Newspaper Co.Ltd"
+  },
+  "维基百科": {
+    "id": 324715238,
+    "country": "cn",
+    "trackName": "Wikipedia",
+    "seller": "Wikimedia Foundation"
+  },
+  "The Verge": null,
+  "高德地图": {
+    "id": 461703208,
+    "country": "cn",
+    "trackName": "高德地图-高德打车,导航公交地铁出行",
+    "seller": "AutoNavi Information Technology Co. Ltd."
+  },
+  "大众点评": null,
+  "美团": {
+    "id": 423084029,
+    "country": "cn",
+    "trackName": "美团-问美团，都安排",
+    "seller": "Sankuai Technology Co., Ltd."
+  },
+  "携程": {
+    "id": 379395415,
+    "country": "cn",
+    "trackName": "携程旅行-订酒店机票火车票",
+    "seller": "Shanghai Ctrip Commerce Co.,Ltd"
+  },
+  "微信读书": {
+    "id": 952059546,
+    "country": "cn",
+    "trackName": "微信读书",
+    "seller": "(人工核对)"
+  },
+  "Steam": {
+    "id": 495369748,
+    "country": "cn",
+    "trackName": "Steam Mobile",
+    "seller": "Valve Corporation"
+  },
+  "支付宝": {
+    "id": 333206289,
+    "country": "cn",
+    "trackName": "支付宝-你的AI生活伙伴",
+    "seller": "Alipay (Hangzhou) Technology Co., Ltd."
+  }
+}

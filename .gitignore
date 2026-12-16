@@ -1,0 +1,29 @@
+.wxt/
+.output/
+node_modules/
+coverage/
+*.log
+.DS_Store
+dist-web/
+
+# Playwright
+test-results/
+playwright-report/
+
+# Local settings and private data
+.env
+.env.*
+!.env.example
+.codex/
+.workbuddy/
+*.pem
+*.key
+*.p12
+*.local
+*.local.json
+.vscode/
+.idea/
+backups/
+perch-backup*.json
+lifetab-backup*.json
+src/public/app-icons/

@@ -1,0 +1,104 @@
+import { expect, test } from './fixtures';
+
+const w = (id: string, kind: string, size = '2x2') => ({ id, type: 'widget', kind, size });
+
+/** 换成一个全是组件的分组 */
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(
+    (items) => {
+      localStorage.setItem(
+        'lifetab:desktop',
+        JSON.stringify({
+          version: 1,
+          state: { groups: [{ id: 'g', name: 'W', icon: 'House', items }] },
+        }),
+      );
+    },
+    [
+      w('cal', 'calendar'),
+      w('wea', 'weather'),
+      w('todo', 'todo'),
+      w('fx', 'fx'),
+      w('off', 'offwork'),
+      w('world', 'worldclock'),
+      w('hol', 'holiday'),
+      w('alm', 'almanac'),
+    ],
+  );
+  await page.reload();
+  await expect(page.locator('[data-tile-id="cal"]')).toBeVisible();
+});
+
+test('a single click opens the calendar', async ({ page }) => {
+  await page.locator('[data-tile-id="cal"] [data-tile-box]').click();
+  await expect(page.getByRole('dialog', { name: '日历' })).toBeVisible();
+});
+
+test('a single click opens the weather detail', async ({ page }) => {
+  await page.locator('[data-tile-id="wea"] [data-tile-box]').click({ position: { x: 100, y: 60 } });
+  const dialog = page.getByRole('dialog', { name: '天气' });
+  await expect(dialog).toBeVisible();
+  // 测试环境断网：详情页给出重试，而不是空白
+  await expect(dialog.getByRole('button', { name: '重试' })).toBeVisible();
+});
+
+test('typing in a widget does not open it', async ({ page }) => {
+  await page.locator('[data-tile-id="todo"] input').click();
+  await page.keyboard.type('买牛奶');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.locator('[data-tile-id="todo"]')).toContainText('买牛奶');
+});
+
+test('the to-do detail edits the same list', async ({ page }) => {
+  await page.locator('[data-tile-id="todo"] [data-tile-box]').click({ position: { x: 60, y: 14 } });
+  const dialog = page.getByRole('dialog', { name: '待办' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByPlaceholder('添加待办，回车确认').fill('写周报');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-tile-id="todo"]')).toContainText('写周报');
+});
+
+test('dragging a widget does not open it', async ({ page }) => {
+  const box = (await page.locator('[data-tile-id="cal"]').boundingBox())!;
+  await page.mouse.move(box.x + 40, box.y + 40);
+  await page.mouse.down();
+  await page.mouse.move(box.x + 140, box.y + 60, { steps: 8 });
+  await page.mouse.up();
+  await page.waitForTimeout(400);
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('keyboard: Enter on a focused widget opens it', async ({ page }) => {
+  await page.locator('[data-tile-id="cal"] [role="button"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: '日历' })).toBeVisible();
+});
+
+test('new widgets render and open their panels', async ({ page, errors }) => {
+  await expect(page.locator('[data-tile-id="hol"]')).toContainText(/假期|放假/);
+  await expect(page.locator('[data-tile-id="alm"]')).toContainText('宜');
+  await expect(page.locator('[data-tile-id="off"]')).toContainText(/下班|休息日/);
+  await expect(page.locator('[data-tile-id="world"]')).toContainText('纽约');
+
+  await page.locator('[data-tile-id="off"] [data-tile-box]').click();
+  const panel = page.getByRole('dialog', { name: '下班倒计时' });
+  await panel.getByLabel('下班时间').fill('20:30');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-tile-id="off"]')).toContainText('20:30');
+
+  await page.locator('[data-tile-id="world"] [data-tile-box]').click();
+  const world = page.getByRole('dialog', { name: '世界时钟' });
+  await world.getByPlaceholder('搜索城市').fill('悉尼');
+  await world.getByRole('button', { name: /悉尼/ }).click();
+  // 加到列表末尾；上移到第一位后组件上就能看到
+  const mine = world.locator('ul').first();
+  await expect(mine).toContainText('悉尼');
+  await mine.locator('li').last().getByRole('button', { name: '上移' }).click();
+  await mine.locator('li').nth(2).getByRole('button', { name: '上移' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-tile-id="world"]')).toContainText('悉尼');
+  expect(errors).toEqual([]);
+});

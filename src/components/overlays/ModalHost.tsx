@@ -1,0 +1,82 @@
+import { lazy, Suspense } from 'react';
+import { AnimatePresence } from 'motion/react';
+import { ErrorBoundary, isChunkError } from '@/components/ui/ErrorBoundary';
+import { useUI } from '@/store/ui';
+// 命令面板需要「按下即可打字」，不能等异步加载，所以直接打进主包（体积很小）
+import { CommandPalette } from './CommandPalette';
+import { t } from '@/i18n';
+
+// 弹窗按需加载：首屏只加载桌面本身
+const SiteEditor = lazy(() => import('./SiteEditor').then((m) => ({ default: m.SiteEditor })));
+const AddPanel = lazy(() => import('./AddPanel'));
+const SettingsModal = lazy(() => import('./Settings').then((m) => ({ default: m.SettingsModal })));
+const CalendarModal = lazy(() =>
+  import('./CalendarModal').then((m) => ({ default: m.CalendarModal })),
+);
+const GroupEditor = lazy(() => import('./SmallModals').then((m) => ({ default: m.GroupEditor })));
+const CityPicker = lazy(() => import('./SmallModals').then((m) => ({ default: m.CityPicker })));
+const CountdownManager = lazy(() =>
+  import('./SmallModals').then((m) => ({ default: m.CountdownManager })),
+);
+
+const Projects = lazy(() => import('./Projects'));
+const WidgetPanel = lazy(() => import('./WidgetPanel').then((m) => ({ default: m.WidgetPanel })));
+const ImportBookmarks = lazy(() =>
+  import('./ImportBookmarks').then((m) => ({ default: m.ImportBookmarks })),
+);
+
+export function ModalHost() {
+  const modal = useUI((s) => s.modal);
+  return (
+    // 弹窗出错：关掉它并提示，桌面不受影响；下次打开时自动恢复
+    <ErrorBoundary
+      resetKey={modal}
+      fallback={() => null}
+      onError={(e) => {
+        const ui = useUI.getState();
+        ui.closeModal();
+        if (isChunkError(e))
+          ui.toast(t('error.updated'), {
+            label: t('common.refresh'),
+            run: () => location.reload(),
+          });
+        else ui.toast(t('error.openFailed'));
+      }}
+    >
+      <Suspense fallback={null}>
+        <AnimatePresence>
+          {modal?.type === 'site' && modal.siteId && (
+            <SiteEditor key={modal.siteId} siteId={modal.siteId} />
+          )}
+          {(modal?.type === 'widgets' || (modal?.type === 'site' && !modal.siteId)) && (
+            <AddPanel
+              key="add"
+              initial={modal.type === 'widgets' ? 'widgets' : (modal.tab ?? 'custom')}
+              containerId={modal.containerId}
+            />
+          )}
+          {modal?.type === 'settings' && <SettingsModal key="settings" tab={modal.tab} />}
+          {modal?.type === 'calendar' && <CalendarModal key="calendar" almanac={modal.almanac} />}
+          {modal?.type === 'group' && <GroupEditor key="group" groupId={modal.groupId} />}
+          {modal?.type === 'city' && <CityPicker key="city" back={modal.back} />}
+          {modal?.type === 'palette' && <CommandPalette key="palette" query={modal.query} />}
+          {modal?.type === 'projects' && <Projects key="projects" projectId={modal.projectId} />}
+          {modal?.type === 'import' && <ImportBookmarks key="import" />}
+          {modal?.type === 'widget' && (
+            <WidgetPanel key={`widget-${modal.id}`} kind={modal.kind} id={modal.id} />
+          )}
+          {modal?.type === 'countdowns' && (
+            <CountdownManager key="countdowns" editId={modal.editId} />
+          )}
+        </AnimatePresence>
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
+
+/** 预加载常用弹窗，让第一次打开也是瞬开 */
+export function preloadModals() {
+  void import('./SiteEditor');
+  void import('./Settings');
+  void import('./AddPanel');
+}

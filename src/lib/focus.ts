@@ -1,0 +1,96 @@
+import { useEffect } from 'react';
+import { t } from '@/i18n';
+import { useData, type PomodoroMode } from '@/store/data';
+import { useUI } from '@/store/ui';
+import { pad, ymd } from './date';
+
+export function timeLeft(ms: number) {
+  const seconds = Math.max(0, Math.ceil(ms / 1000));
+  return pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60);
+}
+
+export function startFocus(minutes: number, projectId?: string) {
+  const { pomodoro: p, setPomodoro } = useData.getState();
+  if (p.endAt !== null || !Number.isInteger(minutes) || minutes < 1 || minutes > 180) return false;
+  const ms = minutes * 60000;
+  setPomodoro({ mode: 'focus', projectId, sessionMs: ms, endAt: Date.now() + ms, remaining: ms });
+  return true;
+}
+
+// Keep one clock per page even when no timer tile is mounted (minimal mode, new layouts).
+export function useFocusClock() {
+  const endAt = useData((s) => s.pomodoro.endAt);
+  const mode = useData((s) => s.pomodoro.mode);
+  useEffect(() => {
+    if (endAt === null) return;
+    const prev = document.title;
+    const tick = () => {
+      const ms = endAt - Date.now();
+      if (ms <= 0) {
+        complete(endAt);
+        return;
+      }
+      document.title = timeLeft(ms) + ' · ' + t(`pomo.${mode}`);
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => {
+      clearInterval(timer);
+      document.title = prev;
+    };
+  }, [endAt, mode]);
+}
+
+function complete(endAt: number) {
+  const lock = `lifetab:pomo-done:${endAt}`;
+  try {
+    if (localStorage.getItem(lock)) return;
+    localStorage.setItem(lock, '1');
+    setTimeout(() => localStorage.removeItem(lock), 60_000);
+  } catch {
+    /* noop */
+  }
+  const st = useData.getState();
+  const p = st.pomodoro;
+  if (p.endAt !== endAt) return;
+  const today = ymd(new Date());
+  const doneToday = (p.doneDay === today ? p.doneToday : 0) + (p.mode === 'focus' ? 1 : 0);
+  const next: PomodoroMode =
+    p.mode === 'focus' ? (doneToday % 4 === 0 ? 'long' : 'short') : 'focus';
+  st.setPomodoro({
+    mode: next,
+    projectId: undefined,
+    sessionMs: undefined,
+    endAt: null,
+    remaining: p.durations[next] * 60_000,
+    doneToday,
+    doneDay: today,
+  });
+  chime();
+  const msg = t(p.mode === 'focus' ? 'pomo.focusDone' : 'pomo.breakDone');
+  useUI.getState().toast(msg);
+  if ('Notification' in window && Notification.permission === 'granted')
+    new Notification(t('pomo.notifyTitle'), { body: msg });
+}
+
+/** 柔和的两声提示音（WebAudio 合成，无需音频文件） */
+function chime() {
+  try {
+    const ctx = new AudioContext();
+    [0, 0.22].forEach((delay, i) => {
+      const o = ctx.createOscillator();
+      const g = ctx.createGain();
+      o.type = 'sine';
+      o.frequency.value = i ? 1046.5 : 784;
+      g.gain.setValueAtTime(0.0001, ctx.currentTime + delay);
+      g.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + delay + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + delay + 0.6);
+      o.connect(g).connect(ctx.destination);
+      o.start(ctx.currentTime + delay);
+      o.stop(ctx.currentTime + delay + 0.65);
+    });
+    setTimeout(() => void ctx.close(), 1200);
+  } catch {
+    /* noop */
+  }
+}

@@ -1,0 +1,296 @@
+/** 跨组件复用的动作与右键菜单构建器。 */
+import {
+  AppWindow,
+  WandSparkles,
+  BookMarked,
+  Command,
+  Copy,
+  ExternalLink,
+  FolderInput,
+  FolderOpen,
+  FolderX,
+  ImagePlus,
+  LayoutGrid,
+  Maximize2,
+  MonitorPlay,
+  Minimize2,
+  PanelsTopLeft,
+  Pencil,
+  Plus,
+  Settings,
+  SquareDashed,
+  Trash2,
+} from 'lucide-react';
+import { findItem } from '@/lib/layout';
+import { isSafeUrl } from '@/lib/url';
+import { useDesktop } from '@/store/desktop';
+import { useSettings } from '@/store/settings';
+import type { DesktopItem, FolderItem, SiteItem, TileSize, WidgetItem } from '@/store/types';
+import { useUI, type MenuEntry } from '@/store/ui';
+import { hasDetail, openWidget, WIDGETS } from '@/widgets/registry';
+import { t } from '@/i18n';
+
+const ICON = 15;
+
+const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
+export function openUrl(url: string, newTab?: boolean) {
+  if (!isSafeUrl(url)) return;
+  const inNew = newTab ?? useSettings.getState().openInNewTab;
+  if (inNew) window.open(url, '_blank', 'noopener');
+  else window.location.href = url;
+}
+
+/** 切换极简模式：进入时提示怎么退出（双击误触时用户常常不知道发生了什么） */
+export function setMinimal(on: boolean) {
+  useSettings.getState().set('minimal', on);
+  if (on)
+    useUI.getState().toast(t('minimal.entered'), {
+      label: t('minimal.exit'),
+      run: () => useSettings.getState().set('minimal', false),
+    });
+}
+
+export function deleteItem(id: string) {
+  const desk = useDesktop.getState();
+  const removed = desk.removeItem(id);
+  if (!removed) return;
+  const name = removed.type === 'widget' ? WIDGETS[removed.kind].name : removed.name;
+  useUI.getState().toast(t('common.deleted', { name }), {
+    label: t('common.undo'),
+    run: () => useDesktop.getState().undo(),
+  });
+}
+
+function moveToEntries(item: DesktopItem): MenuEntry[] {
+  const desk = useDesktop.getState();
+  const others = desk.groups.filter((g) => g.id !== desk.activeGroupId);
+  if (!others.length) return [];
+  return [
+    { type: 'label', label: t('menu.moveTo') },
+    ...others.map<MenuEntry>((g) => ({
+      label: g.name,
+      icon: <FolderInput size={ICON} />,
+      onSelect: () => {
+        const st = useDesktop.getState();
+        st.checkpoint();
+        st.moveItem(item.id, g.id, g.items.length);
+        useUI.getState().toast(t('menu.movedTo', { group: g.name }), {
+          label: t('common.undo'),
+          run: () => useDesktop.getState().undo(),
+        });
+      },
+    })),
+  ];
+}
+
+export function siteMenu(site: SiteItem, inFolder: boolean): MenuEntry[] {
+  return [
+    {
+      label: t('common.open'),
+      icon: <AppWindow size={ICON} />,
+      onSelect: () => openUrl(site.url, false),
+    },
+    {
+      label: t('menu.openNewTab'),
+      icon: <ExternalLink size={ICON} />,
+      onSelect: () => openUrl(site.url, true),
+    },
+    { type: 'separator' },
+    {
+      label: t('common.edit'),
+      icon: <Pencil size={ICON} />,
+      onSelect: () => useUI.getState().openModal({ type: 'site', siteId: site.id }),
+    },
+    {
+      label: t('menu.copyLink'),
+      icon: <Copy size={ICON} />,
+      onSelect: () => {
+        void navigator.clipboard?.writeText(site.url);
+        useUI.getState().toast(t('menu.linkCopied'));
+      },
+    },
+    ...(inFolder
+      ? [
+          {
+            label: t('menu.moveOutOfFolder'),
+            icon: <FolderX size={ICON} />,
+            onSelect: () => {
+              const st = useDesktop.getState();
+              st.checkpoint();
+              st.moveItem(site.id, st.activeGroupId, Number.MAX_SAFE_INTEGER);
+              const next = useDesktop.getState();
+              next.replaceGroups(next.groups);
+              if (!findItem(useDesktop.getState().groups, useUI.getState().folderId ?? ''))
+                useUI.getState().openFolder(null);
+            },
+          } satisfies MenuEntry,
+        ]
+      : []),
+    ...(inFolder ? [] : [{ type: 'separator' } as MenuEntry, ...moveToEntries(site)]),
+    { type: 'separator' },
+    {
+      label: t('common.delete'),
+      icon: <Trash2 size={ICON} />,
+      danger: true,
+      onSelect: () => deleteItem(site.id),
+    },
+  ];
+}
+
+export function folderMenu(folder: FolderItem): MenuEntry[] {
+  return [
+    {
+      label: t('common.open'),
+      icon: <FolderOpen size={ICON} />,
+      onSelect: () => useUI.getState().openFolder(folder.id),
+    },
+    {
+      type: 'sizes',
+      label: t('common.size'),
+      value: folder.size,
+      options: ['1x1', '2x2'],
+      onSelect: (size) =>
+        useDesktop
+          .getState()
+          .updateItem<FolderItem>(folder.id, { size: size as FolderItem['size'] }),
+    },
+    { type: 'separator' },
+    ...moveToEntries(folder),
+    { type: 'separator' },
+    {
+      label: t('menu.dissolveFolder'),
+      icon: <SquareDashed size={ICON} />,
+      onSelect: () => dissolveFolder(folder.id),
+    },
+    {
+      label: t('menu.deleteFolder'),
+      icon: <Trash2 size={ICON} />,
+      danger: true,
+      onSelect: () => deleteItem(folder.id),
+    },
+  ];
+}
+
+export function dissolveFolder(folderId: string) {
+  const st = useDesktop.getState();
+  const folder = findItem(st.groups, folderId);
+  if (!folder || folder.type !== 'folder') return;
+  st.checkpoint();
+  const groups = st.groups.map((g) => {
+    const i = g.items.findIndex((x) => x.id === folderId);
+    if (i < 0) return g;
+    const items = g.items.slice();
+    items.splice(i, 1, ...folder.children);
+    return { ...g, items };
+  });
+  st.replaceGroups(groups);
+  useUI.getState().openFolder(null);
+}
+
+export function widgetMenu(w: WidgetItem): MenuEntry[] {
+  const def = WIDGETS[w.kind];
+  const extra = def.menu?.() ?? [];
+  return [
+    ...(hasDetail(def)
+      ? [
+          {
+            label: t('menu.expand'),
+            icon: <Maximize2 size={ICON} />,
+            onSelect: () => openWidget(w.kind, w.id),
+          } satisfies MenuEntry,
+        ]
+      : []),
+    ...extra,
+    {
+      type: 'sizes',
+      label: t('common.size'),
+      value: w.size,
+      options: def.sizes,
+      onSelect: (size: TileSize) => useDesktop.getState().updateItem<WidgetItem>(w.id, { size }),
+    },
+    { type: 'separator' },
+    ...moveToEntries(w),
+    { type: 'separator' },
+    {
+      label: t('menu.removeWidget'),
+      icon: <Trash2 size={ICON} />,
+      danger: true,
+      onSelect: () => deleteItem(w.id),
+    },
+  ];
+}
+
+export function desktopMenu(): MenuEntry[] {
+  const ui = useUI.getState();
+  const settings = useSettings.getState();
+  return [
+    {
+      label: t('menu.addSite'),
+      icon: <Plus size={ICON} />,
+      onSelect: () => ui.openModal({ type: 'site' }),
+    },
+    {
+      label: t('menu.addWidget'),
+      icon: <LayoutGrid size={ICON} />,
+      onSelect: () => ui.openModal({ type: 'widgets' }),
+    },
+    {
+      label: t('menu.importBookmarks'),
+      icon: <BookMarked size={ICON} />,
+      onSelect: () => ui.openModal({ type: 'import' }),
+    },
+    { type: 'separator' },
+    {
+      label: t('project.title'),
+      icon: <PanelsTopLeft size={ICON} />,
+      onSelect: () => ui.openModal({ type: 'projects' }),
+    },
+    {
+      label: t('menu.palette'),
+      icon: <Command size={ICON} />,
+      hint: isMac ? '⌘ K' : 'Ctrl K',
+      onSelect: () => ui.openModal({ type: 'palette' }),
+    },
+    {
+      label: t(ui.editing ? 'menu.doneEditing' : 'menu.editHome'),
+      icon: <Pencil size={ICON} />,
+      hint: 'Alt E',
+      onSelect: () => ui.setEditing(!ui.editing),
+    },
+    {
+      label: t(settings.minimal ? 'menu.exitMinimal' : 'menu.minimal'),
+      icon: settings.minimal ? <Maximize2 size={ICON} /> : <Minimize2 size={ICON} />,
+      hint: t('menu.doubleClick'),
+      onSelect: () => setMinimal(!settings.minimal),
+    },
+    { type: 'separator' },
+    {
+      label: t('studio.title'),
+      icon: <WandSparkles size={ICON} />,
+      onSelect: () => ui.openModal({ type: 'settings', tab: 'studio' }),
+    },
+    {
+      label: t('menu.changeWallpaper'),
+      icon: <ImagePlus size={ICON} />,
+      onSelect: () => ui.openModal({ type: 'settings', tab: 'wallpaper' }),
+    },
+    {
+      label: t('menu.standby'),
+      icon: <MonitorPlay size={ICON} />,
+      onSelect: () => ui.setStandby(true),
+    },
+    {
+      label: t('menu.settings'),
+      icon: <Settings size={ICON} />,
+      hint: 'Alt ,',
+      onSelect: () => ui.openModal({ type: 'settings' }),
+    },
+  ];
+}
+
+export function itemMenu(item: DesktopItem, inFolder = false): MenuEntry[] {
+  if (item.type === 'site') return siteMenu(item, inFolder);
+  if (item.type === 'folder') return folderMenu(item);
+  return widgetMenu(item);
+}

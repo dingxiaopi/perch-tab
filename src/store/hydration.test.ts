@@ -1,0 +1,81 @@
+/**
+ * 回归测试：store 在「模块加载时」同步读入本地数据。
+ * 之前 settings 的校验函数用到一个定义在 create() 之后的常量，读入时抛错被 zustand 静默吞掉，
+ * 结果每次打开新标签页设置都回到默认。其它测试都在模块加载之后才手动 rehydrate，所以没发现。
+ * 这里每次都重新导入模块，走真实的启动路径。
+ */
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const write = (key: string, state: unknown) =>
+  localStorage.setItem(key, JSON.stringify({ version: 1, state }));
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.resetModules();
+});
+
+describe('hydration on startup', () => {
+  it('settings with every kind of value', async () => {
+    write('lifetab:settings', {
+      wallpaper: { type: 'live', value: 'stars' },
+      iconSize: 72,
+      customEngines: [{ id: 'x', name: 'X', url: 'https://x.com/?q=%s', color: '#000' }],
+      language: 'en',
+      standbyAuto: true,
+    });
+    const { useSettings } = await import('./settings');
+    expect(useSettings.persist.hasHydrated()).toBe(true);
+    expect(useSettings.getState()).toMatchObject({
+      wallpaper: { type: 'live', value: 'stars' },
+      iconSize: 72,
+      language: 'en',
+      standbyAuto: true,
+    });
+  });
+
+  it('a full settings snapshot written by the app itself', async () => {
+    // 先用默认值完整写一份（和应用自己保存的格式一致），再重新加载
+    const first = await import('./settings');
+    first.useSettings.getState().set('iconSize', 80);
+    (await import('./storage')).flushStorage();
+    vi.resetModules();
+    const { useSettings } = await import('./settings');
+    expect(useSettings.persist.hasHydrated()).toBe(true);
+    expect(useSettings.getState().iconSize).toBe(80);
+  });
+
+  it('v1 → v2 turns off the search-focus blur but keeps other settings', async () => {
+    write('lifetab:settings', { focusBlur: true, iconSize: 70 });
+    const { useSettings } = await import('./settings');
+    expect(useSettings.getState()).toMatchObject({ focusBlur: false, iconSize: 70 });
+  });
+
+  it('desktop', async () => {
+    write('lifetab:desktop', {
+      groups: [
+        {
+          id: 'g',
+          name: 'G',
+          icon: 'House',
+          items: [{ id: 's', type: 'site', name: 'A', url: 'https://a.com' }],
+        },
+      ],
+    });
+    const { useDesktop } = await import('./desktop');
+    expect(useDesktop.persist.hasHydrated()).toBe(true);
+    expect(useDesktop.getState().groups[0]!.items[0]!.id).toBe('s');
+  });
+
+  it('widget data', async () => {
+    write('lifetab:data', {
+      todos: [{ id: 't', text: 'hi', done: false, createdAt: 1 }],
+      offWork: { start: '10:00' },
+      hot: { sources: ['zhihu'], api: '' },
+    });
+    const { useData } = await import('./data');
+    expect(useData.persist.hasHydrated()).toBe(true);
+    expect(useData.getState().todos[0]!.text).toBe('hi');
+    expect(useData.getState().offWork).toMatchObject({ start: '10:00', end: '18:00' });
+    expect(useData.getState().hot.sources).toEqual(['zhihu']);
+  });
+});

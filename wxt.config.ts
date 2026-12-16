@@ -1,0 +1,48 @@
+import tailwindcss from '@tailwindcss/vite';
+import { defineConfig } from 'wxt';
+
+// 浏览器插件模式：覆盖新标签页。
+export default defineConfig({
+  srcDir: 'src',
+  publicDir: 'src/public',
+  modules: ['@wxt-dev/module-react'],
+  vite: () => ({ plugins: [tailwindcss()] }),
+  manifest: {
+    // 名称与描述按浏览器语言显示（src/public/_locales）
+    name: '__MSG_extName__',
+    short_name: 'Perch',
+    description: '__MSG_extDescription__',
+    default_locale: 'en',
+    // declarativeNetRequestWithHostAccess：只为热搜榜补微博接口要求的 Referer（规则见 public/rules.json）
+    permissions: ['storage', 'favicon', 'declarativeNetRequestWithHostAccess'],
+    // 导入书签时才申请
+    optional_permissions: ['bookmarks', 'tabs'],
+    host_permissions: [
+      'https://api.open-meteo.com/*',
+      'https://geocoding-api.open-meteo.com/*',
+      'https://air-quality-api.open-meteo.com/*',
+      'https://api.frankfurter.dev/*',
+      // 热搜榜（不经过中间服务器，直连各站公开接口）
+      'https://weibo.com/*',
+      'https://api.zhihu.com/*',
+      'https://top.baidu.com/*',
+      'https://www.toutiao.com/*',
+      'https://cache.thepaper.cn/*',
+      'https://api.juejin.cn/*',
+      'https://sspai.com/*',
+      'https://hn.algolia.com/*',
+      'https://api.github.com/*',
+      // 编辑图标时从 App Store 搜索（仅用户主动搜索时）
+      'https://itunes.apple.com/*',
+      'https://*.mzstatic.com/*',
+      'https://api.bing.com/*',
+      'https://www.bing.com/*',
+      'https://suggestion.baidu.com/*',
+      'https://v1.hitokoto.cn/*',
+    ],
+    chrome_url_overrides: { newtab: 'newtab.html' },
+    declarative_net_request: {
+      rule_resources: [{ id: 'hot', enabled: true, path: 'rules.json' }],
+    },
+  },
+});

@@ -1,0 +1,422 @@
+import { arrange, gridColumns } from '@/lib/freeGrid';
+import { memo, Suspense, useLayoutEffect, useMemo, useState, useRef } from 'react';
+import { m as motion } from 'motion/react';
+import { Check, Globe, LayoutGrid, Minus, Plus, PencilRuler, ListPlus } from 'lucide-react';
+import { isSafeUrl } from '@/lib/url';
+import { hashString, cn } from '@/lib/utils';
+import { useDesktop } from '@/store/desktop';
+import { useSettings } from '@/store/settings';
+import {
+  itemSize,
+  parseSize,
+  type Cell,
+  type DesktopItem,
+  type FolderItem,
+  type SiteItem,
+  type WidgetItem,
+} from '@/store/types';
+import { useUI } from '@/store/ui';
+import { hasDetail, openWidget, WIDGETS } from '@/widgets/registry';
+import { deleteItem, itemMenu, openUrl } from './actions';
+import { beginPointer } from './drag';
+import { ErrorBoundary, retry } from '@/components/ui/ErrorBoundary';
+import { SiteIcon } from './SiteIcon';
+import { t } from '@/i18n';
+
+export const LAYOUT_SPRING = { type: 'spring', stiffness: 520, damping: 42, mass: 0.9 } as const;
+
+export function Grid({
+  items,
+  containerId,
+  inFolder = false,
+  showAdd = false,
+  cols,
+  free,
+  positions,
+}: {
+  free?: boolean;
+  positions?: Record<string, Cell>;
+  items: DesktopItem[];
+  containerId: string;
+  inFolder?: boolean;
+  showAdd?: boolean;
+  cols: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
+  const icon = useSettings((s) => s.iconSize);
+  const gap = useSettings((s) => s.iconGap);
+  useLayoutEffect(() => {
+    const grid = ref.current;
+    if (!free || !grid) return;
+    const measure = () => setWidth(grid.getBoundingClientRect().width);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(grid);
+    return () => observer.disconnect();
+  }, [free]);
+  const columns = gridColumns(width, icon, gap);
+  const cells = useMemo(
+    () => (free && width ? arrange(items, columns, positions) : undefined),
+    [free, !!width, columns, positions, items],
+  );
+  return (
+    <div
+      ref={ref}
+      className="desk-grid"
+      data-free-cols={cells ? columns : undefined}
+      data-drop-container={containerId}
+      style={{
+        ['--cols' as string]: cols,
+        width: inFolder ? 'calc(var(--cols) * (var(--icon) + var(--gap)) - var(--gap))' : undefined,
+      }}
+    >
+      {items.map((item) => (
+        <Tile
+          cell={cells?.[item.id]}
+          columns={cells ? columns : undefined}
+          key={item.id}
+          item={item}
+          containerId={containerId}
+          inFolder={inFolder}
+        />
+      ))}
+      {showAdd && <AddTile />}
+    </div>
+  );
+}
+
+const Tile = memo(function Tile({
+  item,
+  containerId,
+  inFolder,
+  cell,
+  columns,
+}: {
+  cell?: Cell;
+  columns?: number;
+  item: DesktopItem;
+  containerId: string;
+  inFolder: boolean;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const isDragged = useUI((s) => s.dragId === item.id);
+  const isMergeTarget = useUI((s) => s.mergeTargetId === item.id);
+  const editing = useUI((s) => s.editing);
+  const selectable = editing && !inFolder;
+  const isSelected = useUI((s) => selectable && s.selected.includes(item.id));
+  const showLabels = useSettings((s) => s.showLabels);
+  const { cols, rows } = parseSize(itemSize(item));
+  const label = item.type === 'widget' ? WIDGETS[item.kind].name : item.name;
+  const delay = `${-((hashString(item.id) % 300) / 1000)}s`;
+
+  return (
+    <motion.div
+      ref={ref}
+      layout="position"
+      transition={LAYOUT_SPRING}
+      data-tile-id={item.id}
+      data-container={containerId}
+      className="tile"
+      style={{
+        gridColumn: cell ? `${cell.col + 1} / span ${Math.min(cols, columns!)}` : `span ${cols}`,
+        gridRow: cell ? `${cell.row + 1} / span ${rows}` : `span ${rows}`,
+      }}
+      onPointerDown={(e) => beginPointer(e, item.id, ref.current!)}
+      onClickCapture={(e) => {
+        // 多选：⌘/Ctrl/Shift 点击，或已有选中项时，点击即切换选中
+        if (!selectable || (e.target as HTMLElement).closest('[data-no-select]')) return;
+        const ui = useUI.getState();
+        if (e.metaKey || e.ctrlKey || e.shiftKey || ui.selected.length > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          ui.toggleSelect(item.id);
+        }
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        useUI.getState().openMenu(e.clientX, e.clientY, itemMenu(item, inFolder));
+      }}
+    >
+      <div
+        className={cn('tile-wobble flex size-full flex-col', isDragged && 'opacity-0')}
+        data-wide={cols > 1}
+        style={{ ['--wobble-delay' as string]: delay }}
+      >
+        <div
+          data-tile-box
+          className={cn(
+            'tile-box transition-transform duration-200 ease-out-expo',
+            isMergeTarget && 'scale-[1.12]',
+            isSelected && 'tile-selected scale-[0.92]',
+          )}
+        >
+          {isMergeTarget && item.type === 'site' && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              className="glass absolute -inset-[14%] -z-0 rounded-[calc(var(--radius-px)*1.3)] bg-white/25"
+            />
+          )}
+          {item.type === 'site' && <SiteTile site={item} editing={editing} />}
+          {item.type === 'folder' && (
+            <FolderTile folder={item} editing={editing} highlight={isMergeTarget} />
+          )}
+          {item.type === 'widget' && <WidgetTile widget={item} editing={editing} />}
+        </div>
+        {showLabels && <div className="tile-label text-on-wall">{label}</div>}
+        {editing && <RemoveBadge onClick={() => deleteItem(item.id)} />}
+        {selectable && (
+          <SelectBadge
+            selected={isSelected}
+            onClick={() => useUI.getState().toggleSelect(item.id)}
+          />
+        )}
+      </div>
+    </motion.div>
+  );
+});
+
+function SelectBadge({ selected, onClick }: { selected: boolean; onClick: () => void }) {
+  return (
+    <motion.button
+      data-no-drag
+      data-no-select
+      initial={{ scale: 0 }}
+      animate={{ scale: 1 }}
+      transition={{ type: 'spring', stiffness: 600, damping: 30 }}
+      aria-label={t(selected ? 'desk.deselect' : 'desk.select')}
+      aria-pressed={selected}
+      data-on={selected || undefined}
+      onClick={(e) => {
+        e.stopPropagation();
+        e.preventDefault();
+        onClick();
+      }}
+      className={cn(
+        'select-badge absolute -right-2 -top-2 z-10 flex size-[22px] items-center justify-center rounded-full shadow-[0_2px_6px_rgb(0_0_0/0.3)] transition-[background-color,opacity]',
+        selected
+          ? 'bg-accent text-white'
+          : 'bg-[rgb(60_60_67/0.45)] text-transparent shadow-[0_2px_6px_rgb(0_0_0/0.3),inset_0_0_0_1.5px_rgb(255_255_255/0.85)] backdrop-blur-md hover:bg-[rgb(60_60_67/0.65)]',
+      )}
+    >
+      <Check size={13} strokeWidth={3.2} />
+    </motion.button>
+  );
+}
+
+function RemoveBadge({ onClick }: { onClick: () => void }) {
+  return (
+    <motion.button
+      data-no-drag
+      initial={{ scale: 0 }}
+      animate={{ scale: 1 }}
+      exit={{ scale: 0 }}
+      transition={{ type: 'spring', stiffness: 600, damping: 30 }}
+      aria-label={t('common.delete')}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      className="absolute -left-2 -top-2 z-10 flex size-[22px] items-center justify-center rounded-full bg-[rgb(60_60_67/0.72)] text-white shadow-[0_2px_6px_rgb(0_0_0/0.3),inset_0_0_0_0.5px_rgb(255_255_255/0.2)] backdrop-blur-md transition-colors hover:bg-[#ff453a]"
+    >
+      <Minus size={13} strokeWidth={3} />
+    </motion.button>
+  );
+}
+
+function SiteTile({ site, editing }: { site: SiteItem; editing: boolean }) {
+  const newTab = useSettings((s) => s.openInNewTab);
+  return (
+    <a
+      href={isSafeUrl(site.url) ? site.url : undefined}
+      target={newTab ? '_blank' : undefined}
+      rel="noopener noreferrer"
+      draggable={false}
+      title={site.name}
+      onClick={(e) => {
+        if (editing) {
+          e.preventDefault();
+          useUI.getState().openModal({ type: 'site', siteId: site.id });
+        }
+      }}
+      className="group/site block size-full outline-none"
+    >
+      <div
+        className="size-full shadow-[0_6px_16px_-6px_rgb(0_0_0/0.35)] transition-transform duration-200 ease-out-expo group-hover/site:-translate-y-0.5 group-hover/site:scale-[1.05] group-active/site:scale-95"
+        style={{ borderRadius: 'var(--radius)', opacity: 'var(--icon-opacity)' }}
+      >
+        <SiteIcon name={site.name} url={site.url} icon={site.icon} />
+      </div>
+    </a>
+  );
+}
+
+function FolderTile({
+  folder,
+  editing,
+  highlight,
+}: {
+  folder: FolderItem;
+  editing: boolean;
+  highlight: boolean;
+}) {
+  const big = folder.size === '2x2';
+  const max = big ? 9 : 4;
+  const shown = folder.children.slice(0, folder.children.length > max ? max - 1 : max);
+  const rest = folder.children.length - shown.length;
+  const open = () => useUI.getState().openFolder(folder.id);
+
+  return (
+    <div
+      role="button"
+      tabIndex={0}
+      onClick={open}
+      onKeyDown={(e) => e.key === 'Enter' && open()}
+      className={cn(
+        'glass group/folder size-full p-[12%] transition-[transform,background] duration-200 ease-out-expo hover:scale-[1.04]',
+        highlight ? 'bg-white/35' : 'bg-white/18',
+      )}
+      style={{ borderRadius: big ? 'calc(var(--radius-px) * 1.25)' : 'var(--radius)' }}
+    >
+      <div
+        className={cn(
+          'grid size-full',
+          big ? 'grid-cols-3 grid-rows-3 gap-[10%]' : 'grid-cols-2 grid-rows-2 gap-[14%]',
+        )}
+      >
+        {shown.map((s) => (
+          <div
+            key={s.id}
+            className="relative min-h-0 min-w-0"
+            onClick={(e) => {
+              if (!big || editing) return;
+              e.stopPropagation();
+              openUrl(s.url);
+            }}
+            title={big ? s.name : undefined}
+          >
+            <div
+              className={cn('size-full', big && 'transition-transform hover:scale-110')}
+              style={{ ['--radius' as string]: '26%' }}
+            >
+              <SiteIcon name={s.name} url={s.url} icon={s.icon} />
+            </div>
+          </div>
+        ))}
+        {rest > 0 && (
+          <div className="flex items-center justify-center rounded-[26%] bg-white/20 text-[11px] font-semibold text-white/90">
+            +{rest}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** 点在这些元素上时，交给组件自己处理，不打开详情 */
+const WIDGET_INTERACTIVE =
+  'input, textarea, select, button, a, [contenteditable="true"], [data-no-open]';
+
+function WidgetTile({ widget, editing }: { widget: WidgetItem; editing: boolean }) {
+  const def = WIDGETS[widget.kind];
+  const style = useSettings((s) => s.widgetStyle);
+  const { cols, rows } = parseSize(widget.size);
+  const Comp = def.component;
+  // 单击打开详情（iTab 的交互）；拖拽结束后的 click 已被拖拽引擎吞掉
+  const openable = hasDetail(def) && !editing;
+  const open = () => openWidget(widget.kind, widget.id);
+  return (
+    <div
+      className={cn('wskin size-full', openable && 'cursor-pointer')}
+      data-wstyle={style}
+      style={{ zoom: 'var(--widget-scale)' }}
+      role={openable ? 'button' : undefined}
+      tabIndex={openable ? 0 : undefined}
+      aria-label={openable ? def.name : undefined}
+      onClick={(e) => {
+        if (!openable || (e.target as HTMLElement).closest(WIDGET_INTERACTIVE)) return;
+        open();
+      }}
+      onKeyDown={(e) => {
+        if (openable && e.key === 'Enter' && e.target === e.currentTarget) open();
+      }}
+    >
+      <ErrorBoundary
+        fallback={(error, reset) => (
+          <div
+            className="wcard flex size-full flex-col items-center justify-center gap-2 p-3 text-center"
+            style={{ borderRadius: 'var(--wradius, 22px)' }}
+          >
+            <span className="text-[12px] opacity-70">
+              {t('desk.widgetFailed', { name: def.name })}
+            </span>
+            <button
+              className="rounded-full bg-black/10 px-3 py-1 text-[12px] font-medium hover:bg-black/15"
+              onClick={() => retry(error, reset)}
+            >
+              {t('common.retry')}
+            </button>
+          </div>
+        )}
+      >
+        <Suspense fallback={<div className="wcard size-full animate-pulse" />}>
+          <Comp id={widget.id} size={widget.size} cols={cols} rows={rows} />
+        </Suspense>
+      </ErrorBoundary>
+    </div>
+  );
+}
+
+function AddTile() {
+  const showLabels = useSettings((s) => s.showLabels);
+  return (
+    <motion.div layout="position" transition={LAYOUT_SPRING} className="tile">
+      <button
+        onClick={(e) => openAddMenu(e.currentTarget)}
+        aria-haspopup="menu"
+        className="tile-box glass flex items-center justify-center bg-white/10 text-white/80 transition-[transform,background] duration-200 hover:scale-[1.05] hover:bg-white/20 active:scale-95"
+        style={{ borderRadius: 'var(--radius)' }}
+        aria-label={t('desk.add')}
+      >
+        <Plus size={26} strokeWidth={1.8} />
+      </button>
+      {showLabels && <div className="tile-label text-on-wall opacity-80">{t('desk.add')}</div>}
+    </motion.div>
+  );
+}
+
+/** 桌面「＋」可直接打开添加面板的任一页签。 */
+function openAddMenu(el: HTMLElement) {
+  // 以整个格子（含下方文字）定位，菜单不压住「添加」二字
+  const r = (el.parentElement ?? el).getBoundingClientRect();
+  const ui = useUI.getState();
+  ui.openMenu(r.left, r.bottom + 8, [
+    {
+      label: t('menu.addSite'),
+      icon: <PencilRuler size={16} />,
+      onSelect: () => ui.openModal({ type: 'site' }),
+    },
+    {
+      label: t('widgets.nav.library'),
+      icon: <Globe size={16} />,
+      onSelect: () => ui.openModal({ type: 'site', tab: 'library' }),
+    },
+    {
+      label: t('menu.addWidget'),
+      icon: <LayoutGrid size={16} />,
+      onSelect: () => ui.openModal({ type: 'widgets' }),
+    },
+    {
+      label: t('batch.title'),
+      icon: <ListPlus size={16} />,
+      onSelect: () => ui.openModal({ type: 'site', tab: 'batch' }),
+    },
+  ]);
+}
+
+/** 当前分组 */
+export function useActiveGroup() {
+  return useDesktop((s) => s.groups.find((g) => g.id === s.activeGroupId) ?? s.groups[0]!);
+}

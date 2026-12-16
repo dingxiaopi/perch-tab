@@ -1,0 +1,45 @@
+import { itemSize, parseSize, type Cell, type DesktopItem } from '@/store/types';
+
+export function gridColumns(width: number, icon: number, gap: number) {
+  const count = Math.floor((width + gap) / (icon + gap));
+  return Number.isFinite(count) ? Math.max(1, Math.min(100, count)) : 1;
+}
+
+/** 先保留能放下的原位，再补齐空位。缩窄窗口只临时重排，不改持久化坐标。 */
+export function arrange(
+  items: DesktopItem[],
+  columns: number,
+  saved: Record<string, Cell> = {},
+  move?: { id: string; cell: Cell },
+) {
+  const cells = new Map<string, Cell>();
+  const occupied = new Set<number>();
+  const cursors = new Map<string, number>();
+  function place(item: DesktopItem, cell?: Cell) {
+    const size = itemSize(item);
+    const { cols, rows } = parseSize(size);
+    const span = Math.min(columns, cols);
+    function fits(col: number, row: number) {
+      if (col + span > columns) return false;
+      for (let y = row; y < row + rows; y++)
+        for (let x = col; x < col + span; x++) if (occupied.has(y * columns + x)) return false;
+      return true;
+    }
+    if (!cell) {
+      let i = cursors.get(size) ?? 0;
+      while (!fits(i % columns, Math.floor(i / columns))) i++;
+      cell = { col: i % columns, row: Math.floor(i / columns) };
+      cursors.set(size, i + 1);
+    }
+    if (!fits(cell.col, cell.row)) return;
+    cells.set(item.id, cell);
+    for (let y = cell.row; y < cell.row + rows; y++)
+      for (let x = cell.col; x < cell.col + span; x++) occupied.add(y * columns + x);
+  }
+  const dragged = move && items.find((i) => i.id === move.id);
+  if (dragged) place(dragged, move.cell);
+  for (const item of items)
+    if (!cells.has(item.id) && Object.hasOwn(saved, item.id)) place(item, saved[item.id]);
+  for (const item of items) if (!cells.has(item.id)) place(item);
+  return Object.fromEntries(cells) as Record<string, Cell>;
+}

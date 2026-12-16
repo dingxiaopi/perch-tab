@@ -1,0 +1,118 @@
+/** 界面瞬时状态（不持久化）：编辑模式、弹窗、右键菜单、拖拽、提示。 */
+import type { ReactNode } from 'react';
+import { create } from 'zustand';
+import type { TileSize, WidgetKind } from './types';
+
+export type MenuEntry =
+  | {
+      type?: 'item';
+      label: string;
+      icon?: ReactNode;
+      hint?: string;
+      danger?: boolean;
+      disabled?: boolean;
+      onSelect: () => void;
+    }
+  | { type: 'separator' }
+  | { type: 'label'; label: string }
+  | {
+      type: 'sizes';
+      label: string;
+      value: TileSize;
+      options: TileSize[];
+      onSelect: (s: TileSize) => void;
+    };
+
+export type ModalState =
+  | { type: 'site'; siteId?: string; containerId?: string; tab?: 'custom' | 'library' | 'batch' }
+  | { type: 'widgets'; containerId?: string }
+  | { type: 'settings'; tab?: string }
+  | { type: 'folder'; folderId: string }
+  | { type: 'group'; groupId?: string }
+  | { type: 'calendar'; almanac?: boolean }
+  | { type: 'countdowns'; editId?: string }
+  | { type: 'city'; back?: ModalState }
+  | { type: 'palette'; query?: string }
+  | { type: 'projects'; projectId?: string }
+  | { type: 'widget'; kind: WidgetKind; id: string }
+  | { type: 'import' };
+
+export interface Toast {
+  id: number;
+  message: string;
+  action?: { label: string; run: () => void };
+}
+
+interface UIStore {
+  editing: boolean;
+  menu: { x: number; y: number; entries: MenuEntry[] } | null;
+  modal: ModalState | null;
+  /** 文件夹弹窗独立于 modal，拖拽中可以和桌面并存 */
+  folderId: string | null;
+  searchFocused: boolean;
+  dragId: string | null;
+  mergeTargetId: string | null;
+  toasts: Toast[];
+  /** 编辑模式下的多选 */
+  selected: string[];
+  /** 正在框选 */
+  marquee: boolean;
+  /** 待机（全屏时钟） */
+  standby: boolean;
+
+  setEditing: (v: boolean) => void;
+  openMenu: (x: number, y: number, entries: MenuEntry[]) => void;
+  closeMenu: () => void;
+  openModal: (m: ModalState) => void;
+  closeModal: () => void;
+  openFolder: (id: string | null) => void;
+  setSearchFocused: (v: boolean) => void;
+  setDrag: (dragId: string | null, mergeTargetId?: string | null) => void;
+  toast: (message: string, action?: Toast['action']) => void;
+  dismissToast: (id: number) => void;
+  toggleSelect: (id: string) => void;
+  setSelected: (ids: string[]) => void;
+  setMarquee: (v: boolean) => void;
+  setStandby: (v: boolean) => void;
+}
+
+let toastSeq = 0;
+
+export const useUI = create<UIStore>()((set, get) => ({
+  editing: false,
+  menu: null,
+  modal: null,
+  folderId: null,
+  searchFocused: false,
+  dragId: null,
+  mergeTargetId: null,
+  toasts: [],
+  selected: [],
+  marquee: false,
+  standby: false,
+
+  setEditing: (editing) => set(editing ? { editing } : { editing, selected: [] }),
+  openMenu: (x, y, entries) => set({ menu: { x, y, entries } }),
+  closeMenu: () => set({ menu: null }),
+  openModal: (modal) => set({ modal, menu: null }),
+  closeModal: () => set({ modal: null }),
+  openFolder: (folderId) => set({ folderId, menu: null }),
+  setSearchFocused: (searchFocused) => set({ searchFocused }),
+  setDrag: (dragId, mergeTargetId = null) => {
+    const s = get();
+    if (s.dragId !== dragId || s.mergeTargetId !== mergeTargetId) set({ dragId, mergeTargetId });
+  },
+  toast: (message, action) => {
+    const id = ++toastSeq;
+    set((s) => ({ toasts: [...s.toasts.slice(-2), { id, message, action }] }));
+    setTimeout(() => get().dismissToast(id), action ? 5000 : 2600);
+  },
+  dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+  toggleSelect: (id) =>
+    set((s) => ({
+      selected: s.selected.includes(id) ? s.selected.filter((x) => x !== id) : [...s.selected, id],
+    })),
+  setSelected: (selected) => set({ selected }),
+  setMarquee: (marquee) => set({ marquee }),
+  setStandby: (standby) => set(standby ? { standby, menu: null } : { standby }),
+}));

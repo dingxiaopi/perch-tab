@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <title>Perch</title>
+  <defs>
+    <linearGradient id="sun" x1=".18" y1="0" x2=".76" y2="1">
+      <stop stop-color="#FFE69A"/><stop offset=".5" stop-color="#FFD263"/><stop offset="1" stop-color="#FFB748"/>
+    </linearGradient>
+    <linearGradient id="ink" x1=".34" y1="0" x2=".62" y2="1">
+      <stop stop-color="#253B58"/><stop offset="1" stop-color="#101D33"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="32" fill="url(#sun)"/>
+  <path fill="url(#ink)" fill-rule="evenodd" d="M31 105.8V60C31 38.6 50.9 19.5 70.7 19.5C81 19.5 89 24.6 92.6 31.4Q93.4 32.95 95.1 33.25L102.15 34.6Q104.5 35.05 102.6 36.52L96.6 41.2C93.4 43.7 92.5 46.6 93.6 50.2C94.8 54.2 95.2 57.25 95.2 60.45C95.2 77.4 82.15 88.75 63.7 88.75C50.3 88.75 40.2 95 34.8 106.52C33.8 108.65 31 108.15 31 105.8Z
+M38.6 83C40.3 62.7 55.2 45.6 69.1 45.6C75.6 45.6 79.8 49.9 79.8 55.8C79.8 65.1 71.6 71 59.7 72.45C50.8 73.55 43.85 76.6 38.6 83Z
+M85 35a4 4 0 1 1-8 0a4 4 0 1 1 8 0Z"/>
+</svg>
