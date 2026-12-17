@@ -1,3 +1,5 @@
+<p align="center"><strong>简体中文</strong> | <a href="README.en.md">English</a></p>
+
 <p align="center"><img src="src/public/icon.svg" width="76" alt="栖点"></p>
 
 <h1 align="center">栖点 Perch</h1>
