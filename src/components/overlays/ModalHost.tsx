@@ -24,6 +24,9 @@ const WidgetPanel = lazy(() => import('./WidgetPanel').then((m) => ({ default: m
 const ImportBookmarks = lazy(() =>
   import('./ImportBookmarks').then((m) => ({ default: m.ImportBookmarks })),
 );
+const MigrateImport = lazy(() =>
+  import('./MigrateImport').then((m) => ({ default: m.MigrateImport })),
+);
 
 export function ModalHost() {
   const modal = useUI((s) => s.modal);
@@ -62,6 +65,7 @@ export function ModalHost() {
           {modal?.type === 'palette' && <CommandPalette key="palette" query={modal.query} />}
           {modal?.type === 'projects' && <Projects key="projects" projectId={modal.projectId} />}
           {modal?.type === 'import' && <ImportBookmarks key="import" />}
+          {modal?.type === 'migrate' && <MigrateImport key="migrate" />}
           {modal?.type === 'widget' && (
             <WidgetPanel key={`widget-${modal.id}`} kind={modal.kind} id={modal.id} />
           )}

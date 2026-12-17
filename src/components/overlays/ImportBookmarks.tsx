@@ -163,6 +163,12 @@ export function ImportBookmarks() {
             }}
           />
           {error && <p className="mt-3 text-center text-[12.5px] text-[#ff453a]">{error}</p>}
+          <button
+            onClick={() => useUI.getState().openModal({ type: 'migrate' })}
+            className="mx-auto mt-4 block text-[12.5px] text-accent hover:underline"
+          >
+            {t('import.orMigrate')}
+          </button>
         </div>
       ) : (
         <>
@@ -241,7 +247,7 @@ export function ImportBookmarks() {
   );
 }
 
-function CheckBox({ state }: { state: 'on' | 'off' | 'some' }) {
+export function CheckBox({ state }: { state: 'on' | 'off' | 'some' }) {
   return (
     <span
       className={cn(
