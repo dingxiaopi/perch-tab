@@ -1,0 +1,37 @@
+{
+  "version": "v2",
+  "browserEnv": "chrome",
+  "editionEnv": "pro",
+  "backupType": "local",
+  "time": 1700000000000,
+  "extVersion": "11.0.0",
+  "data": {
+    "site": {
+      "sites": [
+        [
+          { "id": "s-1", "uuid": "u1", "name": "Example", "type": "web", "target": "https://example.com/", "bgType": "image", "bgImage": "https://infinity-permanent.example/icon.png", "bgColor": "#ffffff", "bgText": "", "updatetime": 1 },
+          { "id": "s-2", "uuid": "u2", "name": "文档", "type": "web", "target": "docs.example.org ", "bgType": "color", "bgColor": "rgb(32, 40, 58)", "bgText": "文档", "updatetime": 1 },
+          { "id": "s-3", "uuid": "u3", "name": "Gmail", "type": "app", "target": "infinity://gmail", "bgType": "image", "bgImage": "", "updatetime": 1 },
+          {
+            "id": "folderId-abc",
+            "uuid": "u4",
+            "name": "工作",
+            "type": "folder",
+            "target": "",
+            "children": [
+              { "id": "s-5", "uuid": "u5", "name": "日历", "type": "web", "target": "https://calendar.example.com/", "bgType": "color", "bgColor": "#137864", "bgText": "日", "parentId": "folderId-abc" },
+              { "id": "s-6", "uuid": "u6", "name": "邮件", "type": "web", "target": "https://mail.example.com/", "bgType": "image", "bgImage": "https://cdn.example/m.png", "parentId": "folderId-abc" }
+            ]
+          }
+        ],
+        [
+          { "id": "s-7", "uuid": "u7", "name": "Example 重复", "type": "web", "target": "http://www.example.com", "bgType": "image" },
+          { "id": "s-8", "uuid": "u8", "name": "危险", "type": "web", "target": "javascript:alert(document.cookie)", "bgType": "color", "bgColor": "#f00", "bgText": "!" },
+          { "id": "s-9", "uuid": "u9", "name": "新闻", "type": "web", "target": "https://news.example.net/", "bgType": "color", "bgColor": "#ffd065", "bgText": "新闻" }
+        ]
+      ]
+    },
+    "setting": { "setting": {} },
+    "todo": { "todoList": [] }
+  }
+}

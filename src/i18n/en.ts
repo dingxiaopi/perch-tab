@@ -145,6 +145,7 @@ export const en: Messages = {
   'menu.addSite': 'Add site',
   'menu.addWidget': 'Add widget',
   'menu.importBookmarks': 'Import bookmarks',
+  'menu.migrate': 'Migrate from another new tab',
   'menu.palette': 'Command palette',
   'menu.editHome': 'Edit home',
   'menu.doneEditing': 'Done editing',
@@ -189,6 +190,7 @@ export const en: Messages = {
   'palette.goGroup': 'Go to “{name}”',
   'palette.items': '{n} items',
   'palette.importBookmarks': 'Import browser bookmarks',
+  'palette.migrate': 'Migrate from Infinity / iTab / WeTab',
   'palette.editHomeSub': 'Select, move and delete in bulk',
   'palette.toggleTheme': 'Toggle light / dark panels',
   'palette.randomWallpaper': 'Random wallpaper',
@@ -372,6 +374,32 @@ export const en: Messages = {
   'import.groupName': 'Name',
   'import.summary': '{n} URLs selected; duplicates are skipped',
   'import.submit': 'Import',
+  'import.orMigrate': 'Coming from Infinity, iTab or WeTab? Migrate from another new tab →',
+
+  'migrate.title': 'Migrate from another new tab',
+  'migrate.subtitle':
+    'Import a backup from Infinity, iTab or WeTab, keeping groups, folders and icon colors where possible',
+  'migrate.fromFile': 'Choose or drop a backup file',
+  'migrate.fromFileDesc':
+    'The source is detected automatically. The file is read locally and never uploaded',
+  'migrate.howInfinity': 'Infinity: the .infinity backup file',
+  'migrate.howItab': 'iTab: the .itabdata backup exported locally',
+  'migrate.howWetab': 'WeTab: the backup exported from the account page',
+  'migrate.badFile':
+    'Could not read this file. Please choose a backup exported by Infinity, iTab or WeTab',
+  'migrate.unknown': 'Unrecognized file. Backups from Infinity, iTab and WeTab are supported',
+  'migrate.empty': 'This backup has no sites to import',
+  'migrate.detected': 'Detected: {source} backup',
+  'migrate.page': 'Page {n}',
+  'migrate.groupStats': '{sites} sites · {folders} folders',
+  'migrate.groupSites': '{sites} sites',
+  'migrate.selectAll': 'Select all ({n} groups)',
+  'migrate.summary': 'Creates {groups} groups with {n} sites',
+  'migrate.skipped': 'Skips {n} existing or duplicate URLs',
+  'migrate.unsupported': '{n} widgets or non-web links can’t be migrated',
+  'migrate.imageNote':
+    'Image icons are fetched again from each site; text icons keep their label and color',
+  'migrate.done': 'Migrated {groups} groups and {n} sites from {source}',
 
   'widgets.title': 'Add widget',
   'widgets.subtitle': 'Widgets can be dragged like icons; right-click to resize',
@@ -605,6 +633,8 @@ export const en: Messages = {
   'set.import': 'Import',
   'set.importBookmarks': 'Import browser bookmarks',
   'set.importBookmarks.desc': 'Bookmark folders become icon folders; duplicate URLs are skipped',
+  'set.migrate': 'Migrate from another new tab',
+  'set.migrate.desc': 'Import a backup from Infinity, iTab or WeTab, keeping groups and folders',
   'set.backup': 'Backup',
   'set.export': 'Export backup',
   'set.export.desc':

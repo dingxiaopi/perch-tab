@@ -1,0 +1,47 @@
+{
+  "baseConfig": {
+    "lang": "zh",
+    "searchEngine": [{ "key": "bing", "title": "必应", "href": "https://cn.bing.com/search?q=" }],
+    "useSearch": "bing",
+    "theme": { "mode": "light" }
+  },
+  "navConfig": [
+    {
+      "id": "1",
+      "name": "主页",
+      "icon": "home",
+      "children": [
+        { "id": "a1", "url": "https://github.com/", "type": "icon", "name": "GitHub", "src": "https://files.codelife.cc/website/github.svg", "backgroundColor": "transparent", "view": 2 },
+        { "id": "a2", "url": "https://example.com/team?tab=1", "type": "text", "name": "团队看板", "iconText": "看板", "backgroundColor": "#1581ff" },
+        { "name": "书签管理", "component": "bookmarks", "type": "component", "size": "mini", "id": "w1" },
+        { "id": "a3", "url": "itab://add", "type": "icon", "name": "添加图标", "src": "https://files.codelife.cc/website/add.svg" },
+        { "id": "a4", "url": "chrome://history/", "type": "icon", "name": "历史记录" },
+        { "id": "a5", "url": "javascript:alert(1)", "type": "icon", "name": "脚本" },
+        {
+          "id": "f1",
+          "name": "影音",
+          "size": "2x2",
+          "type": "folder",
+          "children": [
+            { "id": "b1", "url": "https://video.example.org/", "type": "icon", "name": "视频站", "src": "https://files.itab.link/icons/x.svg", "backgroundColor": "#fe65a6" },
+            { "id": "b2", "url": "https://music.example.org/", "type": "text", "name": "音乐", "iconText": "音乐台啊啊", "backgroundColor": "url(https://evil.example/x)" },
+            { "id": "b3", "url": "data:text/html,hi", "type": "icon", "name": "坏链接" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nav_2",
+      "name": "程序员",
+      "icon": "code",
+      "children": [
+        { "id": "c1", "url": "http://github.com", "type": "icon", "name": "GitHub 重复" },
+        { "id": "c2", "url": "https://developer.mozilla.org/zh-CN/", "type": "icon", "name": "MDN" },
+        { "id": "c3", "url": "docs.example.net/guide", "type": "icon", "name": "缺协议" }
+      ]
+    },
+    { "id": "nav_3", "name": "空分组", "icon": "app", "children": [{ "name": "天气", "component": "weather", "type": "component", "id": "w2" }] }
+  ],
+  "notes": [],
+  "todo": []
+}

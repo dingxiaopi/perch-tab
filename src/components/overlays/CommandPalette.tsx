@@ -5,6 +5,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { m as motion } from 'motion/react';
 import {
+  ArrowRightLeft,
   Calculator,
   ListTodo,
   PanelsTopLeft,
@@ -153,6 +154,24 @@ function useCommands(): { sites: Command[]; groups: Command[]; actions: Command[
         keywords: ['bookmark', 'shuqian', '收藏夹'],
         icon: icon(BookMarked),
         run: () => ui().openModal({ type: 'import' }),
+      },
+      {
+        id: 'a:migrate',
+        section: 'actions',
+        title: t('palette.migrate'),
+        keywords: [
+          'infinity',
+          'itab',
+          'wetab',
+          'migrate',
+          'import',
+          '迁移',
+          '新标签页',
+          '备份',
+          'qianyi',
+        ],
+        icon: icon(ArrowRightLeft),
+        run: () => ui().openModal({ type: 'migrate' }),
       },
       {
         id: 'a:edit',

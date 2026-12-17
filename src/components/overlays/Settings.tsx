@@ -1,6 +1,7 @@
 import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
 import {
+  ArrowRightLeft,
   BookMarked,
   Clock,
   Database,
@@ -785,6 +786,11 @@ function DataTab() {
         <Row label={t('set.importBookmarks')} desc={t('set.importBookmarks.desc')}>
           <Button onClick={() => useUI.getState().openModal({ type: 'import' })}>
             <BookMarked size={14} /> {t('menu.importBookmarks')}
+          </Button>
+        </Row>
+        <Row label={t('set.migrate')} desc={t('set.migrate.desc')}>
+          <Button onClick={() => useUI.getState().openModal({ type: 'migrate' })}>
+            <ArrowRightLeft size={14} /> {t('menu.migrate')}
           </Button>
         </Row>
       </Section>
