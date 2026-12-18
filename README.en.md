@@ -1,0 +1,143 @@
+<p align="center"><a href="README.md">简体中文</a> | <strong>English</strong></p>
+
+<p align="center"><img src="src/public/icon.svg" width="76" alt="Perch"></p>
+
+<h1 align="center">栖点 Perch</h1>
+
+<p align="center">A local-first new tab for your favorite sites, projects and daily focus.</p>
+
+![Perch desktop in English, with site shortcuts, calendar, Pomodoro timer, to-dos and world clock](docs/desktop-en.png)
+
+## Quick start
+
+Perch (栖点) runs as a standalone web app and as a Chromium extension, both built from the same React and TypeScript codebase. You'll need Node.js 24 and npm.
+
+```sh
+git clone https://github.com/dingxiaopi/perch-tab.git
+cd perch-tab
+npm ci
+npm run dev
+```
+
+Open the [local web app](http://localhost:3001/). Right-click an empty spot on the desktop to add widgets, and press `⌘ K` or `Ctrl K` to search and run commands.
+
+### Install the browser extension
+
+1. Run `npm run build`.
+2. In Chrome, open `chrome://extensions` and turn on Developer mode.
+3. Click **Load unpacked**, pick `.output/chrome-mv3`, then open a new tab.
+
+### Deploy the web app
+
+Run `npm run build:web` and publish `dist-web/` to any static host. To serve it from a subpath such as `/perch-tab/`, use `npm run build:web -- --base /perch-tab/`. The extension is built separately.
+
+The repo ships with a [GitHub Pages workflow](.github/workflows/pages.yml). Pushes and pull requests only run checks; nothing gets published by accident. When you're ready to go live, choose GitHub Actions under Settings → Pages, then run **Publish web app to GitHub Pages** manually from the Actions tab on the `main` branch. The workflow picks up the deploy path from your Pages configuration.
+
+## Features
+
+- **Bulk add** Choose "Add in bulk" in the add panel, find it in the command palette, or paste several URLs into the custom icon's URL field. It accepts whitespace-separated HTTP(S) URLs, common bare domains and Markdown links. Mix sites from the library with pages saved in your projects, tick the ones you want, rename them, give text icons a shared color, and turn two or more into a folder. Duplicates already in the current group or its folders are skipped — paths, query strings and anchors all count as different. A single undo removes the whole batch. Project pages added to the desktop follow the desktop's sync settings.
+- **Favorites and colors** Star any card in the widget or site gallery, then filter by "Favorites". Once you've picked a background for a custom icon, click "Save color" to reuse it for other icons and bulk adds.
+
+- **Add panel** Click "+" on the desktop to switch between widgets, the site gallery and custom icons. While the panel is open, it remembers the target group, filters, size and icon draft. Click a widget preview to enlarge it and press Esc to go back. Previews marked "Sample" use demo data.
+- **Sites and icons** Click "+" in the site gallery to add a site directly, or click its name to customize it first. Choose from quick styles, text icons, a dropped-in image, or an App Store icon search on demand. Sites already in the group are marked as added; to add one again, confirm it from the custom icon panel.
+
+- **Desktops and scenes** Open from a right-click on the desktop, from Settings or from the command palette. The Study, Development and Design templates each create a new group and leave your current desktop untouched. To-dos and the Pomodoro timer keep their existing data.
+- **Free layout** Turn it on per group and drag tiles anywhere; they snap to the grid. Narrow windows reflow temporarily. Turning it off restores the automatic layout, turning it back on brings your positions back, and "Close gaps" clears the saved positions.
+- **Scheduled switching** Pick a group for every day, weekdays or weekends, based on local time. A new tab opens the latest rule that has already fired today; at the same time of day, a rule with a specific date range wins. A manual switch sticks until the next rule fires, and switching waits while you're editing or dragging. Delete all rules to turn it off.
+- **Per-group wallpaper and colors** Each group can use a built-in gradient, or follow the global wallpaper and its daily rotation. With adaptive colors on, the accent is sampled locally and light backgrounds get a darker overlay. Videos, cross-origin images whose pixels can't be read, and backgrounds without a clear hue use the default accent.
+
+- **Pick up where you left off**: The "Projects" sidebar keeps web pages, a next step and linked to-dos for each project. Leave a note when you start a focus session, pause or wrap up, and the most recent project appears under the search box in your next new tab. Projects live on this device, are included in JSON backups, and are not synced across devices.
+- **Tab stash**: Both the web app and the extension accept a paste of several URLs. In the extension, "Collect tabs from this window" asks for tab permission only when you click it, lets you review and tick tabs before saving, and never closes the originals. Only HTTP(S) pages are stashed, and paths, query strings and anchors are kept when deduplicating. With permission granted, the extension skips pages already open in the current window; in the web app, opening many links at once may be limited by the browser's pop-up settings. Backups contain full URLs, so watch for private information in links.
+- **Local search**: Press `/`, or start your query with `/` in the search box. Nothing is sent for suggestions and nothing is saved to search history. It finds sites, groups, desktop widgets, to-dos, note text and projects (including next steps, page titles and URLs). In the command palette or local search, type `todo Send draft Friday` to jot a to-do, `25 min` to start a focus session, or `(128+32)*3` to calculate and press Enter to copy.
+- **Start-up group**: Settings → General → New tab can remember the last group. Off by default.
+
+- **Icon desktop**: Sites, folders and widgets share one auto-arranged grid; use multiple groups and switch with the scroll wheel or `Alt+↑↓`
+- **Drag and drop**: Drag to reorder while other icons glide out of the way; hover over an icon to make a folder; drop onto a sidebar group to move it there;
+  drag out of a folder to remove it; `Esc` cancels a drag and `⌘/Ctrl+Z` undoes
+- **Command palette**: `⌘K` / `Ctrl K` searches every site across groups and folders, switches groups and runs actions (change wallpaper, minimal mode, import bookmarks…)
+- **Bulk editing**: In edit mode, marquee-select or `⌘`-click to pick several items, then move them to another group or delete them; `⌘A` selects all and `Delete` removes
+- **Import bookmarks**: The extension reads your browser bookmarks in one click (permission requested on demand); in the web app, drop in an exported bookmarks file. Bookmark folders become icon folders and duplicate URLs are skipped
+- **Widgets**: Weather, calendar (with lunar dates, public holidays and almanac hints), to-do, notes, countdowns (lunar dates supported), Pomodoro, quotes, time progress, analog clock,
+  holiday schedule, almanac, end-of-workday countdown, world clock, exchange rates, trending lists (Weibo / Zhihu / Baidu / Toutiao / The Paper / Juejin / SSPAI / Bilibili / Douyin / V2EX / Hacker News / new GitHub repos) and GitHub Trending, each in several sizes. **Click a widget to open its details** (hourly and 7-day forecasts plus air quality for weather,
+  a converter for exchange rates, a larger editor for to-dos and notes)
+- **Search**: 12 built-in engines plus your own. Press `Tab` to switch, or type a prefix and a space (`gh `, `bd `, `yt `…). Suggestions, local icon matches, direct URL navigation and search history;
+  start typing anywhere on the page to search
+- **Wallpapers**: 12 built-in flowing gradients (instant and offline), 4 animated wallpapers (flow / starfield / aurora / snowfall, generated on the fly and offline),
+  landscape photos, Bing daily image, solid colors, your own image or video upload, or a video URL; adjustable blur and dimming
+- **Standby**: After a period of inactivity (or on demand), switch to a full-screen clock with the date, lunar date and weather. Press any key to return; the clock drifts slowly to prevent burn-in
+- **Appearance**: Icon size, corner radius, spacing and columns; widget material (frosted glass / light / dark); panel theme; minimal mode (double-click the desktop)
+- **Site library**: 80+ popular sites one click away, with brand logos bundled locally — no network requests
+- **Chinese and English**: Follows your browser language, or switch in Settings. English users get their own default layout (YouTube, Reddit, Gmail…) and holidays,
+  and the lunar calendar library isn't loaded by default
+- **Cross-device sync** (extension, optional): Uses your browser's built-in sync and never touches a Perch server; search history and local images stay on the device
+- **Your data**: Import and export JSON backups (fully validated before import, so a bad file never overwrites what you have); changes sync live between open new tabs
+- **Resilience**: Everything read from storage is validated and repaired, and a failing widget only affects itself. If the whole page ever crashes, a fallback screen lets you export a backup or reset to defaults in one click
+
+### Features made for Chinese users
+
+Perch started as a Chinese product, and some features are built specifically for users in mainland China. They're all still there in the English UI:
+
+- **Lunar calendar**: The calendar, clock, standby screen and countdowns can show Chinese lunar dates. For English users this is off by default and the lunar library is only loaded once you turn it on or create a lunar countdown.
+- **Almanac (黄历)**: A traditional Chinese almanac widget with the day's auspicious and inauspicious activities.
+- **Holiday schedule (放假安排)**: China's official public holidays and make-up working days.
+- **Trending lists**: Most sources are Chinese platforms (Weibo, Zhihu, Baidu, Toutiao, Bilibili and others); Hacker News, V2EX and GitHub are available too.
+
+The default layout depends on the language. English users start with YouTube, Reddit, X, Gmail, Netflix, Spotify, Wikipedia and similar sites, with holidays and countdowns such as Christmas and Halloween. Chinese users start with Bilibili, Zhihu, Weibo, Xiaohongshu and other Chinese sites, along with Chinese holidays. Switching the language later doesn't replace a layout you already have.
+
+## Development and testing
+
+```sh
+npm run dev:ext
+npm run typecheck
+npm run lint
+npm test
+npx playwright install chromium
+npm run test:e2e
+```
+
+[Contributions](CONTRIBUTING.md) are welcome. Before reporting an issue, remove personal bookmarks, backup data and anything private from screenshots. For security issues, see the [security policy](SECURITY.md).
+
+## Architecture
+
+```
+src/
+  store/        zustand state: desktop (groups and icons), settings, data (widget data), ui (transient state)
+                storage.ts: persistence (writes batched every 200ms; tells the user when storage is full instead of silently dropping data)
+                cloud.ts: optional cross-device sync (chrome.storage.sync, compressed and chunked)
+  i18n/         translations: zh.ts is the single source of keys; en.ts fails to compile if a key is missing
+  lib/layout.ts pure layout functions: move, merge, folder cleanup (unit tested)
+  lib/schema.ts validation and repair of persisted data (unit tested)
+  lib/backup.ts backup / restore / reset (independent of the store, so the crash screen can use it)
+  components/
+    shell/      desktop: grid, icons, drag engine (drag.ts), search, clock, sidebar, wallpaper
+    overlays/   dialogs: add/edit icon, widget gallery, settings, calendar, folders, context menu
+  widgets/      widgets (lazy-loaded), registered in registry.tsx
+  data/         site library, wallpapers, default layouts, brand icons (generated by scripts/gen-brand-icons.mjs)
+```
+
+- **Layout model**: Each group holds an ordered list of sites, folders and widgets. Free layout stores grid positions separately.
+  The default layout is arranged automatically with CSS Grid.
+- **Drag and drop**: A custom Pointer Events engine rather than HTML5 DnD, for a ghost that tracks the pointer, make-way animations and hover-to-merge.
+- **First paint**: `public/boot.js` paints a snapshot of the last wallpaper before any scripts load, so a new tab never flashes white.
+- **Bundle size**: Dialogs, widgets, the lunar library and the animation engine are all loaded on demand; the lunar library loads only when lunar dates are on or a lunar countdown exists.
+- **Fault tolerance**: The root, every widget and every dialog have their own error boundary. If an extension update leaves an old page unable to load a chunk, it asks you to refresh instead of going blank.
+- **Security**: Executable schemes such as `javascript:` and `data:` are blocked at input, on load and when opening links.
+
+To add a widget, write a component in `src/widgets/` that takes `WidgetProps` and register it in `registry.tsx`.
+
+To add UI text, add the key to `src/i18n/zh.ts` first, then to `en.ts` (a missing key fails the build), and use `t('key', { vars })` in code.
+Don't call `t()` directly in module-level constants (it's evaluated only once at load time); use a getter or store the key instead.
+
+## Data and privacy
+
+- Perch needs no account. Your layout, notes, projects and the rest are stored in your browser by default. The web app, the extension and different domains each keep separate data. Export a JSON backup and keep it somewhere safe before moving between them.
+- In the extension, you can turn on browser sync manually; it uses `chrome.storage.sync`. Projects, search history and local images are not synced. Permissions are requested only when you read bookmarks or stash tabs.
+- Searches and search suggestions may send what you type to the corresponding service. Use `/` local search to look things up on your device. When the web app fetches an icon for a site that isn't built in, it sends the site's origin to Google.
+- Online features call third-party services on demand, including Open-Meteo, Frankfurter, Bing, Baidu, Hitokoto, Unsplash, the App Store and trending-list providers. Weather requests send the location you chose. Availability and update frequency of these services may change.
+- In the web app, the Chinese trending lists use [UAPI](https://uapis.cn/docs/api-reference/get-misc-hotboard?type=weibo); you can also point it at your own DailyHotApi instance. GitHub Trending uses snapshots from [github-trending-data](https://github.com/chenrongjian/github-trending-data), and the detail view shows when the snapshot was taken.
+
+## License and credits
+
+Perch is released under the [MIT License](LICENSE). Brand vector icons come from [Simple Icons](https://simpleicons.org) (CC0); trademarks belong to their respective owners. The public release doesn't include third-party App Store icon packs. You can pick an icon for each site when editing it, or use images you have the right to use.
+
+The trending-list APIs and data formats are based on [DailyHotApi](https://github.com/imsyy/DailyHotApi) (MIT, © imsyy).

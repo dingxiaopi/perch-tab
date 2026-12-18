@@ -81,6 +81,27 @@ describe('desktop store', () => {
     expect(ids()).toEqual(['b', 'c']);
   });
 
+  it('migrated groups are validated, activated and undone in one step', () => {
+    useDesktop.getState().addGroups([
+      {
+        id: 'g1',
+        name: 'Imported',
+        icon: 'Star',
+        items: [site('x'), { ...site('y'), url: 'javascript:alert(1)' }],
+      },
+      { id: 'n2', name: 'Second', icon: 'Star', items: [site('z')] },
+    ]);
+    const s = useDesktop.getState();
+    expect(s.groups.map((g) => g.name)).toEqual(['A', 'B', 'Imported', 'Second']);
+    // 冲突的 id 重新编号，不安全的链接被丢弃
+    expect(s.groups[2]!.id).not.toBe('g1');
+    expect(s.groups[2]!.items.map((i) => i.id)).toEqual(['x']);
+    expect(s.activeGroupId).toBe(s.groups[2]!.id);
+    expect(useDesktop.getState().undo()).toBe(true);
+    expect(useDesktop.getState().groups.map((g) => g.id)).toEqual(['g1', 'g2']);
+    expect(useDesktop.getState().activeGroupId).toBe('g1');
+  });
+
   it('reset is undoable', () => {
     useDesktop.getState().reset();
     expect(useDesktop.getState().groups.length).toBe(defaultGroups().length);

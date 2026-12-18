@@ -53,6 +53,8 @@ interface DesktopStore {
     items: DesktopItem[],
     gradient?: string,
   ) => string;
+  /** 追加多个分组（迁移其他新标签页），经过数据校验，一次撤销即可恢复 */
+  addGroups: (groups: Group[]) => void;
   reset: () => void;
 }
 
@@ -166,6 +168,15 @@ export const useDesktop = create<DesktopStore>()(
           activeGroupId: id,
         }));
         return id;
+      },
+      addGroups: (groups) => {
+        const fresh = sanitizeGroups(groups);
+        if (!fresh) return;
+        get().checkpoint();
+        const before = get().groups;
+        get().replaceGroups([...before, ...fresh]);
+        // 校验可能为冲突的 id 重新编号，按位置取第一个新分组
+        set({ activeGroupId: get().groups[before.length]?.id ?? get().activeGroupId });
       },
       reset: () => {
         get().checkpoint();

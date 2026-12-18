@@ -1,5 +1,6 @@
 /** 跨组件复用的动作与右键菜单构建器。 */
 import {
+  ArrowRightLeft,
   AppWindow,
   WandSparkles,
   Undo2,
@@ -273,6 +274,11 @@ export function desktopMenu(): MenuEntry[] {
       label: t('menu.importBookmarks'),
       icon: <BookMarked size={ICON} />,
       onSelect: () => ui.openModal({ type: 'import' }),
+    },
+    {
+      label: t('menu.migrate'),
+      icon: <ArrowRightLeft size={ICON} />,
+      onSelect: () => ui.openModal({ type: 'migrate' }),
     },
     { type: 'separator' },
     {

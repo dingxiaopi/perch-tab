@@ -1,0 +1,46 @@
+{
+  "version": 2,
+  "branch": "wetab",
+  "timestamp": 1700000000000,
+  "platform": "chrome",
+  "data": {
+    "store-icon": {
+      "icons": [
+        {
+          "id": "cat-1",
+          "name": "首页",
+          "iconClass": "icon-home",
+          "children": [
+            { "id": "i1", "type": "site", "name": "Example", "target": "https://example.com/", "bgType": "image", "bgImage": "https://cdn.wetab.example/a.png" },
+            { "id": "i2", "type": "site", "name": "笔记", "target": "https://notes.example.org/", "bgType": "color", "bgColor": "#5865de", "bgText": "笔记" },
+            { "id": "w1", "type": "widget", "widgetName": "weather", "name": "天气" },
+            {
+              "id": "fd1",
+              "type": "folder-icon",
+              "name": "学习",
+              "folderSize": "2x2",
+              "children": [
+                { "id": "i3", "type": "site", "name": "课程", "target": "https://learn.example.org/", "bgType": "color", "bgColor": "#20283a", "bgText": "课" },
+                { "id": "fd2", "type": "folder-icon", "name": "子文件夹", "children": [
+                  { "id": "i4", "type": "site", "name": "词典", "target": "https://dict.example.net/", "bgType": "image" }
+                ] },
+                { "id": "i5", "type": "site", "name": "伪协议", "target": "data:text/html;base64,PHNjcmlwdD4=" }
+              ]
+            },
+            { "id": "fd3", "type": "folder-icon", "name": "只有一个", "children": [
+              { "id": "i6", "type": "site", "name": "唯一", "target": "https://only.example.com/" }
+            ] }
+          ]
+        },
+        {
+          "id": "cat-2",
+          "name": "娱乐",
+          "children": [
+            { "id": "i7", "type": "site", "name": "笔记 重复", "target": "https://notes.example.org" },
+            { "id": "i8", "type": "site", "name": "视频", "target": "https://video.example.com/", "bgType": "color", "bgColor": "transparent", "bgText": "视" }
+          ]
+        }
+      ]
+    }
+  }
+}

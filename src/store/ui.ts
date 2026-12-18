@@ -37,7 +37,8 @@ export type ModalState =
   | { type: 'palette'; query?: string }
   | { type: 'projects'; projectId?: string }
   | { type: 'widget'; kind: WidgetKind; id: string }
-  | { type: 'import' };
+  | { type: 'import' }
+  | { type: 'migrate' };
 
 export interface Toast {
   id: number;

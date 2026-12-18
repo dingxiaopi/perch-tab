@@ -25,6 +25,9 @@ const WidgetPanel = lazy(() => import('./WidgetPanel').then((m) => ({ default: m
 const ImportBookmarks = lazy(() =>
   import('./ImportBookmarks').then((m) => ({ default: m.ImportBookmarks })),
 );
+const MigrateImport = lazy(() =>
+  import('./MigrateImport').then((m) => ({ default: m.MigrateImport })),
+);
 
 export function ModalHost() {
   // 退出动画还没结束就再次打开同一张卡片时，重新初始化表单，避免沿用上次的草稿。
@@ -75,6 +78,7 @@ export function ModalHost() {
           {modal?.type === 'widgetStyle' && (
             <WidgetStyleModal key={'style-' + modal.id} id={modal.id} />
           )}
+          {modal?.type === 'migrate' && <MigrateImport key="migrate" />}
           {modal?.type === 'widget' && (
             <WidgetPanel key={`widget-${modal.id}`} kind={modal.kind} id={modal.id} />
           )}
