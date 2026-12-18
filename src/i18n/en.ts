@@ -133,7 +133,6 @@ export const en: Messages = {
   'edit.moveCountTo': 'Move {n} items to',
   'edit.movedCount': 'Moved {n} items to “{group}”',
 
-  'menu.moveTo': 'Move to',
   'menu.movedTo': 'Moved to “{group}”',
   'menu.openNewTab': 'Open in new tab',
   'menu.copyLink': 'Copy link',
@@ -620,7 +619,6 @@ export const en: Messages = {
   'set.gradients': 'Gradients',
   'set.photos': 'Photos',
   'set.bing': 'Bing daily',
-  'set.bingBadge': 'Daily',
   'set.solid': 'Solid colors',
   'set.custom': 'Custom',
   'set.upload': 'Upload image or video',
@@ -897,7 +895,6 @@ export const en: Messages = {
   'set.standbyNow': 'Start now',
   // 动态壁纸
   'set.live': 'Live',
-  'set.liveBadge': 'Live',
   'live.flow': 'Flow',
   'live.stars': 'Starry night',
   'live.aurora': 'Aurora',
@@ -921,8 +918,6 @@ export const en: Messages = {
   'drop.invalid': 'That is not a web address',
   'drop.exists': 'This site is already in “{group}”',
   // 每日壁纸
-  'set.daily': 'Change wallpaper daily',
-  'set.daily.desc': 'Rotate daily within the current category (gradients / photos / live)',
   // 使用引导
   'tour.1.title': 'Welcome to Perch 👋',
   'tour.1.body':

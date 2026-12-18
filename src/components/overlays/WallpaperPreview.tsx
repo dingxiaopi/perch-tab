@@ -40,15 +40,13 @@ export function WallpaperPreview({
     return () => el.close();
   }, []);
   function apply() {
-    useSettings
-      .getState()
-      .patch({
-        wallpaper: preset.wallpaper,
-        wallpaperDim: dim,
-        wallpaperBlur: blur,
-        wallpaperDaily: false,
-        wallpaperFavoritesOnly: false,
-      });
+    useSettings.getState().patch({
+      wallpaper: preset.wallpaper,
+      wallpaperDim: dim,
+      wallpaperBlur: blur,
+      wallpaperDaily: false,
+      wallpaperFavoritesOnly: false,
+    });
     close();
   }
   const arrow =

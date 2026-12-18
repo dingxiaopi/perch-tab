@@ -134,7 +134,6 @@ export const zh = {
   'edit.movedCount': '已移动 {n} 项到「{group}」',
 
   // 菜单
-  'menu.moveTo': '移动到',
   'menu.movedTo': '已移动到「{group}」',
   'menu.openNewTab': '在新标签页打开',
   'menu.copyLink': '复制链接',
@@ -623,7 +622,6 @@ export const zh = {
   'set.gradients': '流光渐变',
   'set.photos': '风景',
   'set.bing': '每日必应',
-  'set.bingBadge': '每日更新',
   'set.solid': '纯色',
   'set.custom': '自定义',
   'set.upload': '上传图片或视频',
@@ -896,7 +894,6 @@ export const zh = {
   'set.standbyNow': '立即进入',
   // 动态壁纸
   'set.live': '动态',
-  'set.liveBadge': '动态',
   'live.flow': '流光',
   'live.stars': '星空',
   'live.aurora': '极光',
@@ -919,8 +916,6 @@ export const zh = {
   'drop.invalid': '这不是一个网址',
   'drop.exists': '「{group}」里已经有这个网站了',
   // 每日壁纸
-  'set.daily': '每天自动换壁纸',
-  'set.daily.desc': '在当前壁纸所属的类别（渐变 / 风景 / 动态）里每天轮换一张',
   // 使用引导
   'tour.1.title': '欢迎使用栖点 👋',
   'tour.1.body':
