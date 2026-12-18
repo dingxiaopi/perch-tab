@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { mergeItems, removeItem, tidyFolders } from './layout';
-import { arrange, gridColumns } from './freeGrid';
+import { arrange, gridColumns, moveSelection } from './freeGrid';
 import { scheduledScene, validScene, type SceneRule } from './scenes';
 import { backgroundPalette, dominantHue } from './wallColor';
 import { sanitizeGroups } from './schema';
@@ -12,6 +12,12 @@ describe('free layout', () => {
     { id: 'a', type: 'site', name: 'A', url: 'https://a.example', icon: { mode: 'auto' } },
     { id: 'b', type: 'site', name: 'B', url: 'https://b.example', icon: { mode: 'auto' } },
   ];
+  it('moves selected tiles together and rejects any partial overflow', () => {
+    const moved = moveSelection(items, 3, undefined, ['a', 'b'], -1, 0);
+    expect(moved).toEqual({ w: { row: 2, col: 0 }, a: { row: 0, col: 1 }, b: { row: 1, col: 1 } });
+    expect(moveSelection(items, 3, undefined, ['w', 'a'], 1, 0)).toBeNull();
+    expect(moveSelection(items, 3, undefined, ['a', 'b'], 0, -1)).toBeNull();
+  });
   it('reserves widget spans and moves colliding tiles without overlap', () => {
     const columns = gridColumns(248, 60, 34);
     expect(columns).toBe(3);

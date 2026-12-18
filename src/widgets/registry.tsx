@@ -1,5 +1,6 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import {
+  BookOpen,
   CalendarDays,
   Clock,
   Coffee,
@@ -51,7 +52,7 @@ export interface WidgetDef {
   defaultSize: TileSize;
   component: LazyExoticComponent<ComponentType<WidgetProps>>;
   /** 单击 / 展开时打开的已有弹窗（日历、倒数日管理） */
-  detail?: ModalState;
+  detail?: (id: string) => ModalState;
   /** 单击 / 展开时在通用详情弹窗里显示的面板（按需加载） */
   panel?: LazyExoticComponent<ComponentType<PanelProps>>;
   /** 详情弹窗宽度 */
@@ -94,7 +95,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     sizes: ['2x2', '4x2'],
     defaultSize: '2x2',
     component: lazy(() => import('./Calendar')),
-    detail: { type: 'calendar' },
+    detail: () => ({ type: 'calendar' }),
   },
   todo: {
     kind: 'todo',
@@ -144,7 +145,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     sizes: ['2x2', '4x2'],
     defaultSize: '2x2',
     component: lazy(() => import('./Countdown')),
-    detail: { type: 'countdowns' },
+    detail: (id) => ({ type: 'countdowns', id }),
   },
   pomodoro: {
     kind: 'pomodoro',
@@ -239,7 +240,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     sizes: ['2x2', '4x2'],
     defaultSize: '2x2',
     component: lazy(() => import('./Almanac')),
-    detail: { type: 'calendar', almanac: true },
+    detail: () => ({ type: 'calendar', almanac: true }),
     langs: ['zh'],
   },
   offwork: {
@@ -291,6 +292,23 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     defaultSize: '2x2',
     component: lazy(() => import('./Fx')),
     panel: lazy(() => import('./panels/FxPanel')),
+  },
+  reading: {
+    kind: 'reading',
+    category: 'efficiency',
+    get name() {
+      return t('reading.title');
+    },
+    get desc() {
+      return t('reading.desc');
+    },
+    icon: BookOpen,
+    tint: 'linear-gradient(130deg,#497876,#adcebb)',
+    sizes: ['2x2', '4x2', '2x4', '4x4'],
+    defaultSize: '4x2',
+    component: lazy(() => import('./Reading')),
+    panel: lazy(() => import('./panels/ReadingPanel')),
+    panelWidth: 620,
   },
   hot: {
     kind: 'hot',
@@ -347,5 +365,9 @@ export const hasDetail = (def: WidgetDef) => !!(def.panel || def.detail);
 export function openWidget(kind: WidgetKind, id: string) {
   const def = WIDGETS[kind];
   if (def.panel) useUI.getState().openModal({ type: 'widget', kind, id });
-  else if (def.detail) useUI.getState().openModal(def.detail);
+  else if (def.detail) useUI.getState().openModal(def.detail(id));
+}
+
+export function widgetRadius(radius?: number) {
+  return radius === undefined ? {} : { ['--wradius' as string]: radius + 'px' };
 }

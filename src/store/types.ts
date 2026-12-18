@@ -50,6 +50,7 @@ export const WIDGET_KINDS = [
   'offwork',
   'worldclock',
   'fx',
+  'reading',
   'hot',
   'trending',
 ] as const;
@@ -58,7 +59,16 @@ export type WidgetKind = (typeof WIDGET_KINDS)[number];
 
 export const TILE_SIZES: readonly TileSize[] = ['1x1', '2x1', '1x2', '2x2', '4x2', '2x4', '4x4'];
 
+export type WidgetStyle = 'glass' | 'light' | 'dark';
+
+export const WIDGET_SKINS = ['night', 'lagoon', 'berry', 'ember', 'iris', 'slate'] as const;
+export type WidgetSkin = (typeof WIDGET_SKINS)[number];
+
 export interface WidgetItem {
+  skin?: WidgetSkin;
+  name?: string;
+  surface?: WidgetStyle;
+  radius?: number;
   id: string;
   type: 'widget';
   kind: WidgetKind;

@@ -9,7 +9,7 @@ import { getLang, type LangSetting } from '@/i18n';
 
 import { validScene, type SceneRule } from '@/lib/scenes';
 export type PanelTheme = 'auto' | 'light' | 'dark';
-export type WidgetStyle = 'glass' | 'light' | 'dark';
+import type { WidgetStyle } from './types';
 
 export interface Settings {
   wallpaper: Wallpaper;
@@ -19,6 +19,7 @@ export interface Settings {
   wallpaperDim: number;
   /** 每天在同类壁纸里自动换一张 */
   wallpaperDaily: boolean;
+  wallpaperFavoritesOnly: boolean;
   adaptiveColor: boolean;
   sceneRules: SceneRule[];
   favorites: string[];
@@ -81,6 +82,7 @@ export const DEFAULT_SETTINGS: Settings = {
   wallpaperDim: 12,
   focusBlur: false,
   wallpaperDaily: false,
+  wallpaperFavoritesOnly: false,
   adaptiveColor: false,
   sceneRules: [],
   favorites: [],
@@ -192,7 +194,9 @@ export function sanitizeSettings(input: unknown): Partial<Settings> {
   if (s.favorites)
     s.favorites = [
       ...new Set(
-        s.favorites.filter((id) => typeof id === 'string' && /^(widget|site):.{1,180}$/.test(id)),
+        s.favorites.filter(
+          (id) => typeof id === 'string' && /^(widget|site|wall):.{1,180}$/.test(id),
+        ),
       ),
     ];
   if (s.iconColors)

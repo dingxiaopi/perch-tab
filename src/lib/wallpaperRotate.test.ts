@@ -23,6 +23,15 @@ describe('daily wallpaper rotation', () => {
     );
   });
 
+  it('rotates known favorites across categories independent of other stars', () => {
+    const wp = { type: 'color', value: '#fff' } as const;
+    const saved = ['site:a', 'wall:live:stars', 'wall:gradient:dusk', 'wall:photo:unknown'];
+    expect(rotateWallpaper(wp, 0, saved)).toEqual({ type: 'gradient', value: 'dusk' });
+    expect(rotateWallpaper(wp, 1, saved)).toEqual({ type: 'live', value: 'stars' });
+    expect(rotateWallpaper(wp, 2, saved)).toEqual(rotateWallpaper(wp, 0, saved));
+    expect(rotateWallpaper(wp, 2, [])).toBe(wp);
+  });
+
   it('leaves non-rotating wallpapers alone', () => {
     for (const wp of [
       { type: 'color', value: '#000' },

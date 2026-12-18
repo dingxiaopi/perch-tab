@@ -8,6 +8,7 @@
 import {
   TILE_SIZES,
   WIDGET_KINDS,
+  WIDGET_SKINS,
   type DesktopItem,
   type FolderItem,
   type Group,
@@ -81,7 +82,16 @@ function sanitizeWidget(v: Obj, ids: Set<string>): WidgetItem | null {
   if (!WIDGET_KINDS.includes(kind)) return null;
   const size = TILE_SIZES.includes(v.size as TileSize) ? (v.size as TileSize) : '2x2';
   // 便签的内容按组件 id 存储，id 合法时必须原样保留
-  return { id: freshId(v.id, ids, 'w'), type: 'widget', kind, size };
+  const widget: WidgetItem = { id: freshId(v.id, ids, 'w'), type: 'widget', kind, size };
+  const name = str(v.name).trim().slice(0, 32);
+  if (name) widget.name = name;
+  if (v.surface === 'light' || v.surface === 'dark' || v.surface === 'glass')
+    widget.surface = v.surface;
+  if (typeof v.radius === 'number' && Number.isFinite(v.radius) && v.radius >= 0 && v.radius <= 36)
+    widget.radius = v.radius;
+  if (!['almanac', 'notes', 'weather'].includes(kind))
+    widget.skin = WIDGET_SKINS.find((s) => s === v.skin);
+  return widget;
 }
 
 /** 合法且未重复的 id 原样保留；否则生成新的，避免 React key 冲突和拖拽错位 */

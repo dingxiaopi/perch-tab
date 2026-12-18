@@ -248,6 +248,46 @@ export const liveById = (id: string) => LIVES.find((l) => l.id === id) ?? LIVES[
 /** 根据地址判断是不是视频 */
 export const isVideoUrl = (url: string) => /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(url);
 
+export interface WallpaperPreset {
+  key: string;
+  wallpaper: Wallpaper;
+  label: string;
+  background?: string;
+  live?: LiveId;
+  image?: string;
+}
+
+/** 收藏只引用内置壁纸 ID，图片地址始终从本地目录读取。 */
+export function wallpaperPresets(): WallpaperPreset[] {
+  return [
+    ...GRADIENTS.map((g) => ({
+      key: 'wall:gradient:' + g.id,
+      wallpaper: { type: 'gradient' as const, value: g.id },
+      label: g.name,
+      background: g.css,
+    })),
+    ...LIVES.map((l) => ({
+      key: 'wall:live:' + l.id,
+      wallpaper: { type: 'live' as const, value: l.id },
+      label: l.name,
+      background: l.base,
+      live: l.id,
+    })),
+    {
+      key: 'wall:bing:today',
+      wallpaper: { type: 'bing', value: 'today' },
+      label: t('set.bing'),
+      background: 'linear-gradient(135deg,#0c8484,#22b3a5)',
+    },
+    ...PHOTOS.map((p) => ({
+      key: 'wall:photo:' + p.id,
+      wallpaper: { type: 'photo' as const, value: p.url },
+      label: p.name,
+      image: p.thumb,
+    })),
+  ];
+}
+
 /* ───────── 每日轮换 ───────── */
 
 /** 本地日期的「第几天」（按本地时区过零点切换） */
@@ -256,12 +296,16 @@ export function dayNumber(d = new Date()): number {
 }
 
 /**
- * 每日轮换：在当前壁纸所属的类别里按日期选一张。
+ * 每日轮换：在收藏或当前壁纸所属的类别里按日期选一张。
  * 纯函数、按日期确定——同一天所有标签页一致，也不需要改写设置（不会触发同步）。
  * 必应本来就每天更新；纯色、上传、自定义地址不轮换。
  */
-export function rotateWallpaper(wp: Wallpaper, day: number): Wallpaper {
+export function rotateWallpaper(wp: Wallpaper, day: number, favorites?: string[]): Wallpaper {
   const pick = <T>(list: T[]) => list[((day % list.length) + list.length) % list.length]!;
+  if (favorites) {
+    const saved = wallpaperPresets().filter((p) => favorites.includes(p.key));
+    return saved.length ? pick(saved).wallpaper : wp;
+  }
   switch (wp.type) {
     case 'gradient':
       return { type: 'gradient', value: pick(GRADIENTS).id };

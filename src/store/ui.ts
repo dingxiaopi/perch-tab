@@ -13,6 +13,7 @@ export type MenuEntry =
       disabled?: boolean;
       onSelect: () => void;
     }
+  | { type: 'submenu'; label: string; icon: ReactNode; entries: MenuEntry[] }
   | { type: 'separator' }
   | { type: 'label'; label: string }
   | {
@@ -29,8 +30,9 @@ export type ModalState =
   | { type: 'settings'; tab?: string }
   | { type: 'folder'; folderId: string }
   | { type: 'group'; groupId?: string }
-  | { type: 'calendar'; almanac?: boolean }
-  | { type: 'countdowns'; editId?: string }
+  | { type: 'calendar'; almanac?: boolean; date?: string; cardId?: string }
+  | { type: 'widgetStyle'; id: string }
+  | { type: 'countdowns'; id: string; fromCalendar?: string; eventId?: string }
   | { type: 'city'; back?: ModalState }
   | { type: 'palette'; query?: string }
   | { type: 'projects'; projectId?: string }
@@ -47,6 +49,7 @@ interface UIStore {
   editing: boolean;
   menu: { x: number; y: number; entries: MenuEntry[] } | null;
   modal: ModalState | null;
+  modalSeq: number;
   /** 文件夹弹窗独立于 modal，拖拽中可以和桌面并存 */
   folderId: string | null;
   searchFocused: boolean;
@@ -82,6 +85,7 @@ export const useUI = create<UIStore>()((set, get) => ({
   editing: false,
   menu: null,
   modal: null,
+  modalSeq: 0,
   folderId: null,
   searchFocused: false,
   dragId: null,
@@ -94,7 +98,7 @@ export const useUI = create<UIStore>()((set, get) => ({
   setEditing: (editing) => set(editing ? { editing } : { editing, selected: [] }),
   openMenu: (x, y, entries) => set({ menu: { x, y, entries } }),
   closeMenu: () => set({ menu: null }),
-  openModal: (modal) => set({ modal, menu: null }),
+  openModal: (modal) => set((s) => ({ modal, modalSeq: s.modalSeq + 1, menu: null })),
   closeModal: () => set({ modal: null }),
   openFolder: (folderId) => set({ folderId, menu: null }),
   setSearchFocused: (searchFocused) => set({ searchFocused }),

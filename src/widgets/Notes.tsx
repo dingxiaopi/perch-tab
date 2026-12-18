@@ -1,6 +1,7 @@
 import { cn } from '@/lib/utils';
 import { useData, type NoteColor } from '@/store/data';
-import type { WidgetProps } from './registry';
+import { Maximize2 } from 'lucide-react';
+import { openWidget, type WidgetProps } from './registry';
 import { WidgetShell } from './shell';
 import { t } from '@/i18n';
 
@@ -28,6 +29,17 @@ export default function Notes({ id, preview }: WidgetProps) {
           background: 'repeating-linear-gradient(transparent 0 22px,currentColor 22px 23px)',
         }}
       />
+      <div className="relative h-[22px] shrink-0 cursor-grab">
+        <button
+          data-no-drag
+          aria-label={t('menu.expand')}
+          title={t('menu.expand')}
+          onClick={() => openWidget('notes', id)}
+          className="absolute top-1 right-2 grid size-5 place-items-center rounded-md opacity-60 hover:bg-black/10 hover:opacity-100"
+        >
+          <Maximize2 size={12} />
+        </button>
+      </div>
       <textarea
         data-scroll
         value={preview ? t('notes.preview') : text}
@@ -35,9 +47,9 @@ export default function Notes({ id, preview }: WidgetProps) {
         onChange={(e) => useData.getState().setNote(id, { text: e.target.value })}
         placeholder={t('notes.placeholder')}
         spellCheck={false}
-        className="scroll-none size-full flex-1 resize-none bg-transparent relative px-4 pb-7 pt-[22px] text-[13.5px] leading-[23px] outline-none placeholder:text-current placeholder:opacity-40"
+        className="scroll-none min-h-0 w-full flex-1 overscroll-contain resize-none bg-transparent relative px-4 pb-1 text-[13.5px] leading-[23px] outline-none placeholder:text-current placeholder:opacity-40"
       />
-      <div className="absolute bottom-2.5 right-3 flex gap-1.5 opacity-0 transition-opacity group-hover:opacity-100">
+      <div className="flex shrink-0 justify-end gap-1.5 px-3 py-2.5 transition-opacity [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100">
         {(Object.keys(PALETTE) as NoteColor[]).map((c) => (
           <button
             key={c}

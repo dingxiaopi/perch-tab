@@ -11,7 +11,8 @@ export default function Holiday({ cols }: WidgetProps) {
   const ready = useLunarReady(true);
   const now = useNow(60_000);
   const lib = lunarLib();
-  if (!ready || !lib) return <WidgetShell plain style={{ background: GRADIENT }} />;
+  if (!ready || !lib)
+    return <WidgetShell plain style={{ background: `var(--w-skin, ${GRADIENT})` }} />;
 
   const list = upcomingHolidays(lib, now);
   const next = list[0];
@@ -21,7 +22,7 @@ export default function Holiday({ cols }: WidgetProps) {
     return (
       <WidgetShell
         plain
-        style={{ background: GRADIENT }}
+        style={{ background: `var(--w-skin, ${GRADIENT})` }}
         className="flex items-center justify-center p-4 text-center text-[12.5px] text-white/85"
       >
         {t('holiday.unpublished')}
@@ -36,7 +37,11 @@ export default function Holiday({ cols }: WidgetProps) {
       : `${fmtMonthDayShort(start)} – ${fmtMonthDayShort(end)}`;
 
   return (
-    <WidgetShell plain style={{ background: GRADIENT }} className="flex text-white">
+    <WidgetShell
+      plain
+      style={{ background: `var(--w-skin, ${GRADIENT})` }}
+      className="flex text-white"
+    >
       <div className="grain pointer-events-none absolute inset-0" />
       <div
         className={cn('relative flex min-w-0 flex-col p-4', wide ? 'w-[48%] shrink-0' : 'flex-1')}

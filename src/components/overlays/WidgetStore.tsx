@@ -2,6 +2,7 @@ import { Suspense, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { Check, Plus, Maximize2, Minimize2, ArrowLeft } from 'lucide-react';
 import { uid, cn } from '@/lib/utils';
 import { fuzzyScore } from '@/lib/fuzzy';
+import { useData } from '@/store/data';
 import { useSettings } from '@/store/settings';
 import { parseSize, type Group, type TileSize, type WidgetKind } from '@/store/types';
 import {
@@ -167,9 +168,16 @@ function WidgetCard({
     ? Math.min(1.35, 410 / h, Math.max(100, stageWidth - 32) / w)
     : Math.min(136 / h, 244 / w);
   const Comp = def.component;
-  const sample = ['weather', 'todo', 'notes', 'fx', 'hot', 'trending', 'countdown'].includes(
-    def.kind,
-  );
+  const sample = [
+    'weather',
+    'todo',
+    'notes',
+    'fx',
+    'reading',
+    'hot',
+    'trending',
+    'countdown',
+  ].includes(def.kind);
   return (
     <article
       aria-label={def.name}
@@ -258,9 +266,11 @@ function WidgetCard({
             ))}
           </div>
           <button
-            onClick={() =>
-              addToGroup(group, { id: uid('w'), type: 'widget', kind: def.kind, size }, def.name)
-            }
+            onClick={() => {
+              const id = uid('w');
+              if (def.kind === 'countdown') useData.getState().updateCountdowns(id, () => []);
+              addToGroup(group, { id, type: 'widget', kind: def.kind, size }, def.name);
+            }}
             className="inline-flex h-[30px] items-center gap-1 rounded-[10px] bg-accent-soft px-3 text-[13px] font-semibold text-accent transition hover:bg-accent hover:text-white active:scale-95"
           >
             <Plus size={14} strokeWidth={2.5} />

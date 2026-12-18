@@ -192,7 +192,7 @@ export function monthMatrix(year: number, month: number, weekStartsMonday = true
 export interface CountdownEvent {
   id: string;
   title: string;
-  /** 公历 YYYY-MM-DD；lunar 时为农历 YYYY-MM-DD（年份仅作参考） */
+  /** 公历 YYYY-MM-DD；lunar 时为农历 YYYY-MM-DD（常规月） */
   date: string;
   calendar: 'solar' | 'lunar';
   repeat: 'none' | 'yearly';
@@ -200,17 +200,31 @@ export interface CountdownEvent {
   pinned?: boolean;
 }
 
+export function monthLength(year: number, month: number, calendar: CountdownEvent['calendar']) {
+  if (calendar === 'lunar' && lib) return lib.LunarMonth.fromYm(year, month).getDayCount();
+  return new Date(year, month, 0).getDate();
+}
+
+/** 兼容旧版公历选择框保存的农历三十、三十一，短月按月末计算。 */
+export function calendarDate(
+  year: number,
+  month: number,
+  day: number,
+  calendar: CountdownEvent['calendar'],
+) {
+  if (calendar === 'lunar' && lib) {
+    const last = monthLength(year, month, calendar);
+    const solar = lib.Lunar.fromYmd(year, month, Math.min(day, last)).getSolar();
+    return new Date(solar.getYear(), solar.getMonth() - 1, solar.getDay());
+  }
+  return new Date(year, month - 1, day);
+}
+
 /** 下一次发生的公历日期（不重复的事件直接返回原日期，可能在过去） */
 export function nextOccurrence(ev: CountdownEvent, today = new Date()): Date {
   const t = startOfDay(today);
   const [y, m, d] = ev.date.split('-').map(Number) as [number, number, number];
-  const solarOf = (year: number): Date => {
-    if (ev.calendar === 'lunar' && lib) {
-      const s = lib.Lunar.fromYmd(year, m, d).getSolar();
-      return new Date(s.getYear(), s.getMonth() - 1, s.getDay());
-    }
-    return new Date(year, m - 1, d);
-  };
+  const solarOf = (year: number) => calendarDate(year, m, d, ev.calendar);
   if (ev.repeat === 'none') return solarOf(y);
   // 农历年和公历年有错位：从去年的农历年开始找
   for (let year = t.getFullYear() - 1; year <= t.getFullYear() + 1; year++) {
@@ -222,4 +236,19 @@ export function nextOccurrence(ev: CountdownEvent, today = new Date()): Date {
 
 export function daysUntil(ev: CountdownEvent, today = new Date()): number {
   return daysBetween(today, nextOccurrence(ev, today));
+}
+
+/** 置顶优先，其次是即将到来的日期和最近过去的纪念日。 */
+export function orderedCountdowns(events: CountdownEvent[], today = new Date()) {
+  return events
+    .map((ev) => {
+      const date = nextOccurrence(ev, today);
+      return { ev, date, days: daysBetween(today, date) };
+    })
+    .sort(
+      (a, b) =>
+        Number(!!b.ev.pinned) - Number(!!a.ev.pinned) ||
+        Number(a.days < 0) - Number(b.days < 0) ||
+        Math.abs(a.days) - Math.abs(b.days),
+    );
 }

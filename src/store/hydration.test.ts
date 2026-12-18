@@ -50,6 +50,25 @@ describe('hydration on startup', () => {
     expect(useSettings.getState()).toMatchObject({ focusBlur: false, iconSize: 70 });
   });
 
+  it('preserves valid todo dates and keeps tasks with damaged dates unscheduled', async () => {
+    write('lifetab:data', {
+      todos: ['2028-02-29', '2027-02-29', {}, undefined].map((due, i) => ({
+        id: String(i),
+        text: 'task',
+        done: false,
+        createdAt: 1,
+        due,
+      })),
+    });
+    const { useData } = await import('./data');
+    expect(useData.getState().todos.map((t) => t.due)).toEqual([
+      '2028-02-29',
+      undefined,
+      undefined,
+      undefined,
+    ]);
+  });
+
   it('desktop', async () => {
     write('lifetab:desktop', {
       groups: [
@@ -64,6 +83,31 @@ describe('hydration on startup', () => {
     const { useDesktop } = await import('./desktop');
     expect(useDesktop.persist.hasHydrated()).toBe(true);
     expect(useDesktop.getState().groups[0]!.items[0]!.id).toBe('s');
+  });
+
+  it('validates reading links and isolates damaged per-card subscriptions', async () => {
+    write('lifetab:data', {
+      reading: [
+        null,
+        { url: 'javascript:alert(1)' },
+        { url: 'https://user:password@example.org/' },
+        { url: 'https://example.org', title: 'Article', read: true, savedAt: 1e30 },
+        { url: 'https://example.org/' },
+        { url: 'https://example.org/#2' },
+      ],
+      hot: { sources: ['weibo'], api: '' },
+      hotByWidget: { a: null, b: { sources: ['zhihu', 'zhihu', 1], api: 'bad' } },
+      feedChoices: { b: 'zhihu', c: 42 },
+    });
+    const { useData, hotFor } = await import('./data');
+    const state = useData.getState();
+    expect(state.reading).toEqual([
+      { url: 'https://example.org/', title: 'Article', read: true, savedAt: 0 },
+      { url: 'https://example.org/#2', title: 'example.org', read: false, savedAt: 0 },
+    ]);
+    expect(state.feedChoices).toEqual({ b: 'zhihu' });
+    expect(hotFor(state, 'a')).toEqual(state.hot);
+    expect(hotFor(state, 'b')).toEqual({ sources: ['zhihu'], api: '' });
   });
 
   it('widget data', async () => {

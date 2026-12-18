@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
-import { create } from 'zustand';
+import { useData } from '@/store/data';
 import { readCache, readStale, writeCache } from './hooks';
 
 // 同一组件的卡片、详情共享选择，不影响桌面上的其他实例。
-const useSelection = create<Record<string, string>>(() => ({}));
 export function useFeedChoice<T extends string>(id: string, choices: readonly T[]) {
-  const selected = useSelection((s) => s[id]) as T;
+  const selected = useData((s) => s.feedChoices[id]) as T;
   return [
     choices.includes(selected) ? selected : choices[0],
-    (value: T) => useSelection.setState({ [id]: value }),
+    (value: T) => useData.setState((s) => ({ feedChoices: { ...s.feedChoices, [id]: value } })),
   ] as const;
 }
 

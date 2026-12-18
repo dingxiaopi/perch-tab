@@ -1,3 +1,5 @@
+import { useMemo } from 'react';
+import { useCalendarEvents } from './useCalendarEvents';
 import {
   fmtMonthName,
   fmtWeekday,
@@ -10,16 +12,20 @@ import {
 import { CalendarDays } from 'lucide-react';
 import { useNow, useLunarReady } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
+import { useData } from '@/store/data';
+import { useUI } from '@/store/ui';
 import { useSettings } from '@/store/settings';
 import type { WidgetProps } from './registry';
 import { WidgetShell } from './shell';
 import { t } from '@/i18n';
 
-export default function Calendar({ cols }: WidgetProps) {
-  const light = useSettings((s) => s.widgetStyle === 'light');
+export default function Calendar({ cols, preview }: WidgetProps) {
   const lunarOn = useSettings((s) => s.clockLunar);
   useLunarReady(lunarOn);
   const now = useNow(60_000);
+  const todos = useData((s) => s.todos);
+  const due = preview ? [] : todos.filter((x) => x.due && !x.done);
+  const todayCount = due.filter((x) => x.due === ymd(now)).length;
   const info = lunarInfo(now);
   const wide = cols >= 4;
   const tag = lunarOn ? (info.festivals[0] ?? info.jieqi ?? '') : solarFestival(now);
@@ -30,7 +36,7 @@ export default function Calendar({ cols }: WidgetProps) {
         <div
           className={cn(
             'flex items-center gap-1.5 text-[13px] font-semibold',
-            light ? 'text-[#d62e32]' : 'text-[var(--w-fg)]',
+            'text-[var(--w-fg)] [[data-wstyle=light]_&]:text-[#d62e32]',
           )}
         >
           {!wide && <CalendarDays size={16} className="ml-auto order-last opacity-90" />}
@@ -39,7 +45,9 @@ export default function Calendar({ cols }: WidgetProps) {
             <span className="rounded bg-[#ff453a] px-1 text-[10px] text-white">{t('cal.off')}</span>
           )}
         </div>
-        <div className="text-[12px] font-medium text-[var(--w-muted)]">{fmtMonthName(now)}</div>
+        <div className="truncate text-[12px] font-medium text-[var(--w-muted)]">
+          {todayCount ? t('cal.pending', { n: todayCount }) : fmtMonthName(now)}
+        </div>
         <div className="mt-auto font-display text-[56px] font-semibold leading-[0.95] tracking-[-0.04em] tabular-nums">
           {now.getDate()}
         </div>
@@ -48,14 +56,25 @@ export default function Calendar({ cols }: WidgetProps) {
           {tag && <span className={cn(lunarOn && 'ml-1', 'text-[#ff6b5e]')}>{tag}</span>}
         </div>
       </div>
-      {wide && <MiniMonth now={now} />}
+      {wide && <MiniMonth preview={preview} now={now} pending={new Set(due.map((x) => x.due!))} />}
     </WidgetShell>
   );
 }
 
-function MiniMonth({ now }: { now: Date }) {
+function MiniMonth({
+  now,
+  pending,
+  preview,
+}: {
+  now: Date;
+  pending: Set<string>;
+  preview?: boolean;
+}) {
   const monday = useSettings((s) => s.weekStartsMonday);
-  const days = monthMatrix(now.getFullYear(), now.getMonth(), monday);
+  const year = now.getFullYear(),
+    month = now.getMonth();
+  const days = useMemo(() => monthMatrix(year, month, monday), [year, month, monday]);
+  const { eventsByDay } = useCalendarEvents(days, !preview, false);
   const heads = weekdayHeads(monday);
   // 不显示整行都在下个月的第 6 行
   const rows = days[35]!.getMonth() !== now.getMonth() ? days.slice(0, 35) : days;
@@ -71,7 +90,25 @@ function MiniMonth({ now }: { now: Date }) {
         const inMonth = d.getMonth() === now.getMonth();
         const isToday = ymd(d) === today;
         return (
-          <div key={ymd(d)} className="flex items-center justify-center">
+          <button
+            key={ymd(d)}
+            title={ymd(d)}
+            aria-label={ymd(d)}
+            onClick={() => useUI.getState().openModal({ type: 'calendar', date: ymd(d) })}
+            className="relative flex items-center justify-center rounded-lg hover:bg-[var(--w-field)]"
+          >
+            {pending.has(ymd(d)) && (
+              <span
+                data-pending
+                className="absolute right-0 top-0 size-1 rounded-full bg-sky-400"
+              />
+            )}
+            {eventsByDay.has(ymd(d)) && (
+              <span
+                data-countdown
+                className="absolute right-0 bottom-0 size-1 rounded-full bg-orange-400"
+              />
+            )}
             <span
               className={cn(
                 'flex size-[18px] items-center justify-center rounded-full',
@@ -81,7 +118,7 @@ function MiniMonth({ now }: { now: Date }) {
             >
               {d.getDate()}
             </span>
-          </div>
+          </button>
         );
       })}
     </div>

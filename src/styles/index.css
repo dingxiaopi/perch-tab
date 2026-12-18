@@ -274,6 +274,7 @@ body.is-dragging * {
 }
 
 .tile-label {
+  flex-shrink: 0;
   height: var(--label-h);
   line-height: var(--label-h);
   font-size: 12px;
@@ -391,6 +392,10 @@ body.is-dragging .tile-wobble {
   background: linear-gradient(125deg, #39332d, #242023);
 }
 
+.wskin[data-skin] {
+  --w-bg: var(--w-skin);
+  --w-blur: none;
+}
 .wcard {
   background: linear-gradient(145deg, rgb(255 255 255 / 0.09), transparent 68%), var(--w-bg);
   color: var(--w-fg);
@@ -543,5 +548,91 @@ input[type='color'].swatch-input::-webkit-color-swatch {
   from {
     opacity: 0.45;
     transform: translateY(3px) scale(0.98);
+  }
+}
+
+/* 保留 select 的键盘导航、读屏和定位，支持时将浮层也绘制为主题面板。 */
+select {
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    box-shadow 150ms;
+}
+select:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    align-items: center;
+    gap: 6px;
+    border: 0;
+  }
+  select::picker-icon {
+    content: '';
+    width: 7px;
+    height: 7px;
+    margin: -3px 3px 0 auto;
+    flex: none;
+    border: solid currentColor;
+    border-width: 0 1.5px 1.5px 0;
+    opacity: 0.65;
+    transform: rotate(45deg);
+    transition: transform 150ms;
+  }
+  select:open::picker-icon {
+    transform: translateY(3px) rotate(225deg);
+  }
+  select.appearance-none::picker-icon {
+    display: none;
+  }
+  select::picker(select) {
+    margin-block: 5px;
+    min-inline-size: max(anchor-size(width), 112px);
+    max-inline-size: min(340px, 90vw);
+    max-block-size: min(320px, 45vh);
+    padding: 5px;
+    border: 1px solid var(--panel-line);
+    border-radius: 14px;
+    background: var(--panel-solid);
+    color: var(--panel-fg);
+    box-shadow: 0 12px 36px -6px rgb(0 0 0 / 0.25);
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+  }
+  select option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--panel-fg);
+    font: 400 13px/1.4 var(--font-sans);
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+  }
+  select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--accent);
+  }
+  select option:is(:hover, :focus-visible) {
+    background: var(--panel-hover);
+    outline: none;
+  }
+  select option:checked {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  select option:disabled {
+    color: var(--panel-faint);
+    cursor: default;
   }
 }

@@ -86,6 +86,7 @@ export function Switch({
 }
 
 export function Slider({
+  label,
   value,
   min,
   max,
@@ -93,6 +94,7 @@ export function Slider({
   onChange,
   format,
 }: {
+  label?: string;
   value: number;
   min: number;
   max: number;
@@ -105,6 +107,7 @@ export function Slider({
     <div className="flex w-full items-center gap-3">
       <input
         type="range"
+        aria-label={label}
         className="range flex-1"
         min={min}
         max={max}
@@ -127,7 +130,7 @@ export function Segmented<T extends string>({
   className,
 }: {
   value: T;
-  options: Array<{ value: T; label: ReactNode }>;
+  options: Array<{ value: T; label: ReactNode; disabled?: boolean }>;
   onChange: (v: T) => void;
   className?: string;
 }) {
@@ -139,9 +142,10 @@ export function Segmented<T extends string>({
           <button
             key={o.value}
             aria-pressed={active}
+            disabled={o.disabled}
             onClick={() => onChange(o.value)}
             className={cn(
-              'relative z-0 flex h-7 flex-1 items-center justify-center gap-1 whitespace-nowrap rounded-[8px] px-3 text-[12.5px] font-medium transition-colors',
+              'relative z-0 flex h-7 flex-1 items-center justify-center gap-1 whitespace-nowrap disabled:opacity-45 rounded-[8px] px-3 text-[12.5px] font-medium transition-colors',
               active ? 'text-fg' : 'text-muted hover:text-fg',
             )}
           >

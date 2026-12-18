@@ -102,3 +102,87 @@ test('new widgets render and open their panels', async ({ page, errors }) => {
   await expect(page.locator('[data-tile-id="world"]')).toContainText('悉尼');
   expect(errors).toEqual([]);
 });
+
+test('重要待办排在前面，撤销清理时保留新增待办', async ({ page, errors }) => {
+  await page.locator('[data-tile-id="todo"] .wskin').press('Enter');
+  const dialog = page.getByRole('dialog', { name: '待办' });
+  const input = dialog.getByPlaceholder('添加待办，回车确认');
+  await input.fill('先做这件事');
+  await input.press('Enter');
+  await dialog.getByLabel('标为重要').first().click();
+  await dialog.getByRole('button', { name: '清除已完成' }).click();
+  await input.fill('新的任务');
+  await input.press('Enter');
+  await page.getByRole('status').getByRole('button', { name: '撤销' }).click();
+  await expect(dialog.getByRole('listitem').first().locator('input')).toHaveValue('先做这件事');
+  await expect(dialog.getByRole('listitem').nth(1).locator('input')).toHaveValue('新的任务');
+  await expect(dialog.getByText('已完成 1 项')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('日历新增、待办改期、刷新后勾选同步到日历标记', async ({ page, errors }) => {
+  const cal = page.locator('[data-tile-id="cal"] [data-tile-box]');
+  const dialog = page.getByRole('dialog');
+  await cal.click();
+  const date = dialog.locator('[data-date][aria-pressed=true]');
+  const month = (await date.getAttribute('data-date'))!.slice(0, 7);
+  const day = (n: number) => dialog.locator(`[data-date="${month}-${n}"]`);
+  await day(11).click();
+  await dialog.getByLabel('添加当天待办').fill('确认设计稿');
+  await page.keyboard.press('Enter');
+  await expect(day(11).locator('[data-pending]')).toBeVisible();
+  await dialog.getByText('确认设计稿').click();
+  const schedule = dialog
+    .getByRole('listitem')
+    .filter({ has: page.locator('input[value="确认设计稿"]') })
+    .getByLabel('安排日期');
+  await schedule.click();
+  await dialog.getByRole('button', { name: '12', exact: true }).click();
+  await dialog.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(schedule).toHaveAttribute('title', month + '-12');
+  await page.reload();
+  await cal.click();
+  await expect(day(11).locator('[data-pending]')).toHaveCount(0);
+  await expect(day(12).locator('[data-pending]')).toBeVisible();
+  await day(12).click();
+  await dialog.getByRole('button', { name: '完成', exact: true }).click();
+  await expect(day(12).locator('[data-pending]')).toHaveCount(0);
+  await expect(dialog.getByText('1 / 1')).toBeVisible();
+  await dialog.getByText('确认设计稿').click();
+  await schedule.click();
+  await dialog.getByRole('button', { name: '移除日期' }).click();
+  await expect(schedule).toHaveAttribute('title', '安排日期');
+  expect(errors).toEqual([]);
+});
+
+test('单张组件外观独立保存，支持恢复全局样式', async ({ page, errors }) => {
+  const dialog = page.getByRole('dialog');
+  const tile = page.locator('[data-tile-id="todo"]');
+  await page.evaluate(() => {
+    const desktop = JSON.parse(localStorage.getItem('lifetab:desktop')!);
+    desktop.state.groups[0].items.push({ id: 'todo2', type: 'widget', kind: 'todo', size: '2x2' });
+    localStorage.setItem('lifetab:desktop', JSON.stringify(desktop));
+  });
+  await page.reload();
+  const other = page.locator('[data-tile-id="todo2"] .wskin');
+  const original = await other.getAttribute('data-wstyle');
+  const edit = async () => {
+    await tile.click({ button: 'right' });
+    await page.getByText('自定义组件', { exact: true }).click();
+  };
+  await edit();
+  await dialog.getByLabel('组件名称').fill('工作清单');
+  await dialog.getByRole('button', { name: '深色' }).click();
+  await dialog.getByRole('slider', { name: '组件圆角' }).press('End');
+  await dialog.getByRole('button', { name: '保存' }).click();
+  await expect(tile.locator('.wskin')).toHaveAttribute('data-wstyle', 'dark');
+  await page.reload();
+  await expect(tile.locator('.wskin')).toHaveAttribute('aria-label', '工作清单');
+  await expect(tile.locator('.wcard')).toHaveCSS('border-radius', '36px');
+  await expect(other).toHaveAttribute('data-wstyle', original!);
+  await edit();
+  await dialog.getByRole('button', { name: '恢复默认' }).click();
+  await dialog.getByRole('button', { name: '保存' }).click();
+  await expect(tile.locator('.wskin')).toHaveAttribute('data-wstyle', original!);
+  expect(errors).toEqual([]);
+});

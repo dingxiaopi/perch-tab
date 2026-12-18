@@ -50,6 +50,7 @@ export function Pages() {
     if (!wheelSwitch || isDragging()) return;
     const ui = useUI.getState();
     if (ui.modal || ui.folderId || ui.menu) return;
+    if ((e.target as Element).closest('select')) return;
     // 组件内部可滚动区域优先
     const inner = (e.target as HTMLElement).closest<HTMLElement>('[data-scroll]');
     if (inner && inner.scrollHeight > inner.clientHeight) return;

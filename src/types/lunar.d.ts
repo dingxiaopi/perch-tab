@@ -1,5 +1,10 @@
 declare module 'lunar-javascript' {
+  export const LunarUtil: { DAY: string[]; MONTH: string[] };
+  export const LunarMonth: {
+    fromYm(year: number, month: number): { getDayCount(): number };
+  };
   export interface LunarObj {
+    getYear(): number;
     getYearInGanZhi(): string;
     getMonthInGanZhi(): string;
     getDayInGanZhi(): string;

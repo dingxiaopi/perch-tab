@@ -19,6 +19,7 @@ const CountdownManager = lazy(() =>
   import('./SmallModals').then((m) => ({ default: m.CountdownManager })),
 );
 
+const WidgetStyleModal = lazy(() => import('./WidgetStyleModal'));
 const Projects = lazy(() => import('./Projects'));
 const WidgetPanel = lazy(() => import('./WidgetPanel').then((m) => ({ default: m.WidgetPanel })));
 const ImportBookmarks = lazy(() =>
@@ -26,6 +27,8 @@ const ImportBookmarks = lazy(() =>
 );
 
 export function ModalHost() {
+  // 退出动画还没结束就再次打开同一张卡片时，重新初始化表单，避免沿用上次的草稿。
+  const seq = useUI((s) => s.modalSeq);
   const modal = useUI((s) => s.modal);
   return (
     // 弹窗出错：关掉它并提示，桌面不受影响；下次打开时自动恢复
@@ -56,17 +59,32 @@ export function ModalHost() {
             />
           )}
           {modal?.type === 'settings' && <SettingsModal key="settings" tab={modal.tab} />}
-          {modal?.type === 'calendar' && <CalendarModal key="calendar" almanac={modal.almanac} />}
+          {modal?.type === 'calendar' && (
+            <CalendarModal
+              key={'calendar-' + seq}
+              almanac={modal.almanac}
+              date={modal.date}
+              cardId={modal.cardId}
+            />
+          )}
           {modal?.type === 'group' && <GroupEditor key="group" groupId={modal.groupId} />}
           {modal?.type === 'city' && <CityPicker key="city" back={modal.back} />}
           {modal?.type === 'palette' && <CommandPalette key="palette" query={modal.query} />}
           {modal?.type === 'projects' && <Projects key="projects" projectId={modal.projectId} />}
           {modal?.type === 'import' && <ImportBookmarks key="import" />}
+          {modal?.type === 'widgetStyle' && (
+            <WidgetStyleModal key={'style-' + modal.id} id={modal.id} />
+          )}
           {modal?.type === 'widget' && (
             <WidgetPanel key={`widget-${modal.id}`} kind={modal.kind} id={modal.id} />
           )}
           {modal?.type === 'countdowns' && (
-            <CountdownManager key="countdowns" editId={modal.editId} />
+            <CountdownManager
+              key={'countdown-' + seq}
+              id={modal.id}
+              fromCalendar={modal.fromCalendar}
+              eventId={modal.eventId}
+            />
           )}
         </AnimatePresence>
       </Suspense>

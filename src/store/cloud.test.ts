@@ -190,15 +190,26 @@ describe('cloud sync', () => {
     expect([...area.m.keys()].filter((k) => k.startsWith('lt:desktop:'))).toEqual(['lt:desktop:0']);
   });
 
-  it('syncs settings and widget data but not search history', async () => {
+  it('syncs settings and subscriptions while keeping reading links and history local', async () => {
     const area = fakeArea();
     const sync = new CloudSync(area);
-    useData.setState({ history: ['secret query'] });
+    useData.setState({
+      history: ['secret query'],
+      reading: [
+        { url: 'https://example.org/private', title: 'local link', read: false, savedAt: 1 },
+      ],
+      feedChoices: { card: 'weibo' },
+      hotByWidget: { card: { sources: ['weibo', 'v2ex'], api: '' } },
+    });
     await sync.push('data');
     const chunks = [...area.m.entries()]
       .filter(([k]) => k.startsWith('lt:data:'))
       .map(([, v]) => v as string);
-    expect(await decodeChunks(chunks)).not.toContain('secret query');
+    const uploaded = JSON.parse(await decodeChunks(chunks));
+    expect(uploaded).not.toHaveProperty('history');
+    expect(uploaded).not.toHaveProperty('reading');
+    expect(uploaded).not.toHaveProperty('feedChoices');
+    expect(uploaded.hotByWidget.card.sources).toEqual(['weibo', 'v2ex']);
 
     await writeAsOtherDevice(area, 'settings', { iconSize: 80, evil: true });
     await sync.pull('settings', true);

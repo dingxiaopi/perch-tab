@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { AnimatePresence, m as motion } from 'motion/react';
+import { useEffect, useLayoutEffect, useId, useRef, type ReactNode } from 'react';
+import { AnimatePresence, m as motion, useIsPresent } from 'motion/react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { t } from '@/i18n';
@@ -30,12 +30,15 @@ export function Modal({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  useEscape(onClose);
-  useFocusRestore(ref);
+  const present = useIsPresent();
+  useEscape(onClose, present);
+  useFocusRestore(ref, present);
   useFocusTrap(ref);
 
   return (
     <motion.div
+      inert={!present}
+      aria-hidden={!present}
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
@@ -118,7 +121,9 @@ export function trapTab(e: KeyboardEvent, root: HTMLElement | null) {
 
 function useFocusTrap(ref: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => trapTab(e, ref.current);
+    const onKey = (e: KeyboardEvent) => {
+      if (!ref.current?.closest('[inert]')) trapTab(e, ref.current);
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [ref]);
@@ -131,6 +136,8 @@ export function useEscape(fn: () => void, enabled = true) {
     if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        // 可定制的 select 展开时，先让浏览器关闭选项面板，保留表单草稿。
+        if (CSS.supports('selector(select:open)') && document.querySelector('select:open')) return;
         e.stopPropagation();
         ref.current();
       }
@@ -140,8 +147,10 @@ export function useEscape(fn: () => void, enabled = true) {
   }, [enabled]);
 }
 
-export function useFocusRestore(ref: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
+export function useFocusRestore(ref: React.RefObject<HTMLElement | null>, present = true) {
+  useLayoutEffect(() => {
+    if (!present) return;
+    const root = ref.current;
     const prev = document.activeElement as HTMLElement | null;
     const timer = setTimeout(() => {
       const el = ref.current?.querySelector<HTMLElement>(
@@ -153,9 +162,13 @@ export function useFocusRestore(ref: React.RefObject<HTMLElement | null>) {
     }, 60);
     return () => {
       clearTimeout(timer);
-      prev?.focus?.({ preventScroll: true });
+      // 退出动画开始时归还焦点，避免输入框继续拦截桌面快捷键。
+      const focused = document.activeElement;
+      const inside = root?.contains(focused);
+      if (inside && focused instanceof HTMLElement) focused.blur();
+      if (inside || focused === document.body) prev?.focus?.({ preventScroll: true });
     };
-  }, [ref]);
+  }, [ref, present]);
 }
 
 export { AnimatePresence };

@@ -108,3 +108,41 @@ test('live feeds stay scoped to each list and share refresh state with details',
   await expect(hot.locator('a')).toHaveAttribute('href', 'https://example.org/v2ex');
   expect(errors).toEqual([]);
 });
+
+test('热搜榜在桌面和详情中独立滚动，滚到末尾不切组，换榜回到顶部', async ({ page, errors }) => {
+  await page.route('https://uapis.cn/**', async (route) => {
+    const type = new URL(route.request().url()).searchParams.get('type');
+    await route.fulfill({
+      json: {
+        type,
+        list: Array.from({ length: 40 }, (_, i) => ({
+          title: type + ' ' + i,
+          url: 'https://example.org/' + i,
+        })),
+      },
+    });
+  });
+  await ready(page);
+  await page.evaluate(() => {
+    const desk = JSON.parse(localStorage['lifetab:desktop']);
+    desk.state.groups[0].items = [{ id: 'hot', type: 'widget', kind: 'hot', size: '4x2' }];
+    localStorage['lifetab:desktop'] = JSON.stringify(desk);
+  });
+  await page.reload();
+  const hot = page.locator('[data-tile-id="hot"]');
+  const list = hot.locator('ol');
+  await expect(hot.getByRole('link')).toHaveCount(40);
+  await list.hover();
+  await page.mouse.wheel(0, 2000);
+  await expect(hot.getByRole('link').last()).toBeInViewport();
+  await page.mouse.wheel(0, 300);
+  await hot.getByRole('button', { name: '知乎' }).click();
+  await expect(hot.getByRole('link').first()).toContainText('zhihu 0');
+  await expect(hot.getByRole('link').first()).toBeInViewport();
+  await hot.getByRole('button', { name: '展开' }).click();
+  const panel = page.getByRole('dialog');
+  await panel.locator('ol').hover();
+  await page.mouse.wheel(0, 2000);
+  await expect(panel.locator('ol a').last()).toBeInViewport();
+  expect(errors).toEqual([]);
+});

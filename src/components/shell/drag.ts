@@ -63,7 +63,9 @@ export function isDragging() {
 
 export function beginPointer(e: React.PointerEvent, id: string, tileEl: HTMLElement) {
   if (e.button !== 0 || s) return;
-  if ((e.target as HTMLElement).closest(INTERACTIVE)) return;
+  const target = e.target as HTMLElement;
+  if (target.closest(INTERACTIVE)) return;
+  if (e.pointerType === 'touch' && target.closest('[data-scroll]')) return;
   s = {
     id,
     pointerId: e.pointerId,
