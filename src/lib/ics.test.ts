@@ -83,6 +83,15 @@ describe('ics', () => {
     expect(list).toHaveLength(3);
   });
 
+  it('handles hostile and broken lines without hanging', () => {
+    const text = cal(
+      `UID:1\nDTSTART;VALUE=DATE:20261216\n-;-=${',;-='.repeat(20_000)}\nX;A="open:1\nnothing\nSUMMARY;X="a;b:c";Y=d,e:正常: 内容`,
+    );
+    expect(range(text, [2026, 12, 1], [2026, 12, 31])).toEqual([
+      { title: '正常: 内容', day: '2026-12-16' },
+    ]);
+  });
+
   it('rejects other files and unsafe addresses', () => {
     expect(() => parseIcs('<html>sign in</html>')).toThrow();
     expect(calendarUrl('webcal://example.org/a.ics?token=1')).toBe(
