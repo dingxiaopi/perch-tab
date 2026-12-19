@@ -46,7 +46,9 @@ export function App() {
       preloadModals();
       void dailySnapshot();
       // 同步引擎只在插件版且用户开启时加载
-      if (isExtension) void import('@/store/cloud').then((m) => m.initCloudSync());
+      if (!isExtension) return;
+      void import('@/store/cloud').then((m) => m.initCloudSync());
+      void import('@/store/bridge').then((m) => m.startBridge());
     });
   }, []);
 

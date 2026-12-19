@@ -22,7 +22,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npm run build:web && npx vite preview --port ${PORT} --strictPort`,
+    // 扩展测试用 .output 里的构建产物
+    command: `npm run build:web && npm run build && npx vite preview --port ${PORT} --strictPort`,
     port: PORT,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,

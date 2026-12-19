@@ -14,7 +14,16 @@ export default defineConfig({
     description: '__MSG_extDescription__',
     default_locale: 'en',
     // declarativeNetRequestWithHostAccess：只为热搜榜补微博接口要求的 Referer（规则见 public/rules.json）
-    permissions: ['storage', 'favicon', 'declarativeNetRequestWithHostAccess'],
+    // contextMenus / alarms：右键保存、到点提醒。activeTab：只在用户点图标、右键菜单或按快捷键时，
+    // 临时读取当前网页的标题和网址。这三项安装时都不会出现权限警告。
+    permissions: [
+      'storage',
+      'favicon',
+      'declarativeNetRequestWithHostAccess',
+      'contextMenus',
+      'alarms',
+      'activeTab',
+    ],
     // 用到时才申请：导入书签、收纳标签页、到点提醒
     optional_permissions: ['bookmarks', 'tabs', 'notifications'],
     host_permissions: [
@@ -40,6 +49,15 @@ export default defineConfig({
       'https://suggestion.baidu.com/*',
       'https://v1.hitokoto.cn/*',
     ],
+    // 地址栏输入 p + 空格，搜索栖点里的网站、稍后读和项目
+    omnibox: { keyword: 'p' },
+    commands: {
+      _execute_action: { suggested_key: { default: 'Alt+Shift+P' } },
+      'save-page': {
+        suggested_key: { default: 'Alt+Shift+S' },
+        description: '__MSG_cmdSavePage__',
+      },
+    },
     chrome_url_overrides: { newtab: 'newtab.html' },
     declarative_net_request: {
       rule_resources: [{ id: 'hot', enabled: true, path: 'rules.json' }],

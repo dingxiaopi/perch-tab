@@ -7,7 +7,8 @@ export function openReading() {
   useUI.getState().openModal({ type: 'widget', kind: 'reading', id: 'reading' });
 }
 
-export function saveForLater(links: ProjectLink[]) {
+/** quiet：调用处自己显示结果（工具栏弹窗里没有清单可以打开） */
+export function saveForLater(links: ProjectLink[], quiet = false) {
   const list = useData.getState().reading;
   const existing = new Set(list.map((x) => x.url));
   const savedAt = Date.now();
@@ -15,6 +16,7 @@ export function saveForLater(links: ProjectLink[]) {
     .filter((x) => !existing.has(x.url))
     .map((x) => ({ ...x, read: false, savedAt }));
   if (additions.length) useData.setState({ reading: [...additions, ...list] });
+  if (quiet) return additions.length;
   const ui = useUI.getState();
   const inList = ui.modal?.type === 'widget' && ui.modal.kind === 'reading';
   ui.toast(
