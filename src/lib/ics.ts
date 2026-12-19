@@ -120,17 +120,32 @@ interface Prop {
   value: string;
 }
 
+/**
+ * 拆出「名称;参数=值:内容」。参数值可以带引号，引号里允许出现冒号和分号。
+ * 日历内容来自外部，这里只从头到尾扫一遍，不用可能反复回溯的正则。
+ */
 function readLine(line: string): Prop | null {
-  // 参数值可以带引号，引号里允许出现冒号和分号
-  const m =
-    /^([A-Za-z0-9-]+)((?:;[A-Za-z0-9-]+=(?:"[^"]*"|[^";:]*)(?:,(?:"[^"]*"|[^";:,]*))*)*):(.*)$/.exec(
-      line,
-    );
-  if (!m) return null;
+  const head: string[] = [];
+  let quoted = false;
+  let from = 0;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') quoted = !quoted;
+    if (quoted || (ch !== ';' && ch !== ':')) continue;
+    head.push(line.slice(from, i));
+    from = i + 1;
+    if (ch === ':') break;
+  }
+  // 没有冒号、或引号没有闭合的行不完整
+  if (!from || line[from - 1] !== ':' || quoted) return null;
+  const [name = '', ...rest] = head;
+  if (!/^[A-Za-z0-9-]+$/.test(name)) return null;
   const params: Record<string, string> = {};
-  for (const p of m[2]!.matchAll(/;([A-Za-z0-9-]+)=("[^"]*"|[^;]*)/g))
-    params[p[1]!.toUpperCase()] = p[2]!.replace(/^"|"$/g, '');
-  return { name: m[1]!.toUpperCase(), params, value: m[3]! };
+  for (const part of rest) {
+    const eq = part.indexOf('=');
+    if (eq > 0) params[part.slice(0, eq).toUpperCase()] = part.slice(eq + 1).replace(/^"|"$/g, '');
+  }
+  return { name: name.toUpperCase(), params, value: line.slice(from) };
 }
 
 const unescape = (s: string) =>
