@@ -28,18 +28,21 @@ function warn(e: unknown) {
   console.error('[Perch] 持久化失败', e);
 }
 
-/** 立即把待写入的数据落盘 */
-export function flushStorage() {
+/** 立即把待写入的数据落盘，返回是否全部成功 */
+export function flushStorage(): boolean {
+  let ok = true;
   clearTimeout(timer);
   timer = undefined;
   for (const [name, value] of pending) {
     try {
       localStorage.setItem(name, JSON.stringify(value));
     } catch (e) {
+      ok = false;
       warn(e);
     }
   }
   pending.clear();
+  return ok;
 }
 
 /**

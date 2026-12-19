@@ -966,6 +966,21 @@ export const zh = {
   'set.snapshot.empty': '还没有自动备份，每天首次打开时会存一份，只保存在本机',
   'crash.snapshot': '恢复最近的自动备份',
   'crash.confirmSnapshot': '用最近一份自动备份替换当前数据？',
+  'popup.newProject': '新建项目…',
+  'project.todos': '项目待办',
+  'project.addTodo': '添加项目待办，回车确认',
+  'project.unlinkTodo': '取消关联，待办会保留',
+  'project.note': '项目便签：资料、思路、要记住的事…',
+  'project.log': '进展记录',
+  'project.focused': '累计专注 {time}',
+  'project.switch': '切换到这里',
+  'project.switchHint':
+    '当前窗口的 {n} 个网页会先存进项目，再关闭标签页。网页里没提交的内容不会保留，固定的标签页不受影响。',
+  'project.switchEmpty': '当前窗口没有需要收起的网页，将直接打开这个项目。',
+  'project.switchTo': '收进',
+  'project.switchRun': '收起 {n} 个并切换',
+  'project.switched': '已切换到「{name}」，收起 {n} 个标签页',
+  'project.window': '{date} 的窗口',
 };
 
 export type Messages = typeof zh;

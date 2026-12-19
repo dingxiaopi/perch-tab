@@ -337,7 +337,7 @@ function useLocalCommands() {
         title: p.name || t('project.untitled'),
         subtitle: t('project.short'),
         icon: <PanelsTopLeft size={16} />,
-        keywords: [p.next, ...p.links.flatMap((l) => [l.title, l.url])],
+        keywords: [p.next, p.note ?? '', ...p.links.flatMap((l) => [l.title, l.url])],
         run: () => useUI.getState().openModal({ type: 'projects', projectId: p.id }),
       });
     for (const todo of todos)

@@ -26,7 +26,7 @@ test('save a project, link a task, focus, leave a next step and resume after rel
   await page.locator('input[role=combobox]').fill('深色方案');
   await page.getByRole('option', { name: /设计验收/ }).click();
   await expect(dialog.getByLabel('下一步')).toHaveValue('确定深色方案');
-  await expect(dialog.getByLabel('关联待办')).toHaveValue('t1');
+  await expect(dialog.getByRole('list', { name: '项目待办' }).getByRole('listitem')).toHaveCount(1);
   await expect(dialog.getByRole('link')).toHaveCount(2);
   await dialog.getByRole('button', { name: '删除项目' }).click();
   await expect(dialog.getByPlaceholder('项目名称')).toHaveValue('');
