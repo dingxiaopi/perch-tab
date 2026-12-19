@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { parseYmd, ymd, type CountdownEvent } from '@/lib/date';
+import { calendarUrl } from '@/lib/ics';
 import { sanitizeByDefaults } from '@/lib/schema';
 import { nextDue, TODO_REPEATS, type ParsedTodo, type TodoRepeat } from '@/lib/todoInput';
 import { readReadingList, type ReadingItem } from '@/lib/reading';
@@ -22,6 +23,16 @@ export interface Todo {
   /** 重复任务完成后生成的下一条；取消完成时据此收回 */
   nextId?: string;
   createdAt: number;
+}
+
+/** 订阅或导入的日历。内容缓存在 IndexedDB，见 store/calendars.ts */
+export interface CalendarSource {
+  id: string;
+  name: string;
+  color: string;
+  /** 没有地址的是从文件导入的 */
+  url?: string;
+  updatedAt?: number;
 }
 
 /** 某一天的专注记录 */
@@ -93,6 +104,8 @@ export interface DataStore {
   pomodoro: PomodoroState;
   /** YYYY-MM-DD → 当天专注记录，保留最近一年，只存本机 */
   focusLog: Record<string, FocusDay>;
+  /** 订阅地址常带私人令牌，只存本机，不参与云同步 */
+  calendars: CalendarSource[];
   history: string[];
   offWork: OffWork;
   /** 世界时钟：IANA 时区 */
@@ -174,6 +187,7 @@ export const useData = create<DataStore>()(
         doneDay: '',
       },
       focusLog: {},
+      calendars: [],
       history: [],
       offWork: { start: '09:00', end: '18:00', payday: 15, workdays: [1, 2, 3, 4, 5] },
       zones:
@@ -322,6 +336,16 @@ export function sanitizeData(input: unknown, current: DataStore): Partial<DataSt
           },
         ]),
     );
+  if (p.calendars)
+    p.calendars = p.calendars
+      .filter((c) => c && typeof c.id === 'string' && typeof c.name === 'string')
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        color: /^#[\da-f]{6}$/i.test(c.color) ? c.color : '#4f7cff',
+        url: typeof c.url === 'string' ? (calendarUrl(c.url) ?? undefined) : undefined,
+        updatedAt: Number.isFinite(c.updatedAt) ? c.updatedAt : undefined,
+      }));
   if (p.history) p.history = p.history.filter((h) => typeof h === 'string');
   if (p.zones) p.zones = p.zones.filter((z) => typeof z === 'string').slice(0, 8);
   if (p.reading) p.reading = readReadingList(p.reading);

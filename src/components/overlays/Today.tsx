@@ -22,6 +22,7 @@ import { hostOf } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { useData, type Todo } from '@/store/data';
 import { useProjects } from '@/store/projects';
+import { useSubscribedEvents } from '@/store/calendars';
 import { markRead } from '@/store/reading';
 import { useUI } from '@/store/ui';
 import { addQuickTodo, sortedTodos } from '@/store/widgetActions';
@@ -199,21 +200,30 @@ function Week({ today }: { today: string }) {
     [today],
   );
   const { eventsByDay } = useCalendarEvents(days, true, false);
+  const subscribed = useSubscribedEvents(days);
   const rows = days
     .map((date, i) => {
       const day = ymd(date);
       return {
         date,
         day,
-        // 今天的待办在左侧已经列出，这里只补充今天的倒数日
+        // 今天的待办在左侧已经列出，这里只补充今天的倒数日和订阅日程
         todos: i ? todos.filter((x) => x.due === day && !x.done).sort(byTime) : [],
         events: eventsByDay.get(day) ?? [],
+        agenda: subscribed.get(day) ?? [],
       };
     })
-    .filter((x) => x.todos.length || x.events.length);
+    .filter((x) => x.todos.length || x.events.length || x.agenda.length);
   return (
     <section aria-label={t('today.next')}>
-      <Heading label={t('today.next')} />
+      <Heading label={t('today.next')}>
+        <button
+          onClick={() => useUI.getState().openModal({ type: 'calendars' })}
+          className="text-xs text-muted hover:text-fg"
+        >
+          {t('ics.title')}
+        </button>
+      </Heading>
       {!rows.length && <p className="px-1 text-[13px] text-muted">{t('today.nextEmpty')}</p>}
       <ul className="space-y-1.5">
         {rows.map((row) => (
@@ -234,6 +244,15 @@ function Week({ today }: { today: string }) {
                     style={{ background: event.color }}
                   />
                   <span className="truncate">{event.title}</span>
+                </span>
+              ))}
+              {row.agenda.map((e, i) => (
+                <span key={i} className="flex items-center gap-1.5" title={e.calendar}>
+                  <i className="size-1.5 shrink-0 rounded-full" style={{ background: e.color }} />
+                  <span className="truncate">
+                    {e.time && <span className="text-muted tabular-nums">{e.time} </span>}
+                    {e.title}
+                  </span>
                 </span>
               ))}
               {row.todos.map((x) => (

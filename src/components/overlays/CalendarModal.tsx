@@ -4,6 +4,7 @@ import {
   type CalendarCard,
 } from '@/widgets/useCalendarEvents';
 import { useNow } from '@/lib/hooks';
+import { useSubscribedEvents, type SubscribedEvent } from '@/store/calendars';
 import { useMemo, useState, useRef } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
 import { ChevronLeft, ChevronRight, Check, Plus, X } from 'lucide-react';
@@ -54,6 +55,7 @@ export function CalendarModal({
 
   const days = useMemo(() => monthMatrix(cursor.y, cursor.m, monday), [cursor.y, cursor.m, monday]);
   const { cards, eventsByDay } = useCalendarEvents(days, !almanac, lunarOn);
+  const subscribed = useSubscribedEvents(days, !almanac);
   const heads = weekdayHeads(monday);
   const info = lunarInfo(selected);
   const lunar = almanac
@@ -185,6 +187,13 @@ export function CalendarModal({
                           )}
                         />
                       )}
+                      {subscribed.has(ymd(d)) && (
+                        <span
+                          data-subscribed
+                          className="size-1 rounded-full md:size-1.5"
+                          style={{ background: subscribed.get(ymd(d))![0]!.color }}
+                        />
+                      )}
                       {eventsByDay.has(ymd(d)) && (
                         <span
                           data-countdown
@@ -269,6 +278,7 @@ export function CalendarModal({
             )}
           </div>
         )}
+        {!almanac && <DaySubscribed events={subscribed.get(ymd(selected)) ?? []} />}
         {cards.length > 0 && (
           <DayEvents
             initial={cardId}
@@ -326,6 +336,33 @@ function YiJi({ label, items, tone }: { label: string; items: string[]; tone: 'g
           : '—'}
       </p>
     </div>
+  );
+}
+
+function DaySubscribed({ events }: { events: SubscribedEvent[] }) {
+  return (
+    <section className="mt-4 border-t border-line pt-3" aria-label={t('ics.agenda')}>
+      <div className="flex items-center">
+        <h3 className="mr-auto text-[13px] font-semibold">{t('ics.agenda')}</h3>
+        <button
+          onClick={() => useUI.getState().openModal({ type: 'calendars' })}
+          className="text-xs text-muted hover:text-accent"
+        >
+          {t('ics.title')}
+        </button>
+      </div>
+      <ul>
+        {events.map((e, i) => (
+          <li key={i} className="flex items-baseline gap-2 py-1 text-[13px]" title={e.calendar}>
+            <i className="size-2 shrink-0 rounded-full" style={{ background: e.color }} />
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{e.title}</span>
+            <span className="shrink-0 text-[11.5px] text-muted tabular-nums">
+              {e.time ?? t('ics.allDay')}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
