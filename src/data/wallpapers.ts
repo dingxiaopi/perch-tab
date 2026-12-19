@@ -1,3 +1,4 @@
+import tide from './tide.svg?inline';
 import { t, type MessageKey } from '@/i18n';
 /**
  * 壁纸。
@@ -28,6 +29,13 @@ export interface GradientPreset {
 }
 
 export const GRADIENTS: GradientPreset[] = [
+  {
+    id: 'tide',
+    get name() {
+      return t('wp.tide');
+    },
+    css: `center / 100% 100% no-repeat url("${tide}") #334c93`,
+  },
   {
     id: 'aurora',
     get name() {
@@ -215,7 +223,7 @@ export const SOLID_COLORS = [
   '#457b9d',
 ];
 
-export const DEFAULT_WALLPAPER: Wallpaper = { type: 'gradient', value: 'aurora' };
+export const DEFAULT_WALLPAPER: Wallpaper = { type: 'gradient', value: 'tide' };
 
 /* ───────── 动态壁纸（程序生成，零网络） ───────── */
 

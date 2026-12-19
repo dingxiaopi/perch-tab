@@ -1,3 +1,5 @@
+import { useId } from 'react';
+import { useSettings } from '@/store/settings';
 import { useNow } from '@/lib/hooks';
 import type { WidgetProps } from './registry';
 import { WidgetShell } from './shell';
@@ -34,7 +36,7 @@ export function computeProgress(now: Date, weekStartsMonday = true): Bar[] {
       label: t('progress.today'),
       pct: dayPct,
       detail: t('progress.left', { h: Math.floor(minutesLeft / 60), m: minutesLeft % 60 }),
-      color: ['#ffb347', '#ff7e5f'],
+      color: ['#ffb347', '#ff7152'],
     },
     {
       label: t('progress.week'),
@@ -46,25 +48,26 @@ export function computeProgress(now: Date, weekStartsMonday = true): Bar[] {
       label: t('progress.month'),
       pct: monthPct,
       detail: t('progress.dayOf', { n: now.getDate(), total: daysInMonth }),
-      color: ['#4facfe', '#3d7bff'],
+      color: ['#4facfe', '#548fff'],
     },
     {
       label: `${y}`,
       pct: yearPct,
       detail: t('progress.dayOf', { n: dayOfYear, total: daysInYear }),
-      color: ['#c471f5', '#7b4dff'],
+      color: ['#c471f5', '#986eff'],
     },
   ];
 }
 
 export default function Progress({ cols }: WidgetProps) {
   const now = useNow(60_000);
-  const bars = computeProgress(now);
+  const monday = useSettings((s) => s.weekStartsMonday);
+  const bars = computeProgress(now, monday);
   const wide = cols >= 4;
 
   if (wide) {
     return (
-      <WidgetShell className="flex items-center justify-around px-4">
+      <WidgetShell className="progress-card grid grid-cols-4 px-2">
         {bars.map((b) => (
           <Gauge key={b.label} bar={b} />
         ))}
@@ -73,16 +76,16 @@ export default function Progress({ cols }: WidgetProps) {
   }
 
   return (
-    <WidgetShell className="flex flex-col justify-evenly px-4 py-1">
+    <WidgetShell className="progress-card flex flex-col justify-evenly px-3.5 py-1">
       {bars.map((b, i) => (
         <div key={b.label}>
-          <div className="mb-0.5 flex items-baseline justify-between text-[12px]">
+          <div className="mb-0.5 flex items-baseline justify-between text-[11.5px]">
             <span className="font-medium">{b.label}</span>
-            <span className="tabular-nums text-[var(--w-muted)]">
+            <span className="tabular-nums font-semibold">
               {(b.pct * 100).toFixed(i === 0 ? 0 : 1)}%
             </span>
           </div>
-          <div className="h-[5px] overflow-hidden rounded-full bg-[var(--w-field)]">
+          <div className="h-[6px] overflow-hidden rounded-full bg-[var(--w-field)]">
             <div
               className="h-full rounded-full transition-[width] duration-700"
               style={{
@@ -99,12 +102,12 @@ export default function Progress({ cols }: WidgetProps) {
 
 function Gauge({ bar }: { bar: Bar }) {
   const size = 64;
-  const stroke = 6;
+  const stroke = 7;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
-  const gid = `g-${bar.color[0].slice(1)}`;
+  const gid = useId();
   return (
-    <div className="flex flex-col items-center gap-1.5">
+    <div className="flex flex-col items-center justify-center gap-1.5">
       <div className="relative" style={{ width: size, height: size }}>
         <svg width={size} height={size} className="-rotate-90">
           <defs>
@@ -137,8 +140,8 @@ function Gauge({ bar }: { bar: Bar }) {
           {Math.floor(bar.pct * 100)}%
         </span>
       </div>
-      <span className="text-[12px] font-medium">{bar.label}</span>
-      <span className="text-[10.5px] text-[var(--w-muted)]">{bar.detail}</span>
+      <span className="text-[11.5px] font-medium">{bar.label}</span>
+      <span className="whitespace-nowrap text-[9.5px] text-[var(--w-muted)]">{bar.detail}</span>
     </div>
   );
 }

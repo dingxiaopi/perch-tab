@@ -1,3 +1,4 @@
+import { HotTabs } from '../HotTabs';
 /** 热搜榜详情：完整榜单、选择显示的榜单、可选的 DailyHotApi 实例。 */
 import { useState } from 'react';
 import { ChevronUp, ChevronDown, RefreshCw, Search, SlidersHorizontal } from 'lucide-react';
@@ -51,19 +52,8 @@ export default function HotPanel({ id }: PanelProps) {
   };
   return (
     <div className="flex min-h-0 flex-col gap-3 overflow-hidden px-4 pb-5 md:grid md:h-[min(66vh,620px)] md:grid-rows-[minmax(0,1fr)] md:px-5 md:grid-cols-[236px_minmax(0,1fr)]">
-      <div className="flex items-center gap-3 md:hidden">
-        <select
-          className="min-w-0 flex-1 rounded-lg bg-field px-2 py-1.5 text-sm"
-          aria-label={t('hot.sources')}
-          value={current}
-          onChange={(e) => choose(e.target.value)}
-        >
-          {ordered.map((s) => (
-            <option key={s.id} value={s.id}>
-              {hotName(s)}
-            </option>
-          ))}
-        </select>
+      <div className="flex shrink-0 items-center gap-2 md:hidden">
+        <HotTabs sources={ordered.map((s) => s.id)} current={current} pick={choose} panel />
         <button
           aria-expanded={manage}
           onClick={() => setManage(!manage)}

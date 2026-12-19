@@ -76,7 +76,10 @@ test('右键保存的网页和文字，在没有打开新标签页时先进收�
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(origin + '/newtab.html');
-  await expect(page.getByRole('status')).toContainText('已并入从其他网页保存的 2 项');
+  // 热搜与趋势卡片也有独立的加载状态，只匹配收件箱通知。
+  await expect(
+    page.getByRole('status').filter({ hasText: '已并入从其他网页保存的 2 项' }),
+  ).toBeVisible();
   await expect.poll(() => stored(worker, 'perch:inbox')).toBeUndefined();
   const data = await page.evaluate(() => JSON.parse(localStorage['lifetab:data']).state);
   expect(data.reading).toMatchObject([

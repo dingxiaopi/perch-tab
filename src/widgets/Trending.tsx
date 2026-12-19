@@ -54,7 +54,7 @@ function Card({
   const count = (wide ? (tall ? 7 : 3) : tall ? 6 : 2) - (error ? 1 : 0);
 
   return (
-    <WidgetShell className="flex flex-col gap-1.5 px-3 py-3">
+    <WidgetShell className="trending-card flex flex-col gap-1.5 px-3 py-3">
       <div className="flex h-6 shrink-0 items-center gap-1.5">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-label="GitHub">
           <path d={BRAND_PATHS.github} />
@@ -62,14 +62,14 @@ function Card({
         {wide ? (
           <>
             <span className="mr-auto text-[13px] font-semibold tracking-tight">Trending</span>
-            <div className="flex rounded-full bg-[var(--w-soft)] p-0.5">
+            <div className="flex rounded-lg bg-[var(--w-soft)] p-0.5">
               {periods.map((p) => (
                 <button
                   key={p}
                   aria-pressed={period === p}
                   onClick={() => pick(p)}
                   className={cn(
-                    'rounded-full px-2 py-0.5 text-[11px]',
+                    'rounded-md px-2 py-0.5 text-[11px]',
                     period === p
                       ? 'bg-[var(--w-field)] font-semibold'
                       : 'text-[var(--w-muted)] hover:bg-[var(--w-soft)]',
@@ -130,7 +130,7 @@ function Card({
                           style={{ backgroundColor: repo.language_color }}
                         />
                       )}
-                      <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold">
+                      <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
                         {wide && (
                           <span className="font-normal text-[var(--w-muted)]">{owner} / </span>
                         )}
@@ -159,10 +159,10 @@ function Card({
 function Gain({ n }: { n: number }) {
   return (
     <span
-      className="flex shrink-0 items-center gap-0.5 text-[11px] font-medium tabular-nums"
+      className="flex shrink-0 items-center gap-1 text-[11.5px] font-semibold tabular-nums"
       title={t('trending.delta')}
     >
-      <Star size={11} fill="#ffc24d" color="#d99320" />+{n.toLocaleString()}
+      <Star size={12} fill="#ffc24d" color="#ffc24d" />+{n.toLocaleString()}
     </span>
   );
 }

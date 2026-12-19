@@ -24,7 +24,7 @@ export function Clock() {
     <div className="text-on-wall flex flex-col items-center text-white">
       <button
         onClick={() => useUI.getState().openModal({ type: 'calendar' })}
-        className="group flex items-baseline gap-2 rounded-2xl px-3 font-display tabular-nums outline-none"
+        className="group flex items-baseline gap-2 rounded-2xl px-3 font-display tabular-nums transition-colors hover:bg-white/5"
         title={t('desk.openCalendar')}
       >
         {h12 && ampmFirst && (
@@ -33,11 +33,11 @@ export function Clock() {
           </span>
         )}
         <span
-          className="font-medium leading-none tracking-[-0.02em]"
+          className="font-medium leading-none tracking-[-0.035em]"
           style={{ fontSize: `min(${size}px, 15vw)` }}
         >
           {h12 ? hours : pad(hours)}
-          <span className="relative -top-[0.06em] mx-[0.04em] animate-[blink_2s_steps(1)_infinite]">
+          <span className="relative -top-[0.06em] mx-[0.04em] motion-safe:animate-[blink_3s_ease-in-out_infinite]">
             :
           </span>
           {pad(now.getMinutes())}
@@ -54,11 +54,11 @@ export function Clock() {
         )}
       </button>
       {showDate && (
-        <div className="mt-2 flex flex-wrap justify-center items-center gap-2.5 text-[15px] font-medium tracking-wide text-white/90">
+        <div className="mt-2 flex flex-wrap items-center justify-center gap-x-2.5 gap-y-1 text-[15px] font-medium tracking-wide text-white/95 max-sm:text-[13px]">
           <span>{fmtMonthDay(now)}</span>
           <span>{fmtWeekday(now)}</span>
           {lunar && (
-            <span className="text-white/75">
+            <span className="flex items-center gap-2.5 text-white/85 before:size-[3px] before:rounded-full before:bg-current">
               {lunar.monthDay}
               {lunar.festivals[0]
                 ? ` · ${lunar.festivals[0]}`

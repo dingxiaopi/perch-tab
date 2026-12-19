@@ -115,6 +115,10 @@ function start() {
   clone.style.width = `${rect.width}px`;
   clone.style.height = `${rect.height}px`;
   clone.style.animation = 'none';
+  clone.style.setProperty(
+    '--widget-scale',
+    getComputedStyle(visual).getPropertyValue('--widget-scale'),
+  );
   clone.querySelectorAll('[data-tile-id]').forEach((n) => n.removeAttribute('data-tile-id'));
   ghost.appendChild(clone);
   document.body.appendChild(ghost);

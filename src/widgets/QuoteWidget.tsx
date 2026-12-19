@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
-import { Copy, Quote as QuoteIcon, RefreshCw } from 'lucide-react';
+import { Copy, RefreshCw } from 'lucide-react';
 import { readStale, writeCache } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 import { useUI } from '@/store/ui';
@@ -98,14 +98,43 @@ export default function QuoteWidget({ cols, id }: WidgetProps) {
 
   return (
     <WidgetShell
-      className={cn('group flex flex-col justify-center', wide ? 'px-7 py-5' : 'px-4 py-4')}
+      className={cn(
+        'quote-card group flex flex-col justify-center',
+        wide ? 'px-6 pb-4' : 'px-4 pb-4',
+      )}
     >
-      <QuoteIcon
+      <div
         aria-hidden
-        size={wide ? 64 : 44}
-        className="pointer-events-none absolute -top-1 left-3 rotate-180 fill-current text-[var(--w-fg)] opacity-[0.07]"
-        strokeWidth={0}
-      />
+        className={cn(
+          'quote-landscape pointer-events-none absolute inset-x-0 bottom-0',
+          wide ? 'h-[54px]' : 'h-[34px]',
+        )}
+      >
+        <svg viewBox="0 0 342 54" preserveAspectRatio="none" className="absolute size-full">
+          <path
+            fill="#203e59"
+            opacity=".36"
+            d="M0 19l24 4 19 6 24-5 9 4 30-4 43 10 22-6 26 5 59-11 14 3 29-8 43 3v34H0Z"
+          />
+          <path
+            fill="#183851"
+            opacity=".53"
+            d="M0 21l43 14 25-5 12 4 37 7 44-3 37 5 20-6 21 2 48-13 19 2 36-13v39H0Z"
+          />
+          <path fill="#112b44" opacity=".86" d="M0 30q36 2 71 11t91 8q68-6 97-8t83-16v29H0Z" />
+        </svg>
+        <svg viewBox="0 0 100 54" className="absolute bottom-0 left-0 h-full">
+          <circle cx="42" cy="26" r="11" fill="#ffe1a0" className="drop-shadow-[0_0_9px_#ffb563]" />
+          <path d="M0 22q30 7 53 16t47 13v3H0Z" fill="#142e46" />
+          <path
+            d="M62 17q4-1 6 2 2-5 7-5m2-6q3-1 5 2 2-4 6-4"
+            fill="none"
+            stroke="#102b44"
+            strokeLinecap="round"
+            strokeWidth="1.3"
+          />
+        </svg>
+      </div>
       <AnimatePresence mode="wait">
         <motion.div
           key={q.text}
@@ -117,20 +146,20 @@ export default function QuoteWidget({ cols, id }: WidgetProps) {
         >
           <p
             className={cn(
-              'font-[Songti_SC,STSong,"Noto_Serif_SC",serif] font-medium leading-[1.6] tracking-wide',
+              'font-[Songti_SC,STSong,"Noto_Serif_SC",serif] font-medium leading-[1.5] tracking-wide text-balance',
               wide ? 'line-clamp-3 text-[17px]' : 'line-clamp-4 text-[14px]',
             )}
           >
             {q.text}
           </p>
           {by && (
-            <p className="mt-2 truncate text-right text-[12px] text-[var(--w-muted)]">
+            <p className="mt-1.5 truncate text-right text-[12px] opacity-95">
               {dash} {by}
             </p>
           )}
         </motion.div>
       </AnimatePresence>
-      <div className="absolute right-2.5 top-2.5 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+      <div className="absolute right-2.5 top-2.5 flex gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
         <button
           data-no-drag
           aria-label={t('quote.copy')}
@@ -138,7 +167,7 @@ export default function QuoteWidget({ cols, id }: WidgetProps) {
             void navigator.clipboard?.writeText(`${q.text}${by ? ` ${dash} ${by}` : ''}`);
             useUI.getState().toast(t('common.copied'));
           }}
-          className="flex size-7 items-center justify-center rounded-full bg-[var(--w-field)] text-[var(--w-muted)] hover:text-[var(--w-fg)]"
+          className="flex size-7 items-center justify-center rounded-full bg-[var(--w-field)] text-[var(--w-fg)] backdrop-blur-xl hover:bg-[var(--w-line)]"
         >
           <Copy size={12} />
         </button>
@@ -146,7 +175,7 @@ export default function QuoteWidget({ cols, id }: WidgetProps) {
           data-no-drag
           aria-label={t('quote.next')}
           onClick={() => void refresh()}
-          className="flex size-7 items-center justify-center rounded-full bg-[var(--w-field)] text-[var(--w-muted)] hover:text-[var(--w-fg)]"
+          className="flex size-7 items-center justify-center rounded-full bg-[var(--w-field)] text-[var(--w-fg)] backdrop-blur-xl hover:bg-[var(--w-line)]"
         >
           <RefreshCw size={12} className={cn(loading && 'animate-spin')} />
         </button>

@@ -77,8 +77,14 @@ export function App() {
         <motion.header
           layout
           transition={{ type: 'spring', stiffness: 260, damping: 32 }}
-          className="flex w-full shrink-0 flex-col items-center gap-7"
-          style={{ paddingTop: minimal ? 'calc(50vh - 150px)' : 'clamp(28px, 8vh, 96px)' }}
+          className="flex w-full shrink-0 flex-col items-center gap-7 [@media(max-height:750px)]:gap-4"
+          style={{
+            paddingTop: minimal
+              ? 'calc(50vh - 150px)'
+              : clockShow && searchShow
+                ? 'clamp(18px, min(8vh, 100vh - 704px), 96px)'
+                : 'clamp(28px, 8vh, 96px)',
+          }}
         >
           {clockShow && <Clock />}
           {searchShow && <SearchBox ref={searchRef} />}

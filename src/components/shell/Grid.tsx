@@ -6,7 +6,7 @@ import { Check, Globe, LayoutGrid, Minus, Plus, PencilRuler, ListPlus } from 'lu
 import { isSafeUrl } from '@/lib/url';
 import { hashString, cn } from '@/lib/utils';
 import { useDesktop } from '@/store/desktop';
-import { useSettings } from '@/store/settings';
+import { DEFAULT_SETTINGS, useSettings } from '@/store/settings';
 import {
   itemSize,
   parseSize,
@@ -47,20 +47,43 @@ export function Grid({
   const [width, setWidth] = useState(0);
   const icon = useSettings((s) => s.iconSize);
   const gap = useSettings((s) => s.iconGap);
+  // 默认主页为三个四列区。小屏只临时收紧间距和图标，保留自定义尺寸和自由布局。
+  const fitHome =
+    !free &&
+    !inFolder &&
+    containerId === 'home' &&
+    cols === DEFAULT_SETTINGS.maxCols &&
+    icon === DEFAULT_SETTINGS.iconSize &&
+    gap === DEFAULT_SETTINGS.iconGap &&
+    items.some((it) => it.type === 'widget' && it.kind === 'trending') &&
+    items.some((it) => it.type === 'widget' && it.kind === 'hot');
   useLayoutEffect(() => {
     const grid = ref.current;
-    if (!free || !grid) return;
+    if ((!free && !fitHome) || !grid) return;
     const measure = () => setWidth(grid.getBoundingClientRect().width);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(grid);
     return () => observer.disconnect();
-  }, [free]);
+  }, [free, fitHome]);
   const columns = gridColumns(width, icon, gap);
   const cells = useMemo(
     () => (free && width ? arrange(items, columns, positions) : undefined),
     [free, !!width, columns, positions, items],
   );
+  const count = fitHome && width ? (width >= 850 ? cols : width >= 560 ? 8 : 4) : cols;
+  const fit = fitHome && width ? homeGridStyle(width, count, icon, gap) : {};
+  // 只有几个网站的分组收起空列，保持整排居中。自由布局仍保留空位。
+  const centerSites = !free && !inFolder && items.every((it) => it.type === 'site');
+  // 八列时让热搜另起一行，后面的四个网站自动补齐第一组。用户挪动卡片后交回自动排布。
+  const wrapFeed =
+    count === 8 &&
+    fitHome &&
+    items[6]?.type === 'widget' &&
+    items[6].kind === 'hot' &&
+    items[6].size === '4x2' &&
+    items.slice(0, 2).every((it) => itemSize(it) === '2x2') &&
+    items.slice(2, 6).every((it) => itemSize(it) === '1x1');
   return (
     <div
       ref={ref}
@@ -69,13 +92,17 @@ export function Grid({
       data-drop-container={containerId}
       style={{
         ['--cols' as string]: cols,
-        width: inFolder ? 'calc(var(--cols) * (var(--icon) + var(--gap)) - var(--gap))' : undefined,
+        gridTemplateColumns: centerSites ? 'repeat(auto-fit, var(--icon))' : undefined,
+        ...fit,
+        width: inFolder
+          ? 'min(100%, calc(var(--cols) * (var(--icon) + var(--gap)) - var(--gap)))'
+          : undefined,
       }}
     >
-      {items.map((item) => (
+      {items.map((item, index) => (
         <Tile
-          cell={cells?.[item.id]}
-          columns={cells ? columns : undefined}
+          cell={wrapFeed && index === 6 ? { col: 0, row: 2 } : cells?.[item.id]}
+          columns={cells ? columns : count}
           key={item.id}
           item={item}
           containerId={containerId}
@@ -85,6 +112,23 @@ export function Grid({
       {showAdd && <AddTile />}
     </div>
   );
+}
+
+function homeGridStyle(width: number, count: number, icon: number, gap: number) {
+  const cols = DEFAULT_SETTINGS.maxCols;
+  const full = cols * icon + (cols - 1) * gap;
+  if (width >= full) return {};
+  const scale = Math.min(1, width / (count * icon + (count - 1) * gap));
+  const size = Math.min(Math.floor(width / count), Math.round(icon * Math.sqrt(scale)));
+  const spacing = Math.floor((width - count * size) / (count - 1));
+  const space = Math.max(0, Math.min(spacing, gap));
+  return {
+    '--icon': size + 'px',
+    '--gap': space + 'px',
+    '--widget-scale': Math.min((2 * size + space) / 154, (4 * size + 3 * space) / 342),
+    gridTemplateColumns: `repeat(${count}, var(--icon))`,
+    maxWidth: full + 'px',
+  };
 }
 
 const Tile = memo(function Tile({
@@ -248,7 +292,7 @@ function SiteTile({ site, editing }: { site: SiteItem; editing: boolean }) {
       className="group/site block size-full outline-none"
     >
       <div
-        className="size-full shadow-[0_6px_16px_-6px_rgb(0_0_0/0.35)] transition-transform duration-200 ease-out-expo group-hover/site:-translate-y-0.5 group-hover/site:scale-[1.05] group-active/site:scale-95"
+        className="size-full shadow-[0_6px_16px_-6px_rgb(5_12_30/0.38),0_2px_5px_-2px_rgb(5_12_30/0.16)] transition-transform duration-200 ease-out-expo group-hover/site:-translate-y-0.5 group-hover/site:scale-[1.05] group-active/site:scale-95"
         style={{ borderRadius: 'var(--radius)', opacity: 'var(--icon-opacity)' }}
       >
         <SiteIcon name={site.name} url={site.url} icon={site.icon} />
@@ -275,13 +319,17 @@ function FolderTile({
   return (
     <div
       role="button"
+      aria-label={folder.name}
+      data-merge={highlight || undefined}
       tabIndex={0}
       onClick={open}
-      onKeyDown={(e) => e.key === 'Enter' && open()}
-      className={cn(
-        'glass group/folder size-full p-[12%] transition-[transform,background] duration-200 ease-out-expo hover:scale-[1.04]',
-        highlight ? 'bg-white/35' : 'bg-white/18',
-      )}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open();
+        }
+      }}
+      className="glass folder-tile group/folder size-full p-[12%] transition-[transform,background] duration-200 ease-out-expo hover:scale-[1.04]"
       style={{ borderRadius: big ? 'calc(var(--radius-px) * 1.25)' : 'var(--radius)' }}
     >
       <div
@@ -336,6 +384,7 @@ function WidgetTile({ widget, editing }: { widget: WidgetItem; editing: boolean 
       className={cn('wskin size-full', openable && 'cursor-pointer')}
       data-wstyle={widget.skin ? 'glass' : style}
       data-skin={widget.skin}
+      data-surface={widget.surface}
       style={{ zoom: 'var(--widget-scale)', ...skinStyle(widget.skin) }}
       role={openable ? 'button' : undefined}
       tabIndex={openable ? 0 : undefined}
@@ -381,7 +430,7 @@ function AddTile() {
       <button
         onClick={(e) => openAddMenu(e.currentTarget)}
         aria-haspopup="menu"
-        className="tile-box glass flex items-center justify-center bg-white/10 text-white/80 transition-[transform,background] duration-200 hover:scale-[1.05] hover:bg-white/20 active:scale-95"
+        className="tile-box glass add-tile flex items-center justify-center text-white/90 transition-[transform,background] duration-200 hover:scale-[1.05] hover:text-white active:scale-95"
         style={{ borderRadius: 'var(--radius)' }}
         aria-label={t('desk.add')}
       >

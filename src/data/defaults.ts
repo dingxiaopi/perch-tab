@@ -40,32 +40,43 @@ export function defaultGroups(): Group[] {
   return getLang() === 'zh' ? zhGroups() : enGroups();
 }
 
+/** 默认 12 列分成三个四列区。左右放整幅卡片，中间留给常用入口和待办。
+ * 保持普通自动布局，让用户可以直接拖动，窄窗口也能自动换行。
+ */
+function homeGroup(lang: 'zh' | 'en'): Group {
+  const zh = lang === 'zh';
+  return {
+    id: 'home',
+    name: t('defaults.group.home'),
+    icon: 'House',
+    items: [
+      w('weather', '2x2'),
+      w('calendar', '2x2'),
+      ...(zh
+        ? sites('哔哩哔哩', '知乎', '小红书', 'YouTube')
+        : sites('YouTube', 'Reddit', 'X', 'Gmail')),
+      w('hot', '4x2'),
+      ...(zh
+        ? sites('GitHub', 'Claude', 'ChatGPT', 'DeepSeek')
+        : sites('GitHub', 'Claude', 'ChatGPT', 'Gemini')),
+      w('quote', '4x2'),
+      w('todo', '2x2'),
+      ...(zh ? sites('网易云音乐', '淘宝') : sites('Spotify', 'Amazon')),
+      w('trending', '4x2'),
+      folder(
+        t('defaults.folder.tools'),
+        zh
+          ? ['Notion', '飞书', '腾讯文档', '百度网盘', 'QQ 邮箱', 'DeepL']
+          : ['Notion', 'Google Drive', 'Trello', 'DeepL', 'Figma'],
+      ),
+      // 第 12 个快捷入口由 Grid 的「添加」按钮补齐。
+    ],
+  };
+}
+
 function enGroups(): Group[] {
   return [
-    {
-      id: 'home',
-      name: t('defaults.group.home'),
-      icon: 'House',
-      items: [
-        w('weather', '2x2'),
-        w('calendar', '2x2'),
-        ...sites('YouTube', 'Reddit', 'X', 'Gmail'),
-        w('todo', '2x2'),
-        ...sites(
-          'GitHub',
-          'ChatGPT',
-          'Claude',
-          'Gemini',
-          'Netflix',
-          'Spotify',
-          'Amazon',
-          '维基百科',
-        ),
-        folder(t('defaults.folder.tools'), ['Notion', 'Google Drive', 'Trello', 'DeepL']),
-        w('countdown', '2x2'),
-        w('quote', '4x2'),
-      ],
-    },
+    homeGroup('en'),
     {
       id: 'work',
       name: t('defaults.group.work'),
@@ -112,31 +123,7 @@ function enGroups(): Group[] {
 
 function zhGroups(): Group[] {
   return [
-    {
-      id: 'home',
-      name: t('defaults.group.home'),
-      icon: 'House',
-      items: [
-        w('weather', '2x2'),
-        w('calendar', '2x2'),
-        ...sites('哔哩哔哩', '知乎', '微博', '小红书'),
-        w('todo', '2x2'),
-        ...sites(
-          'GitHub',
-          'ChatGPT',
-          'Claude',
-          'DeepSeek',
-          'YouTube',
-          '网易云音乐',
-          '豆瓣',
-          '淘宝',
-          '京东',
-        ),
-        folder(t('defaults.folder.tools'), ['Notion', '飞书', '语雀', 'DeepL']),
-        w('countdown', '2x2'),
-        w('quote', '4x2'),
-      ],
-    },
+    homeGroup('zh'),
     {
       id: 'work',
       name: t('defaults.group.work'),

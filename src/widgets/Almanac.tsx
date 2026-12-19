@@ -20,12 +20,14 @@ export default function Almanac({ cols }: WidgetProps) {
         wide ? 'items-stretch gap-4' : 'flex-col justify-between',
       )}
     >
+      <div aria-hidden className="grain pointer-events-none absolute inset-0" />
       <svg
         aria-hidden
         viewBox="0 0 180 55"
-        className="pointer-events-none absolute right-0 bottom-0 w-[180px] opacity-[0.13]"
+        className="pointer-events-none absolute right-0 bottom-0 w-[180px] opacity-[0.19]"
         fill="currentColor"
       >
+        <circle cx="149" cy="22" r="14" fill="var(--seal)" />
         <path
           opacity=".55"
           d="M0 52Q24 45 37 37T60 33L72 30L85 31Q100 25 112 16L128 23L136 21L152 29L180 8V55H0Z"
@@ -43,11 +45,11 @@ export default function Almanac({ cols }: WidgetProps) {
           >
             {info.monthDay}
           </span>
-          <span className="rounded-[4px] border border-current px-[3px] py-0.5 font-[Songti_SC,STSong,serif] text-[11px] font-semibold leading-none text-[var(--seal)] [writing-mode:vertical-rl]">
+          <span className="rounded-[4px] border border-current px-[3px] py-1 font-[Songti_SC,STSong,serif] text-[11px] font-semibold leading-none text-[var(--seal)] [writing-mode:vertical-rl]">
             {info.jieqi || info.zodiac + '年'}
           </span>
         </div>
-        <p className="mt-1 whitespace-nowrap text-[11px] tracking-wide opacity-75">
+        <p className="mt-1 whitespace-nowrap text-[11px] tracking-wide opacity-85">
           {info.ganzhiYear}年 {info.ganzhiMonth}月 {info.ganzhiDay}日
         </p>
         {wide && (

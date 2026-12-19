@@ -102,9 +102,9 @@ export const en: Messages = {
   'defaults.group.design': 'Design',
   'defaults.folder.tools': 'Productivity',
   'defaults.folder.ai': 'AI',
-  'defaults.todo.1': 'Drag your favorite sites into a folder 📁',
-  'defaults.todo.2': 'Right-click the desktop to change the wallpaper',
-  'defaults.todo.3': 'Press Tab in the search box to switch engines',
+  'defaults.todo.1': 'Add a site',
+  'defaults.todo.2': 'Pick wallpaper',
+  'defaults.todo.3': 'Open Perch',
   'defaults.bookmarks': 'Bookmarks',
   'defaults.untitled': 'Untitled',
 
@@ -170,8 +170,7 @@ export const en: Messages = {
   'search.openUrl': 'Open',
   'search.mySites': 'My sites',
   'search.removeHistory': 'Remove from history',
-  'search.prefixTip':
-    'Tip: type the prefix shown under an engine followed by a space (e.g. “gh ”, “yt ”) to switch instantly',
+  'search.prefixTip': 'Press Tab to switch, or type a shortcut followed by a space.',
 
   'engine.bing': 'Bing',
   'engine.baidu': 'Baidu',
@@ -206,6 +205,15 @@ export const en: Messages = {
   'group.edit': 'Edit group',
   'group.new': 'New group',
   'group.placeholder': 'Group name, e.g. “Study”',
+  'city.saved': 'Favorites',
+  'city.popular': 'Popular cities',
+  'city.hint': 'Star a city for quick access',
+  'city.empty': 'No cities found. Try a full name.',
+  'city.failed': 'City search is unavailable',
+  'weather.past': 'Past 7 days',
+  'weather.week': '7 days',
+  'cal.year': 'Year',
+  'cal.month': 'Month',
   'city.title': 'Weather location',
   'city.current': 'Current: {name}',
   'city.switched': 'Switched to “{name}”',
@@ -237,6 +245,8 @@ export const en: Messages = {
   'countdown.add': 'Add a countdown',
   'countdown.until': 'Until',
   'countdown.today': 'Today!',
+  'countdown.day': 'day',
+  'countdown.daysShort': 'd',
   'countdown.days': 'days',
 
   'add.trip': 'Beach trip',
@@ -483,6 +493,7 @@ export const en: Messages = {
   'weather.now': 'Now',
 
   'cal.tasks': 'Tasks for this day',
+  'cal.dayWeek': 'Day {day} · Week {week}',
   'cal.pending': '{n} open tasks',
   'cal.addTask': 'Add a task for this day',
   'todo.schedule': 'Schedule',
@@ -559,6 +570,7 @@ export const en: Messages = {
   'fest.12-24': 'Christmas Eve',
   'fest.12-25': 'Christmas',
 
+  'wp.tide': 'Tide',
   'wp.aurora': 'Aurora',
   'wp.dusk': 'Dusk',
   'wp.mist': 'Mist',
@@ -920,8 +932,7 @@ export const en: Messages = {
   // 每日壁纸
   // 使用引导
   'tour.1.title': 'Welcome to Perch 👋',
-  'tour.1.body':
-    'A calm new tab: icons, widgets, wallpapers and search.\nNo account — everything stays in your browser.',
+  'tour.1.body': 'No sign-up needed. Your layout and tasks stay local by default.',
   'tour.2.title': 'Click for more',
   'tour.2.body':
     'Click a widget such as Weather or Calendar for details.\nRight-click the desktop to change the wallpaper or add sites and widgets.',

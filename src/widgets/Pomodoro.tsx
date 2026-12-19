@@ -37,9 +37,10 @@ export default function Pomodoro({ cols }: WidgetProps) {
   const label = timeLeft(remaining);
   const today = ymd(new Date());
   const done = p.doneDay === today ? p.doneToday : 0;
-  const progress = 1 - remaining / total;
+  const progress = remaining / total;
   const [c1, c2] = MODE_COLOR[p.mode];
   const wide = cols >= 4;
+  const style = { ['--pomo' as string]: c1 };
 
   const toggle = () => {
     const set = useData.getState().setPomodoro;
@@ -66,12 +67,18 @@ export default function Pomodoro({ cols }: WidgetProps) {
     });
 
   const ring = (
-    <Ring size={wide ? 112 : 86} progress={progress} colors={[c1, c2]}>
-      <span className="text-[11px] font-medium text-[var(--w-muted)]">{modeLabel(p.mode)}</span>
+    <Ring size={wide ? 116 : 90} progress={progress} colors={[c1, c2]}>
+      <span className="text-[10.5px] font-semibold text-[var(--w-muted)]">{modeLabel(p.mode)}</span>
       <span
         className={cn(
-          'font-display font-semibold leading-tight tabular-nums',
-          wide ? 'text-[26px]' : 'text-[21px]',
+          'font-display font-bold tracking-tight leading-tight tabular-nums',
+          label.length > 5
+            ? wide
+              ? 'text-[24px]'
+              : 'text-[18px]'
+            : wide
+              ? 'text-[29px]'
+              : 'text-[23px]',
         )}
       >
         {label}
@@ -80,7 +87,7 @@ export default function Pomodoro({ cols }: WidgetProps) {
   );
 
   const controls = (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center justify-center gap-2">
       <CtrlButton label={t('pomo.reset')} onClick={reset}>
         <RotateCcw size={14} />
       </CtrlButton>
@@ -108,7 +115,7 @@ export default function Pomodoro({ cols }: WidgetProps) {
 
   if (wide) {
     return (
-      <WidgetShell className="flex items-center gap-5 px-5">
+      <WidgetShell style={style} className="pomo-card flex items-center gap-3.5 px-4">
         {ring}
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex gap-1 rounded-[10px] bg-[var(--w-field)] p-[3px]">
@@ -118,8 +125,10 @@ export default function Pomodoro({ cols }: WidgetProps) {
                 data-no-drag
                 onClick={() => switchMode(m)}
                 className={cn(
-                  'h-6 flex-1 rounded-[7px] text-[11.5px] transition-colors',
-                  m === p.mode ? 'bg-[var(--w-bg)] font-medium shadow-sm' : 'text-[var(--w-muted)]',
+                  'min-h-6 flex-1 rounded-[7px] text-[11px] leading-tight transition-colors',
+                  m === p.mode
+                    ? 'bg-[var(--w-field)] font-semibold shadow-sm'
+                    : 'text-[var(--w-muted)]',
                 )}
               >
                 {modeLabel(m)}
@@ -134,7 +143,10 @@ export default function Pomodoro({ cols }: WidgetProps) {
   }
 
   return (
-    <WidgetShell className="flex flex-col items-center justify-center gap-2 py-2">
+    <WidgetShell
+      style={style}
+      className="pomo-card flex flex-col items-center justify-center gap-1.5 py-2"
+    >
       {ring}
       {controls}
     </WidgetShell>
@@ -152,7 +164,7 @@ function Ring({
   colors: [string, string];
   children: React.ReactNode;
 }) {
-  const stroke = 7;
+  const stroke = 5.5;
   const r = (size - stroke) / 2;
   const c = 2 * Math.PI * r;
   const gid = useId();
@@ -174,14 +186,15 @@ function Ring({
           opacity={0.22}
           strokeWidth={stroke}
         />
-        {Array.from({ length: 12 }, (_, i) => (
+        {Array.from({ length: 36 }, (_, i) => (
           <path
             key={i}
-            d={'M ' + size / 2 + ' 2.5 v2'}
-            stroke="var(--w-muted)"
-            strokeWidth={1.5}
+            d={'M ' + size / 2 + ' 8 v' + (i % 3 ? 1 : 2.5)}
+            stroke="currentColor"
+            opacity={i % 3 ? 0.24 : 0.55}
+            strokeWidth={1}
             strokeLinecap="round"
-            transform={'rotate(' + i * 30 + ' ' + size / 2 + ' ' + size / 2 + ')'}
+            transform={'rotate(' + i * 10 + ' ' + size / 2 + ' ' + size / 2 + ')'}
           />
         ))}
         <circle
@@ -226,7 +239,7 @@ function CtrlButton({
 
 function Tomatoes({ count }: { count: number }) {
   return (
-    <div className="flex items-center gap-1 text-[11px] text-[var(--w-muted)]">
+    <div className="flex items-center justify-center gap-1 text-[11px] text-[var(--w-muted)]">
       {t('pomo.today')}
       {Array.from({ length: Math.max(4, Math.min(8, count)) }, (_, i) => (
         <span

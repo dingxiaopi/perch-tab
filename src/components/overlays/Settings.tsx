@@ -18,6 +18,7 @@ import {
   WandSparkles,
   Trash2,
   Upload,
+  X,
 } from 'lucide-react';
 import {
   Button,
@@ -80,32 +81,41 @@ export function SettingsModal({ tab: initial }: { tab?: string }) {
       width={880}
       className="h-[min(640px,calc(100vh-32px))] flex-row"
     >
-      <nav className="scroll-thin flex w-[200px] max-md:w-14 max-md:px-2 shrink-0 flex-col overflow-y-auto gap-0.5 border-r border-line bg-soft p-3">
-        <div className="mb-3 px-2.5 pt-2 text-[17px] font-semibold max-md:hidden">
+      <nav className="scroll-thin flex w-[192px] max-md:w-14 max-md:px-2 shrink-0 flex-col overflow-y-auto gap-1 border-r border-line bg-soft p-3">
+        <div className="mb-3 flex items-center gap-2.5 px-2.5 pt-2 text-[17px] font-semibold max-md:hidden">
+          <img src={import.meta.env.BASE_URL + 'icon.svg'} alt="" width={26} height={26} />
           {t('set.title')}
         </div>
         {TABS.map((tb) => (
           <button
             key={tb.id}
             title={t(tb.label)}
+            aria-current={tab === tb.id ? 'page' : undefined}
             onClick={() => setTab(tb.id)}
             className={cn(
               'relative flex h-9 shrink-0 items-center gap-2.5 rounded-[10px] px-2.5 text-[13.5px] transition-colors',
-              tab === tb.id ? 'text-white' : 'text-fg hover:bg-hover',
+              tab === tb.id ? 'font-semibold text-accent' : 'text-fg hover:bg-hover',
             )}
           >
             {tab === tb.id && (
               <motion.span
                 layoutId="settings-tab"
                 transition={{ type: 'spring', stiffness: 600, damping: 42 }}
-                className="absolute inset-0 rounded-[10px] bg-accent"
+                className="absolute inset-0 rounded-[10px] bg-accent-soft"
               />
             )}
-            <tb.icon size={16} className="relative" />
+            <tb.icon size={17} className="relative" />
             <span className="relative max-md:sr-only">{t(tb.label)}</span>
           </button>
         ))}
       </nav>
+      <button
+        onClick={close}
+        aria-label={t('common.close')}
+        className="absolute right-4 top-4 z-10 grid size-8 place-items-center rounded-full border border-line bg-panel-solid text-muted hover:text-fg"
+      >
+        <X size={16} />
+      </button>
       <div className="scroll-thin relative min-w-0 flex-1 overflow-y-auto">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
@@ -136,7 +146,7 @@ export function SettingsModal({ tab: initial }: { tab?: string }) {
 
 function Title({ children, desc }: { children: ReactNode; desc?: ReactNode }) {
   return (
-    <div className="mb-5">
+    <div className="mb-5 pr-9">
       <h3 className="text-[20px] font-semibold tracking-[-0.01em]">{children}</h3>
       {desc && <p className="mt-1 text-[13px] text-muted">{desc}</p>}
     </div>
@@ -146,7 +156,7 @@ function Title({ children, desc }: { children: ReactNode; desc?: ReactNode }) {
 function Section({ title, children }: { title?: string; children: ReactNode }) {
   return (
     <section className="mb-6">
-      {title && <h4 className="mb-2 px-1 text-[12.5px] font-medium text-muted">{title}</h4>}
+      {title && <h4 className="mb-2 px-1 text-[13px] font-semibold text-muted">{title}</h4>}
       <div className="divide-y divide-[var(--panel-line)] overflow-hidden rounded-[14px] bg-card shadow-[inset_0_0_0_0.5px_var(--panel-line)]">
         {children}
       </div>
@@ -166,9 +176,14 @@ function Row({
   stack?: boolean;
 }) {
   return (
-    <div className={cn('flex gap-4 px-4 py-3', stack ? 'flex-col items-stretch' : 'items-center')}>
+    <div
+      className={cn(
+        'settings-row flex gap-4 px-4 py-3',
+        stack ? 'flex-col items-stretch' : 'items-center',
+      )}
+    >
       <div className="min-w-0 flex-1">
-        <div className="text-[13.5px] text-fg">{label}</div>
+        <div className="text-[14px] font-medium text-fg">{label}</div>
         {desc && <div className="mt-0.5 text-[12px] text-muted">{desc}</div>}
       </div>
       <div className={cn(stack ? 'w-full' : 'shrink-0')}>{children}</div>
@@ -208,8 +223,9 @@ function SliderRow({
   const [v, set] = useSetting(k);
   return (
     <Row label={label}>
-      <div className="w-[260px]">
+      <div className="w-[260px] max-w-full">
         <Slider
+          label={label}
           value={v as number}
           min={min}
           max={max}
@@ -314,7 +330,7 @@ function WallpaperTab() {
 
       <WallpaperGallery wp={wp} choose={setWp} />
 
-      <h4 className="mb-2 px-1 text-[12.5px] font-medium text-muted">{t('set.solid')}</h4>
+      <h4 className="mb-2 px-1 text-[13px] font-semibold text-muted">{t('set.solid')}</h4>
       <div className="mb-6 px-1">
         <ColorDots
           value={wp.type === 'color' ? wp.value : undefined}
@@ -341,7 +357,7 @@ function WallpaperTab() {
           />
         </Row>
         <Row label={t('set.imageUrl')} stack>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <TextInput
               className="flex-1"
               placeholder="https://…"
@@ -395,21 +411,24 @@ function IconsTab() {
     <>
       <Title desc={t('set.icons.desc')}>{t('set.tab.icons')}</Title>
       <div
-        className="mb-6 flex h-[132px] items-center justify-center gap-5 rounded-[16px]"
+        className="mb-6 flex h-[132px] items-center justify-center gap-5 rounded-[16px] max-sm:gap-2"
         style={{
           background:
             'radial-gradient(at 20% 20%, #3f5efb, transparent 55%), radial-gradient(at 85% 80%, #8e2de2, transparent 55%), #1a1446',
         }}
       >
         {preview.map((p) => (
-          <div key={p.url} className="flex flex-col items-center gap-1.5">
+          <div
+            key={p.url}
+            className="flex flex-col items-center gap-1.5 max-sm:[&:nth-child(n+4)]:hidden"
+          >
             <div
               style={{
                 width: Math.min(size, 72),
                 height: Math.min(size, 72),
                 ['--radius' as string]: `${radius}%`,
               }}
-              className="shadow-[0_6px_16px_-6px_rgb(0_0_0/0.4)]"
+              className="rounded-[var(--radius)] shadow-[0_6px_16px_-6px_rgb(0_0_0/0.4)]"
             >
               <SiteIcon
                 name={p.name}
@@ -508,8 +527,8 @@ function SearchTab() {
         <ToggleRow k="searchHistory" label={t('set.history')} desc={t('set.history.desc')} />
         <ToggleRow k="searchNewTab" label={t('set.searchNewTab')} />
       </Section>
-      <h4 className="mb-2 px-1 text-[12.5px] font-medium text-muted">{t('set.defaultEngine')}</h4>
-      <div className="mb-6 grid grid-cols-3 gap-2">
+      <h4 className="mb-2 px-1 text-[13px] font-semibold text-muted">{t('set.defaultEngine')}</h4>
+      <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {engines.map((e) => (
           <div
             key={e.id}
@@ -542,7 +561,7 @@ function SearchTab() {
       </div>
       <Section title={t('set.addEngine')}>
         <Row label={t('set.engineFields')} desc={t('set.engineFields.desc')} stack>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <TextInput
               className="w-32"
               placeholder={t('site.name')}

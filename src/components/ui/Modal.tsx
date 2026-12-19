@@ -45,7 +45,7 @@ export function Modal({
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
     >
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-[6px]" onClick={onClose} />
+      <div className="absolute inset-0 bg-[#08132a]/35 backdrop-blur-[9px]" onClick={onClose} />
       <motion.div
         ref={ref}
         role="dialog"
@@ -54,7 +54,7 @@ export function Modal({
         aria-label={title === undefined ? ariaLabel : undefined}
         tabIndex={-1}
         className={cn(
-          'panel relative flex max-h-[min(760px,calc(100vh-32px))] w-full flex-col overflow-hidden rounded-[22px]',
+          'panel relative flex max-h-[min(760px,calc(100vh-32px))] w-full flex-col overflow-hidden rounded-[24px]',
           className,
         )}
         style={{ maxWidth: width }}
@@ -66,7 +66,7 @@ export function Modal({
         {title !== undefined && (
           <div className="flex shrink-0 items-start gap-3 px-6 pb-3 pt-5">
             <div className="min-w-0 flex-1">
-              <h2 id={titleId} className="text-[17px] font-semibold tracking-[-0.01em]">
+              <h2 id={titleId} className="text-[18px] font-semibold tracking-[-0.01em]">
                 {title}
               </h2>
               {subtitle && <p className="mt-0.5 text-[12.5px] text-muted">{subtitle}</p>}
@@ -75,7 +75,7 @@ export function Modal({
             <button
               onClick={onClose}
               aria-label={t('common.close')}
-              className="-mr-2 -mt-1 inline-flex size-8 items-center justify-center rounded-full text-muted transition-colors hover:bg-hover hover:text-fg"
+              className="-mr-2 -mt-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-soft text-muted transition-colors hover:bg-hover hover:text-fg"
             >
               <X size={17} />
             </button>

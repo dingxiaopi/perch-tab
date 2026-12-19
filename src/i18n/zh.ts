@@ -100,9 +100,9 @@ export const zh = {
   'defaults.group.design': '设计',
   'defaults.folder.tools': '效率工具',
   'defaults.folder.ai': 'AI 助手',
-  'defaults.todo.1': '把常用网站拖进文件夹 📁',
-  'defaults.todo.2': '右键桌面，换一张喜欢的壁纸',
-  'defaults.todo.3': '试试按 Tab 切换搜索引擎',
+  'defaults.todo.1': '添加常用网站',
+  'defaults.todo.2': '换一张壁纸',
+  'defaults.todo.3': '打开栖点',
   'defaults.bookmarks': '书签',
   'defaults.untitled': '未命名',
 
@@ -172,7 +172,7 @@ export const zh = {
   'search.openUrl': '打开',
   'search.mySites': '我的图标',
   'search.removeHistory': '删除这条历史',
-  'search.prefixTip': '小技巧：输入引擎下方的前缀再加空格（如「gh 」「bd 」），即可直接切换',
+  'search.prefixTip': '按 Tab 切换引擎，或输入缩写后按空格。',
 
   // 引擎
   'engine.bing': '必应',
@@ -210,6 +210,15 @@ export const zh = {
   'group.edit': '编辑分组',
   'group.new': '新建分组',
   'group.placeholder': '分组名称，例如「学习」',
+  'city.saved': '常用城市',
+  'city.popular': '热门城市',
+  'city.hint': '点星标添加常用城市',
+  'city.empty': '没有找到城市，试试完整名称',
+  'city.failed': '城市搜索暂时不可用',
+  'weather.past': '过去 7 天',
+  'weather.week': '7 天',
+  'cal.year': '年份',
+  'cal.month': '月份',
   'city.title': '天气城市',
   'city.current': '当前：{name}',
   'city.switched': '已切换到「{name}」',
@@ -241,6 +250,8 @@ export const zh = {
   'countdown.add': '添加倒数日',
   'countdown.until': '距离',
   'countdown.today': '就是今天',
+  'countdown.day': '天',
+  'countdown.daysShort': '天',
   'countdown.days': '天',
 
   // 图标编辑
@@ -485,6 +496,7 @@ export const zh = {
 
   // 日历
   'cal.tasks': '当天待办',
+  'cal.dayWeek': '第 {day} 天 · 第 {week} 周',
   'cal.pending': '{n} 项待办',
   'cal.addTask': '添加当天待办',
   'todo.schedule': '安排日期',
@@ -562,6 +574,7 @@ export const zh = {
   'fest.12-25': '圣诞节',
 
   // 壁纸
+  'wp.tide': '潮汐',
   'wp.aurora': '极光',
   'wp.dusk': '暮色',
   'wp.mist': '晨雾',
@@ -918,8 +931,7 @@ export const zh = {
   // 每日壁纸
   // 使用引导
   'tour.1.title': '欢迎使用栖点 👋',
-  'tour.1.body':
-    '一个安静的新标签页：图标、小组件、壁纸和搜索。\n没有账号，所有数据只保存在你的浏览器里。',
+  'tour.1.body': '无需注册，桌面布局和待办默认保存在本机。',
   'tour.2.title': '点一下，看更多',
   'tour.2.body':
     '单击天气、日历等组件可以查看详情。\n在桌面空白处右键，可以换壁纸、添加网站和组件。',

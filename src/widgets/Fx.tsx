@@ -1,5 +1,5 @@
 /** 汇率：以一种货币为基准，显示几种常用货币的参考汇率。 */
-import { RefreshCw } from 'lucide-react';
+import { ArrowRightLeft, RefreshCw } from 'lucide-react';
 import { t } from '@/i18n';
 import { currencyName, flag, fmtRate, useRates, type Rates } from '@/lib/fx';
 import { cn } from '@/lib/utils';
@@ -53,11 +53,14 @@ function RatesFace({
   const quotes = fx.quotes.filter((q) => q !== fx.base).slice(0, wide ? 6 : rows >= 4 ? 8 : 4);
 
   return (
-    <WidgetShell className="flex flex-col px-4 py-3">
-      <div className="flex items-center gap-1.5 text-[12px] text-[var(--w-muted)]">
+    <WidgetShell className="fx-card flex flex-col px-3.5 py-2.5">
+      <div className="flex items-center gap-1.5 border-b border-[var(--w-line)] pb-1 text-[11px] text-[var(--w-muted)]">
         <span className="text-[14px]">{flag(fx.base)}</span>
-        <span className="font-semibold text-[var(--w-fg)]">1 {fx.base}</span>
-        <span className="truncate">{currencyName(fx.base)}</span>
+        <span className="shrink-0 text-[13px] font-bold text-[var(--w-fg)]">1 {fx.base}</span>
+        <span className="truncate" title={currencyName(fx.base)}>
+          {currencyName(fx.base)}
+        </span>
+        {wide && <ArrowRightLeft size={14} className="ml-auto shrink-0" />}
       </div>
       {!data ? (
         <div className="flex flex-1 items-center justify-center text-[12px] text-[var(--w-muted)]">
@@ -67,13 +70,12 @@ function RatesFace({
         <>
           <div
             className={cn(
-              'mt-1.5 grid flex-1 gap-x-4',
-              tall ? 'content-evenly' : 'content-center gap-y-1',
+              'mt-1 grid flex-1 content-evenly gap-x-4',
               wide ? 'grid-cols-2' : 'grid-cols-1',
             )}
           >
             {quotes.map((q) => (
-              <div key={q} className="flex items-center gap-1.5 text-[13px]">
+              <div key={q} className="flex min-w-0 items-center gap-1 text-[12px]">
                 <span>{flag(q)}</span>
                 <div className="min-w-0">
                   <span className="font-medium">{q}</span>
@@ -83,13 +85,15 @@ function RatesFace({
                     </div>
                   )}
                 </div>
-                <span className="ml-auto font-semibold tabular-nums">
+                <span className="ml-auto font-display text-[12.5px] font-semibold tracking-tight tabular-nums">
                   {data.rates[q] !== undefined ? fmtRate(data.rates[q]!) : '—'}
                 </span>
               </div>
             ))}
           </div>
-          <div className="text-right text-[10px] text-[var(--w-faint)]">{data.date}</div>
+          {data.date && (
+            <div className="text-right text-[10px] text-[var(--w-muted)]">{data.date}</div>
+          )}
         </>
       )}
     </WidgetShell>

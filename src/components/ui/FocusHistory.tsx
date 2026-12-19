@@ -49,7 +49,7 @@ export function FocusHistory() {
           {t('focus.lastWeek', { time: formatMinutes(summary.lastWeek) })}
         </span>
       </div>
-      <div className="grid grid-flow-col grid-rows-7 justify-between gap-[3px]">
+      <div className="grid grid-flow-col grid-rows-7 grid-cols-[repeat(16,minmax(0,1fr))] gap-[3px]">
         {cells.map(({ date, day }) => {
           const minutes = log[day]?.minutes ?? 0;
           const l = level(minutes);
@@ -58,7 +58,7 @@ export function FocusHistory() {
               key={day}
               title={`${fmtDate(date)} · ${formatMinutes(minutes)}`}
               className={cn(
-                'size-[14px] rounded-[4px]',
+                'h-3.5 min-w-0 rounded-[4px]',
                 !l && 'bg-field',
                 day === today && 'ring-1 ring-accent',
               )}

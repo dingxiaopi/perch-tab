@@ -39,12 +39,10 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
   };
 
   return (
-    <WidgetShell className="flex flex-col">
-      <div className="flex items-center gap-1.5 px-3.5 pb-1.5 pt-3">
-        <span className="shrink-0 whitespace-nowrap text-[14px] font-semibold">
-          {t('todo.title')}
-        </span>
-        <span className="shrink-0 rounded-full bg-[#16946d] px-1.5 text-[11px] font-semibold leading-[17px] text-white tabular-nums">
+    <WidgetShell className="paper-card todo-card flex flex-col">
+      <div className="flex items-center gap-1.5 px-3.5 pb-1.5 pt-2.5">
+        <span className="shrink-0 whitespace-nowrap text-[15px] font-bold">{t('todo.title')}</span>
+        <span className="shrink-0 min-w-[18px] rounded-full bg-[#0c937b] px-1 text-center text-[11px] font-semibold leading-[18px] text-white tabular-nums">
           {left}
         </span>
         {todos.some((item) => item.done) && (
@@ -74,7 +72,7 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
               transition={{ type: 'spring', stiffness: 500, damping: 40 }}
               className={cn(
                 'group flex items-start rounded-lg py-[3px] hover:bg-[var(--w-soft)]',
-                cols === 2 ? 'gap-1 px-1' : 'gap-2 px-2',
+                cols === 2 ? 'gap-1.5 px-1.5' : 'gap-2 px-2',
               )}
             >
               <button
@@ -84,8 +82,8 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
                 className={cn(
                   'mt-[1px] flex size-[16px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-all',
                   item.done
-                    ? 'border-[#34c759] bg-[#34c759] text-white'
-                    : 'border-[var(--w-faint)] hover:border-[#34c759]',
+                    ? 'border-[#0fa489] bg-[#0fa489] text-white'
+                    : 'border-[var(--w-faint)] hover:border-[#0fa489]',
                 )}
               >
                 {item.done && <Check size={10} strokeWidth={3.5} />}
@@ -128,13 +126,13 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
           ))}
         </AnimatePresence>
         {!todos.length && (
-          <li className="px-2 pt-3 text-center text-[12px] text-[var(--w-faint)]">
+          <li className="grid h-full place-items-center px-2 text-center text-[12px] text-[var(--w-faint)]">
             {t('todo.empty')}
           </li>
         )}
       </ul>
-      <div className="p-2 pt-0.5">
-        <div className="flex h-[29px] items-center gap-1.5 rounded-[10px] bg-[var(--w-field)] px-2.5 focus-within:ring-1 focus-within:ring-[var(--w-line)]">
+      <div className="px-2.5 pb-2.5 pt-0.5">
+        <div className="flex h-[29px] items-center gap-1.5 rounded-xl bg-[var(--w-field)] px-2.5 focus-within:ring-1 focus-within:ring-[var(--w-line)]">
           <button
             aria-label={t('common.add')}
             data-no-drag
@@ -142,7 +140,7 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
             disabled={!text.trim()}
             className="shrink-0 rounded-full hover:bg-[var(--w-field)] disabled:text-[var(--w-faint)]"
           >
-            <Plus size={14} />
+            <Plus size={15} strokeWidth={2.5} />
           </button>
           <input
             value={text}

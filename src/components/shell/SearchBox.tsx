@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
 import {
+  Check,
   Command,
   ArrowUpRight,
   ChevronDown,
@@ -30,7 +31,7 @@ import { useDesktop } from '@/store/desktop';
 import { useSettings } from '@/store/settings';
 import type { SiteItem } from '@/store/types';
 import { useUI } from '@/store/ui';
-import { openUrl } from './actions';
+import { isMac, openUrl } from './actions';
 import { SiteIcon } from './SiteIcon';
 import { t } from '@/i18n';
 
@@ -51,6 +52,7 @@ export function useEngines() {
 
 export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
   const inputRef = useRef<HTMLInputElement>(null);
+  const searchRef = useRef<HTMLDivElement>(null);
   const engines = useEngines();
   const engineId = useSettings((s) => s.engine);
   const suggestOn = useSettings((s) => s.suggest);
@@ -114,6 +116,15 @@ export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
 
   useEffect(() => setActive(-1), [entries]);
 
+  // 滚动较短的下拉面板时，键盘选中的条目也应留在视口内。
+  useEffect(() => {
+    if (!focused) return;
+    const selector = enginePicker
+      ? 'button[aria-pressed="true"]'
+      : '[role=option][aria-selected="true"]';
+    searchRef.current?.querySelector(selector)?.scrollIntoView({ block: 'nearest' });
+  }, [active, enginePicker, engine.id, focused]);
+
   const go = (url: string) => openUrl(url, newTab);
 
   const runSearch = (text: string, eng: SearchEngine = engine) => {
@@ -170,8 +181,24 @@ export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
 
   const showDropdown = focused && (enginePicker || entries.length > 0);
 
+  useEffect(() => {
+    const root = searchRef.current;
+    if (!showDropdown || !root) return;
+    const measure = () => {
+      const bottom = root.getBoundingClientRect().bottom;
+      root.style.setProperty(
+        '--search-room',
+        Math.max(72, window.innerHeight - bottom - 22) + 'px',
+      );
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [showDropdown]);
+
   return (
     <div
+      ref={searchRef}
       data-tour="search"
       className="relative z-30 w-full max-w-[620px]"
       onBlur={(e) => {
@@ -187,12 +214,8 @@ export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
           submit();
         }}
         // 聚焦时保持毛玻璃，只稍微提亮 + 细白边 + 柔和阴影，不切换成白底、不放大
-        className={cn(
-          'glass flex h-[52px] items-center gap-1 rounded-full pl-1.5 pr-2 text-white transition-[background,box-shadow] duration-300',
-          focused
-            ? 'bg-white/26 shadow-[0_12px_40px_-14px_rgb(0_0_0/0.45),inset_0_0_0_1px_rgb(255_255_255/0.45)]'
-            : 'bg-white/18 hover:bg-white/24',
-        )}
+        className="search-bar glass flex h-[52px] items-center gap-1 rounded-full pl-1.5 pr-2 text-white"
+        data-focused={focused || undefined}
       >
         <button
           type="button"
@@ -202,9 +225,10 @@ export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
             setEnginePicker((v) => !v);
           }}
           className={cn(
-            'flex h-10 shrink-0 items-center gap-1 rounded-full pl-2 pr-1.5 transition-colors',
+            'flex h-10 shrink-0 items-center gap-1 rounded-full pl-2 pr-1.5 max-sm:gap-0.5 max-sm:px-1 transition-colors',
             'hover:bg-white/10',
           )}
+          aria-expanded={focused && enginePicker}
           aria-label={t('search.engineLabel', { name: engine.name })}
           title={
             engine.keys
@@ -220,13 +244,14 @@ export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
             transition={{ type: 'spring', stiffness: 600, damping: 24 }}
             className="flex"
           >
-            <EngineIcon engine={engine} size={24} />
+            <EngineIcon engine={engine} size={26} />
           </motion.span>
           <ChevronDown
             size={14}
-            className={cn('opacity-50 transition-transform', enginePicker && 'rotate-180')}
+            className={cn('opacity-80 transition-transform', enginePicker && 'rotate-180')}
           />
         </button>
+        <span className="mr-1 h-4 w-px bg-white/25 max-sm:hidden" aria-hidden />
         <input
           ref={inputRef}
           value={q}
@@ -254,8 +279,8 @@ export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
           spellCheck={false}
           autoComplete="off"
           className={cn(
-            'h-full min-w-0 flex-1 bg-transparent px-1.5 text-[16px] outline-none',
-            focused ? 'placeholder:text-white/55' : 'placeholder:text-white/70',
+            'h-full min-w-0 flex-1 bg-transparent px-1.5 text-[16px] max-sm:text-sm outline-none',
+            focused ? 'placeholder:text-white/70' : 'placeholder:text-white/85',
           )}
           aria-label={t('common.search')}
         />
@@ -264,10 +289,11 @@ export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
             type="button"
             title={t('menu.palette')}
             aria-label={t('menu.palette')}
-            className="flex size-8 shrink-0 items-center justify-center rounded-full text-white/75 hover:bg-white/15"
+            className="flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-medium text-white/85 transition-colors hover:bg-white/20 sm:h-6 sm:w-auto sm:rounded-[7px] sm:border sm:border-white/20 sm:bg-white/10 sm:px-1.5"
             onClick={() => useUI.getState().openModal({ type: 'palette' })}
           >
-            <Command size={16} />
+            <Command size={15} className="sm:hidden" />
+            <span className="max-sm:hidden">{isMac ? '⌘ K' : 'Ctrl K'}</span>
           </button>
         )}
         {q && (
@@ -288,7 +314,7 @@ export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
           type="submit"
           className={cn(
             'flex size-9 items-center justify-center rounded-full transition-colors',
-            'text-white/85 hover:bg-white/10',
+            'text-white/95 hover:bg-white/15',
           )}
           aria-label={t('common.search')}
         >
@@ -303,7 +329,7 @@ export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.98 }}
             transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-            className="panel absolute inset-x-0 top-[calc(100%+10px)] origin-top overflow-hidden rounded-[22px] p-2"
+            className="panel scroll-thin absolute inset-x-0 top-[calc(100%+10px)] max-h-[var(--search-room,55vh)] origin-top overflow-y-auto overscroll-contain rounded-[22px] p-2"
             onMouseDown={(e) => e.preventDefault()}
           >
             {enginePicker ? (
@@ -326,29 +352,31 @@ export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
                 onRemoveHistory={(q) => useData.getState().removeHistory(q)}
               />
             )}
-            <div className="mt-1 flex items-center gap-3 border-t border-line px-3 pb-1 pt-2 text-[11.5px] text-faint">
-              <span className="flex items-center gap-1">
-                <Kbd>Tab</Kbd> {t('search.switchEngine')}
-              </span>
-              <span className="flex items-center gap-1">
-                <Kbd>↑</Kbd>
-                <Kbd>↓</Kbd> {t('search.choose')}
-              </span>
-              <span className="flex items-center gap-1">
-                <Kbd>
-                  <CornerDownLeft size={10} />
-                </Kbd>
-                {t('common.search')}
-              </span>
-              {!q && history.length > 0 && historyOn && (
-                <button
-                  className="ml-auto hover:text-muted"
-                  onClick={() => useData.getState().clearHistory()}
-                >
-                  {t('search.clearHistory')}
-                </button>
-              )}
-            </div>
+            {!enginePicker && (
+              <div className="mt-1 flex flex-wrap items-center gap-3 border-t border-line px-3 pb-1 pt-2 text-[11.5px] text-muted">
+                <span className="flex items-center gap-1">
+                  <Kbd>Tab</Kbd> {t('search.switchEngine')}
+                </span>
+                <span className="flex items-center gap-1">
+                  <Kbd>↑</Kbd>
+                  <Kbd>↓</Kbd> {t('search.choose')}
+                </span>
+                <span className="flex items-center gap-1">
+                  <Kbd>
+                    <CornerDownLeft size={10} />
+                  </Kbd>
+                  {t('common.search')}
+                </span>
+                {!q && history.length > 0 && historyOn && (
+                  <button
+                    className="ml-auto hover:text-muted"
+                    onClick={() => useData.getState().clearHistory()}
+                  >
+                    {t('search.clearHistory')}
+                  </button>
+                )}
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>
@@ -372,7 +400,10 @@ function EntryList({
   onRemoveHistory: (t: string) => void;
 }) {
   return (
-    <ul role="listbox" className="max-h-[360px] overflow-y-auto scroll-thin">
+    <ul
+      role="listbox"
+      className="scroll-thin max-h-[min(360px,var(--search-room))] overflow-y-auto"
+    >
       {entries.map((e, i) => (
         <li
           key={`${e.kind}-${i}`}
@@ -459,36 +490,39 @@ function EnginePicker({
 }) {
   return (
     <div className="p-1">
-      <div className="grid grid-cols-4 gap-1 sm:grid-cols-6">
+      <div className="grid grid-cols-3 gap-1 min-[480px]:grid-cols-4 md:grid-cols-6">
         {engines.map((e) => (
           <button
             key={e.id}
+            title={e.name}
+            aria-pressed={e.id === current}
             onClick={() => onPick(e.id)}
             className={cn(
-              'flex flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-[12px] text-fg transition-colors hover:bg-hover',
-              e.id === current && 'bg-accent-soft',
+              'relative flex min-w-0 flex-col items-center gap-1 rounded-[14px] px-1 py-2.5 max-sm:py-1.5 text-[12px] font-medium transition-colors',
+              e.id === current ? 'bg-accent-soft text-accent' : 'text-fg hover:bg-hover',
             )}
           >
+            {e.id === current && (
+              <Check className="absolute right-2 top-2" size={13} strokeWidth={2.5} />
+            )}
             <EngineIcon engine={e} size={30} />
             <span className="max-w-full truncate">{e.name}</span>
             {e.keys && (
-              <span className="-mt-1 font-mono text-[10px] leading-none text-faint">
-                {e.keys[0]}
-              </span>
+              <span className="font-mono text-[11px] leading-none text-muted">{e.keys[0]}</span>
             )}
           </button>
         ))}
+      </div>
+      <div className="mt-2 flex items-center gap-2 border-t border-line pl-2 pt-2 text-xs text-muted">
+        <p className="flex-1">{t('search.prefixTip')}</p>
         <button
           onClick={() => useUI.getState().openModal({ type: 'settings', tab: 'search' })}
-          className="flex flex-col items-center gap-1.5 rounded-xl px-1 py-2.5 text-[12px] text-muted transition-colors hover:bg-hover"
+          className="flex shrink-0 items-center gap-1.5 rounded-lg bg-soft px-2.5 py-1.5 font-medium text-fg transition-colors hover:bg-hover"
         >
-          <span className="flex size-[30px] items-center justify-center rounded-[9px] bg-soft">
-            <Settings2 size={16} />
-          </span>
+          <Settings2 size={14} />
           {t('common.manage')}
         </button>
       </div>
-      <p className="px-2 pb-1 pt-1.5 text-[11.5px] text-faint">{t('search.prefixTip')}</p>
     </div>
   );
 }
@@ -500,7 +534,21 @@ export function EngineIcon({ engine, size }: { engine: SearchEngine; size: numbe
       className="flex shrink-0 items-center justify-center rounded-[30%] text-white shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.2)]"
       style={{ width: size, height: size, background: engine.color }}
     >
-      {path ? (
+      {engine.slug === 'microsoftbing' && !path ? (
+        <svg
+          viewBox="0 0 24 24"
+          fill="currentColor"
+          width={size * 0.7}
+          height={size * 0.7}
+          aria-hidden
+        >
+          <path d="M5 2.2a1 1 0 0 1 1.4-.9l4 1.9c.9.4 1.4 1.2 1.4 2.2v8.2L5 17.3Z" />
+          <path
+            d="m13.3 8.3 5.8 3.1c2.4 1.3 2.5 4.6.1 6L11 22.1a4.1 4.1 0 0 1-5.6-2.7l10.9-6.1Z"
+            opacity=".88"
+          />
+        </svg>
+      ) : path ? (
         <svg
           viewBox="0 0 24 24"
           fill="#fff"

@@ -99,27 +99,34 @@ function Tour() {
       <motion.div
         role="dialog"
         aria-label={t(step.title)}
-        className="panel relative my-3 max-h-[42vh] w-full max-w-[420px] shrink-0 overflow-y-auto rounded-[20px] p-4"
+        className="panel relative my-3 flex max-h-[42vh] w-full max-w-[660px] shrink-0 flex-col gap-3 overflow-y-auto rounded-[20px] px-4 py-3 md:flex-row md:items-center"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         exit={{ opacity: 0, y: 12 }}
         transition={{ type: 'spring', stiffness: 420, damping: 34 }}
       >
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, x: 8 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -8 }}
-            transition={{ duration: 0.15 }}
-          >
-            <h3 className="text-[16px] font-semibold">{t(step.title)}</h3>
-            <p className="mt-1.5 whitespace-pre-line text-[13.5px] leading-relaxed text-muted">
-              {t(step.body)}
-            </p>
-          </motion.div>
-        </AnimatePresence>
-        <div className="mt-4 flex items-center gap-1.5">
+        <img
+          src={import.meta.env.BASE_URL + 'icon.svg'}
+          alt=""
+          width={40}
+          height={40}
+          className="hidden shrink-0 md:block"
+        />
+        <div className="min-w-0 flex-1">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, x: 8 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -8 }}
+              transition={{ duration: 0.15 }}
+            >
+              <h3 className="text-[14px] font-semibold">{t(step.title)}</h3>
+              <p className="mt-0.5 text-[12.5px] leading-snug text-muted">{t(step.body)}</p>
+            </motion.div>
+          </AnimatePresence>
+        </div>
+        <div className="flex shrink-0 items-center gap-1.5">
           {STEPS.map((_, j) => (
             <span
               key={j}

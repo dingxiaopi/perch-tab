@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
 import { useCalendarEvents } from './useCalendarEvents';
 import {
-  fmtMonthName,
+  daysBetween,
+  fmtYearMonth,
   fmtWeekday,
   lunarInfo,
   monthMatrix,
@@ -9,7 +10,6 @@ import {
   weekdayHeads,
   ymd,
 } from '@/lib/date';
-import { CalendarDays } from 'lucide-react';
 import { useNow, useLunarReady } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 import { useData } from '@/store/data';
@@ -17,7 +17,7 @@ import { useUI } from '@/store/ui';
 import { useSettings } from '@/store/settings';
 import type { WidgetProps } from './registry';
 import { WidgetShell } from './shell';
-import { t } from '@/i18n';
+import { getLang, t } from '@/i18n';
 
 export default function Calendar({ cols, preview }: WidgetProps) {
   const lunarOn = useSettings((s) => s.clockLunar);
@@ -30,30 +30,57 @@ export default function Calendar({ cols, preview }: WidgetProps) {
   const wide = cols >= 4;
   const tag = lunarOn ? (info.festivals[0] ?? info.jieqi ?? '') : solarFestival(now);
 
+  const monday = useSettings((s) => s.weekStartsMonday);
+  const first = new Date(now.getFullYear(), 0, 1);
+  const day = daysBetween(first, now) + 1;
+  // 元旦所在周为第一周，换周与右侧月历的首列一致。
+  const offset = (first.getDay() + (monday ? 6 : 0)) % 7;
+  const week = Math.ceil((day + offset) / 7);
+  const detail = todayCount
+    ? t('cal.pending', { n: todayCount })
+    : tag || t('cal.dayWeek', { day, week });
+  const off = lunarOn && info.holiday && !info.holiday.work;
+
   return (
-    <WidgetShell className={cn('flex', wide ? 'p-4' : 'flex-col p-4')}>
-      <div className={cn('flex flex-col', wide ? 'w-[38%] shrink-0 pr-3' : 'flex-1')}>
+    <WidgetShell className="calendar-card flex">
+      <div
+        className={cn('flex min-w-0 flex-col text-center', wide ? 'w-[42%] shrink-0' : 'flex-1')}
+      >
+        <div className="calendar-month flex h-[24%] shrink-0 items-center justify-center text-[14px] font-semibold gap-2">
+          {getLang() === 'zh' ? (
+            <>
+              <span className="font-medium">{now.getFullYear()} 年</span>
+              <span>{now.getMonth() + 1} 月</span>
+            </>
+          ) : (
+            fmtYearMonth(now)
+          )}
+        </div>
+        <div className="relative flex flex-1 items-center justify-center font-display text-[56px] font-semibold leading-none tracking-[-0.045em]">
+          {now.getDate()}
+          {off && (
+            <span className="absolute top-2 right-3 rounded bg-[#ed464a] px-1 py-0.5 text-[10px] text-white">
+              {t('cal.off')}
+            </span>
+          )}
+        </div>
         <div
           className={cn(
-            'flex items-center gap-1.5 text-[13px] font-semibold',
-            'text-[var(--w-fg)] [[data-wstyle=light]_&]:text-[#d62e32]',
+            'truncate px-2 text-[11px] font-medium',
+            todayCount || tag ? 'text-[var(--cal-accent)]' : 'text-[var(--w-muted)]',
           )}
+          title={detail}
         >
-          {!wide && <CalendarDays size={16} className="ml-auto order-last opacity-90" />}
-          {fmtWeekday(now)}
-          {lunarOn && info.holiday && !info.holiday.work && (
-            <span className="rounded bg-[#ff453a] px-1 text-[10px] text-white">{t('cal.off')}</span>
+          {detail}
+        </div>
+        <div className="mt-0.5 flex items-center justify-center gap-1.5 px-2 pb-3 text-[12px] font-medium">
+          <span className="shrink-0">{fmtWeekday(now)}</span>
+          {lunarOn && info.monthDay && <span className="truncate">{info.monthDay}</span>}
+          {!!todayCount && tag && (
+            <span className="truncate text-[var(--cal-accent)]" title={tag}>
+              {tag}
+            </span>
           )}
-        </div>
-        <div className="truncate text-[12px] font-medium text-[var(--w-muted)]">
-          {todayCount ? t('cal.pending', { n: todayCount }) : fmtMonthName(now)}
-        </div>
-        <div className="mt-auto font-display text-[56px] font-semibold leading-[0.95] tracking-[-0.04em] tabular-nums">
-          {now.getDate()}
-        </div>
-        <div className="mt-1.5 truncate text-[12px] text-[var(--w-muted)]">
-          {lunarOn && info.monthDay}
-          {tag && <span className={cn(lunarOn && 'ml-1', 'text-[#ff6b5e]')}>{tag}</span>}
         </div>
       </div>
       {wide && <MiniMonth preview={preview} now={now} pending={new Set(due.map((x) => x.due!))} />}
@@ -80,9 +107,15 @@ function MiniMonth({
   const rows = days[35]!.getMonth() !== now.getMonth() ? days.slice(0, 35) : days;
   const today = ymd(now);
   return (
-    <div className="grid min-w-0 flex-1 grid-cols-7 content-between border-l border-[var(--w-line)] pl-3 text-center text-[10.5px] tabular-nums">
+    <div className="grid min-w-0 flex-1 grid-cols-7 content-between border-l border-[var(--w-line)] px-2.5 py-2.5 text-center text-[10.5px] tabular-nums">
       {heads.map((h, i) => (
-        <div key={i} className="font-medium text-[var(--w-faint)]">
+        <div
+          key={i}
+          className={cn(
+            'font-medium',
+            h.weekend ? 'text-[var(--cal-accent)]' : 'text-[var(--w-muted)]',
+          )}
+        >
           {h.label}
         </div>
       ))}

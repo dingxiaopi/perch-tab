@@ -1,5 +1,5 @@
 import { CalendarPlus } from 'lucide-react';
-import { t } from '@/i18n';
+import { getLang, t } from '@/i18n';
 import {
   fmtMonthDayShort,
   fmtWeekdayShort,
@@ -32,14 +32,21 @@ export default function Countdown({ id, cols, preview }: WidgetProps) {
 
   const ordered = orderedCountdowns(list, now);
   const main = ordered[0];
+  const color = main?.ev.color ?? '#7d91ff';
+  const background = `var(--w-skin, radial-gradient(ellipse at 75% 100%, color-mix(in srgb, ${color} 65%, #222956), transparent 75%), linear-gradient(155deg, #13172f, #283660))`;
   if (!main) {
     return (
-      <WidgetShell className="flex flex-col items-center justify-center gap-3">
-        <CalendarPlus size={28} strokeWidth={1.6} className="text-[var(--w-muted)]" />
+      <WidgetShell
+        plain
+        className="flex flex-col items-center justify-center gap-3 text-white"
+        style={{ background }}
+      >
+        <Horizon />
+        <CalendarPlus size={28} strokeWidth={1.6} className="relative text-white/90" />
         <button
           data-no-drag
           onClick={() => openWidget('countdown', id)}
-          className="rounded-full bg-[var(--w-field)] px-3 py-1.5 text-xs font-medium hover:brightness-110"
+          className="relative rounded-full bg-white/15 px-3 py-1.5 text-xs font-medium hover:brightness-110"
         >
           {t('countdown.add')}
         </button>
@@ -51,17 +58,10 @@ export default function Countdown({ id, cols, preview }: WidgetProps) {
   const featured = wide || ordered.length === 1;
   const rows = featured ? ordered.slice(1) : ordered;
   const days = Math.abs(main.days);
-  const color = main.ev.color;
 
   return (
-    <WidgetShell
-      plain
-      className="flex text-white"
-      style={{
-        background: `var(--w-skin,radial-gradient(ellipse at 100% 0%, color-mix(in srgb, ${color} 70%, #101529), transparent 80%), linear-gradient(145deg, color-mix(in srgb, ${color} 40%, #101529), #101529))`,
-      }}
-    >
-      <div className="grain pointer-events-none absolute inset-0" />
+    <WidgetShell plain className="flex text-white" style={{ background }}>
+      <Horizon />
       {featured && (
         <div
           className={cn(
@@ -82,11 +82,15 @@ export default function Countdown({ id, cols, preview }: WidgetProps) {
               <>
                 <span
                   className="font-display font-bold leading-none tracking-tight tabular-nums"
-                  style={{ fontSize: days >= 10000 ? 29 : days >= 1000 ? 36 : 48 }}
+                  style={{
+                    fontSize: days >= 100000 ? 22 : days >= 10000 ? 27 : days >= 1000 ? 34 : 48,
+                  }}
                 >
                   {days}
                 </span>
-                <span className="text-xs text-white/85">{t('countdown.days')}</span>
+                <span className="text-xs text-white/85">
+                  {t(days === 1 ? 'countdown.day' : 'countdown.days')}
+                </span>
               </>
             )}
           </span>
@@ -98,7 +102,7 @@ export default function Countdown({ id, cols, preview }: WidgetProps) {
       {!!rows.length && (
         <div
           className={cn(
-            'relative min-w-0 flex-1 px-3 py-2',
+            'relative min-w-0 flex-1 px-3.5 py-2',
             featured && 'border-l border-white/15',
           )}
         >
@@ -110,31 +114,52 @@ export default function Countdown({ id, cols, preview }: WidgetProps) {
                 className="flex items-center justify-between gap-1.5 border-b border-white/10 last:border-0"
                 title={ev.title + ' · ' + fmtMonthDayShort(date)}
               >
-                <div className="min-w-0">
+                <span className="size-1.5 shrink-0 rounded-full" style={{ background: ev.color }} />
+                <div className="min-w-0 flex-1">
                   <div className="truncate text-[13px] font-medium">{ev.title}</div>
-                  <div className="flex items-center gap-1 text-[10px] text-white/70">
-                    <span
-                      className="size-1.5 shrink-0 rounded-full"
-                      style={{ background: ev.color }}
-                    />
-                    <span className="truncate">
-                      {days === 0
-                        ? t('cal.today')
-                        : t(days < 0 ? 'countdown.elapsed' : 'countdown.left')}
-                    </span>
-                  </div>
+                  {days < 0 && (
+                    <div className="text-[10px] text-white/75">{t('countdown.elapsed')}</div>
+                  )}
                 </div>
-                <span className="shrink-0 text-[19px] font-semibold tracking-tight tabular-nums">
-                  {Math.abs(days)}
-                  <span className="ml-1 text-[11px] font-normal text-white/75">
-                    {t('countdown.days')}
+                {days === 0 ? (
+                  <span className="shrink-0 text-sm font-semibold">{t('cal.today')}</span>
+                ) : (
+                  <span
+                    className={cn(
+                      'shrink-0 font-display font-bold tracking-tight tabular-nums',
+                      Math.abs(days) >= 1000 ? 'text-[17px]' : 'text-[22px]',
+                    )}
+                  >
+                    {days > 0 && <span className="sr-only">{t('countdown.left')}</span>}
+                    {Math.abs(days)}
+                    <span className="ml-1 text-[11px] font-normal text-white/85">
+                      {t(
+                        !wide && getLang() === 'en'
+                          ? 'countdown.daysShort'
+                          : Math.abs(days) === 1
+                            ? 'countdown.day'
+                            : 'countdown.days',
+                      )}
+                    </span>
                   </span>
-                </span>
+                )}
               </li>
             ))}
           </ul>
         </div>
       )}
     </WidgetShell>
+  );
+}
+
+function Horizon() {
+  return (
+    <>
+      <div
+        aria-hidden
+        className="pointer-events-none absolute top-[38%] -left-[24%] size-[148%] -rotate-25 rounded-[50%] border-t border-white/35 bg-linear-to-b from-[#14152d]/60 to-transparent shadow-[0_-6px_25px_-3px_#ffcbc859,inset_0_4px_12px_-6px_#ffdfccaa] [[data-skin]_&]:hidden"
+      />
+      <div className="grain pointer-events-none absolute inset-0" />
+    </>
   );
 }

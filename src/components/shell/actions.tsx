@@ -38,7 +38,7 @@ import { t } from '@/i18n';
 
 const ICON = 15;
 
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
 export function openUrl(url: string, newTab?: boolean) {
   if (!isSafeUrl(url)) return;

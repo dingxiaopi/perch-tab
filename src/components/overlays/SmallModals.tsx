@@ -1,6 +1,6 @@
 import { useLunarReady } from '@/lib/hooks';
-import { useEffect, useState } from 'react';
-import { Loader2, LocateFixed, MapPin, Pencil, Pin, Plus, Search, Trash2 } from 'lucide-react';
+import { useState } from 'react';
+import { Pencil, Pin, Plus, Trash2 } from 'lucide-react';
 import { Button, ColorDots, Segmented, Switch, TextInput } from '@/components/ui/controls';
 import { Modal } from '@/components/ui/Modal';
 import { GROUP_ICON_NAMES } from '@/components/shell/groupIcons';
@@ -8,27 +8,13 @@ import { GroupIcon } from '@/components/shell/Sidebar';
 import { fmtDate, monthLength, orderedCountdowns, pad, ymd, type CountdownEvent } from '@/lib/date';
 import { cn, uid } from '@/lib/utils';
 import { DatePicker } from '@/components/ui/DatePicker';
-import { countdownsFor, useData, type City } from '@/store/data';
+import { countdownsFor, useData } from '@/store/data';
 import { deleteCountdown } from '@/store/widgetActions';
 import { useDesktop } from '@/store/desktop';
-import { useUI, type ModalState } from '@/store/ui';
-import { getLang, t } from '@/i18n';
+import { useUI } from '@/store/ui';
+import { t } from '@/i18n';
 
 /* ───────────── 分组 ───────────── */
-
-const CITIES_ZH = ['北京', '上海', '广州', '深圳', '杭州', '成都', '南京', '武汉', '西安', '香港'];
-const CITIES_EN = [
-  'London',
-  'New York',
-  'San Francisco',
-  'Tokyo',
-  'Paris',
-  'Berlin',
-  'Sydney',
-  'Singapore',
-  'Toronto',
-  'Seoul',
-];
 
 export function GroupEditor({ groupId }: { groupId?: string }) {
   const close = useUI((s) => s.closeModal);
@@ -76,131 +62,6 @@ export function GroupEditor({ groupId }: { groupId?: string }) {
         <Button variant="primary" onClick={save}>
           {t(group ? 'common.save' : 'common.create')}
         </Button>
-      </div>
-    </Modal>
-  );
-}
-
-/* ───────────── 城市 ───────────── */
-
-interface GeoResult {
-  name: string;
-  latitude: number;
-  longitude: number;
-  admin1?: string;
-  country?: string;
-}
-
-export function CityPicker({ back }: { back?: ModalState }) {
-  // 从天气详情进来的：选完 / 取消都回到详情
-  const close = () => (back ? useUI.getState().openModal(back) : useUI.getState().closeModal());
-  const current = useData((s) => s.city);
-  const [q, setQ] = useState('');
-  const [results, setResults] = useState<GeoResult[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [locating, setLocating] = useState(false);
-
-  useEffect(() => {
-    const query = q.trim();
-    if (!query) return setResults([]);
-    const ctrl = new AbortController();
-    const timer = setTimeout(async () => {
-      setLoading(true);
-      try {
-        const r = await fetch(
-          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=8&language=${getLang()}&format=json`,
-          { signal: ctrl.signal },
-        );
-        const data = (await r.json()) as { results?: GeoResult[] };
-        setResults(data.results ?? []);
-      } catch {
-        /* 忽略 */
-      } finally {
-        if (!ctrl.signal.aborted) setLoading(false);
-      }
-    }, 250);
-    return () => {
-      clearTimeout(timer);
-      ctrl.abort();
-    };
-  }, [q]);
-
-  const pick = (c: City) => {
-    useData.getState().setCity(c);
-    useUI.getState().toast(t('city.switched', { name: c.name }));
-    close();
-  };
-
-  const locate = () => {
-    if (!navigator.geolocation) return;
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setLocating(false);
-        pick({ name: t('city.here'), lat: pos.coords.latitude, lon: pos.coords.longitude });
-      },
-      () => {
-        setLocating(false);
-        useUI.getState().toast(t('city.locateFailed'));
-      },
-      { timeout: 8000 },
-    );
-  };
-
-  return (
-    <Modal
-      onClose={close}
-      title={t('city.title')}
-      subtitle={t('city.current', { name: current.name })}
-      width={460}
-    >
-      <div className="px-6 pb-6">
-        <div className="flex gap-2">
-          <TextInput
-            className="flex-1"
-            leading={
-              loading ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />
-            }
-            placeholder={t('city.placeholder')}
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
-          <Button onClick={locate} disabled={locating}>
-            {locating ? <Loader2 size={14} className="animate-spin" /> : <LocateFixed size={14} />}{' '}
-            {t('city.locate')}
-          </Button>
-        </div>
-        <ul className="mt-3 min-h-[120px]">
-          {results.map((r) => (
-            <li key={`${r.latitude},${r.longitude}`}>
-              <button
-                onClick={() =>
-                  pick({ name: r.name, lat: r.latitude, lon: r.longitude, admin: r.admin1 })
-                }
-                className="flex h-11 w-full items-center gap-3 rounded-xl px-3 text-left transition-colors hover:bg-hover"
-              >
-                <MapPin size={15} className="text-muted" />
-                <span className="text-[14px] font-medium">{r.name}</span>
-                <span className="truncate text-[12.5px] text-muted">
-                  {[r.admin1, r.country].filter(Boolean).join(' · ')}
-                </span>
-              </button>
-            </li>
-          ))}
-          {!results.length && (
-            <li className="flex flex-wrap gap-2 pt-2">
-              {(getLang() === 'zh' ? CITIES_ZH : CITIES_EN).map((c) => (
-                <button
-                  key={c}
-                  onClick={() => setQ(c)}
-                  className="h-8 rounded-full bg-field px-3.5 text-[13px] text-fg transition-colors hover:bg-hover"
-                >
-                  {c}
-                </button>
-              ))}
-            </li>
-          )}
-        </ul>
       </div>
     </Modal>
   );

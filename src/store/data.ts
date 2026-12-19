@@ -102,6 +102,8 @@ export interface DataStore {
   countdowns: CountdownEvent[];
   countdownsByWidget: Record<string, CountdownEvent[]>;
   city: City;
+  savedCities: City[];
+  toggleCity: (city: City) => void;
   pomodoro: PomodoroState;
   /** YYYY-MM-DD → 当天专注记录，保留最近一年，只存本机 */
   focusLog: Record<string, FocusDay>;
@@ -164,6 +166,19 @@ export function countdownsFor(
 
 const FOCUS_LOG_DAYS = 366;
 
+export const cityKey = (c: City) => c.lat.toFixed(2) + ',' + c.lon.toFixed(2);
+function validCity(c: City): boolean {
+  return (
+    typeof c?.name === 'string' &&
+    !!c.name.trim() &&
+    (c.admin === undefined || typeof c.admin === 'string') &&
+    Number.isFinite(c.lat) &&
+    Math.abs(c.lat) <= 90 &&
+    Number.isFinite(c.lon) &&
+    Math.abs(c.lon) <= 180
+  );
+}
+
 const DEFAULT_CITY: Record<'zh' | 'en', City> = {
   zh: { name: '北京', lat: 39.9042, lon: 116.4074, admin: '北京市' },
   en: { name: 'New York', lat: 40.7128, lon: -74.006, admin: 'New York' },
@@ -181,6 +196,7 @@ export const useData = create<DataStore>()(
       countdowns: [],
       countdownsByWidget: {},
       city: DEFAULT_CITY[getLang()],
+      savedCities: [],
       pomodoro: {
         mode: 'focus',
         endAt: null,
@@ -204,7 +220,9 @@ export const useData = create<DataStore>()(
 
       hot: {
         sources:
-          getLang() === 'zh' ? ['weibo', 'zhihu', 'baidu', 'toutiao'] : ['hackernews', 'github'],
+          getLang() === 'zh'
+            ? ['weibo', 'zhihu', 'baidu', 'toutiao', 'bilibili', 'douyin', 'juejin', 'sspai']
+            : ['hackernews', 'github'],
         api: '',
       },
       reading: [],
@@ -265,6 +283,11 @@ export const useData = create<DataStore>()(
         })),
 
       setCity: (city) => set({ city }),
+      toggleCity: (city) =>
+        set(({ savedCities }) => {
+          const other = savedCities.filter((c) => cityKey(c) !== cityKey(city));
+          return { savedCities: other.length === savedCities.length ? [...other, city] : other };
+        }),
       setPomodoro: (p) => set((s) => ({ pomodoro: { ...s.pomodoro, ...p } })),
       logFocus: (day, minutes, projectId) =>
         set((s) => {
@@ -380,7 +403,12 @@ export function sanitizeData(input: unknown, current: DataStore): Partial<DataSt
         ? p.fx.quotes.filter((q) => typeof q === 'string')
         : current.fx.quotes,
     };
-  if (p.city && !(Number.isFinite(p.city.lat) && Number.isFinite(p.city.lon))) delete p.city;
+  if (!p.city || !validCity(p.city)) delete p.city;
+  if (Array.isArray(p.savedCities)) {
+    p.savedCities = [
+      ...new Map(p.savedCities.filter(validCity).map((c) => [cityKey(c), c])).values(),
+    ];
+  } else delete p.savedCities;
   if (p.notes)
     p.notes = Object.fromEntries(
       Object.entries(p.notes).filter(([, n]) => n && typeof n.text === 'string'),

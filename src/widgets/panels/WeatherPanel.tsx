@@ -1,5 +1,5 @@
 /** 天气详情：逐小时、7 天预报、空气质量与生活指数。 */
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
   Droplets,
   Gauge,
@@ -16,11 +16,12 @@ import { fmtHour, fmtWeekdayShort, parseYmd } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import {
   aqiLevel,
-  backdrop,
   classify,
+  forecastHours,
   iconFor,
   useAirQuality,
   useForecast,
+  usePastWeek,
   uvLevel,
   windDir,
   type Forecast,
@@ -28,6 +29,7 @@ import {
 import { useData } from '@/store/data';
 import { useSettings } from '@/store/settings';
 import { useUI } from '@/store/ui';
+import { WeatherIcon, WeatherScene } from '../WeatherScene';
 import type { PanelProps } from '../registry';
 
 const hhmm = (iso?: string) => (iso ? iso.slice(11, 16) : '--:--');
@@ -35,6 +37,7 @@ const hhmm = (iso?: string) => (iso ? iso.slice(11, 16) : '--:--');
 export default function WeatherPanel({ id }: PanelProps) {
   const city = useData((s) => s.city);
   const { data, error, loading, reload } = useForecast(city);
+  const [past, setPast] = useState(false);
   const aqi = useAirQuality(city);
   const unit = useSettings((s) => s.tempUnit);
   const changeCity = () =>
@@ -42,9 +45,16 @@ export default function WeatherPanel({ id }: PanelProps) {
 
   if (!data) {
     return (
-      <div className="flex h-72 flex-col items-center justify-center gap-3 text-muted">
+      <div className="flex h-[min(640px,70vh)] flex-col items-center justify-center gap-3 text-muted">
         {error ? (
           <>
+            <button
+              onClick={changeCity}
+              className="flex items-center gap-1.5 rounded-full bg-accent-soft px-3 py-1.5 text-sm font-medium text-accent"
+            >
+              <MapPin size={15} />
+              {city.name}
+            </button>
             <span className="text-[13px]">{t('weather.unavailable')}</span>
             <button
               onClick={() => void reload()}
@@ -63,23 +73,17 @@ export default function WeatherPanel({ id }: PanelProps) {
   const c = data.current;
   const day = c.is_day === 1;
   const { kind, text } = classify(c.weather_code);
-  const Icon = iconFor(kind, day);
   const hi = Math.round(data.daily.temperature_2m_max[0] ?? c.temperature_2m);
   const lo = Math.round(data.daily.temperature_2m_min[0] ?? c.temperature_2m);
   const uv = data.daily.uv_index_max?.[0];
   const windUnit = unit === 'f' ? 'mph' : 'km/h';
 
   return (
-    <div className="scroll-thin flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-6">
+    <div className="scroll-thin flex min-h-0 flex-col gap-3 overflow-y-auto px-6 pb-4 max-sm:px-3 max-sm:pb-3">
       {/* 概览 */}
-      <section
-        className="relative shrink-0 overflow-hidden rounded-[20px] p-5 text-white"
-        style={{ background: backdrop(kind, day) }}
-      >
-        <div
-          className="pointer-events-none absolute -right-10 -top-10 size-44 rounded-full blur-3xl"
-          style={{ background: day ? 'rgb(255 236 160 / 0.45)' : 'rgb(160 180 255 / 0.2)' }}
-        />
+      <section className="relative shrink-0 overflow-hidden rounded-[20px] p-4 text-white [text-shadow:0_1px_4px_#0a244959]">
+        <WeatherScene kind={kind} day={day} wide={false} panorama />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#0c2049]/35 to-transparent" />
         <div className="relative flex items-start gap-4">
           <div className="min-w-0 flex-1">
             <button
@@ -91,25 +95,27 @@ export default function WeatherPanel({ id }: PanelProps) {
               <MapPin size={13} className="shrink-0 opacity-80" />
             </button>
             {city.admin && city.admin !== city.name && (
-              <div className="text-[12px] text-white/70">{city.admin}</div>
+              <div className="text-[12px] text-white/90">{city.admin}</div>
             )}
-            <div className="mt-2 font-display text-[64px] font-light leading-none tracking-tight">
+            <div className="mt-1 font-display text-[56px] font-medium leading-none tracking-tight">
               {Math.round(c.temperature_2m)}°
             </div>
-            <div className="mt-2 text-[14px] font-medium">{text}</div>
-            <div className="text-[12.5px] text-white/80 tabular-nums">
+            <div className="mt-1 text-[14px] font-medium">{text}</div>
+            <div className="text-[12.5px] text-white/95 tabular-nums">
               {t('weather.hiLo', { hi, lo })} · {t('weather.feels')}{' '}
               {Math.round(c.apparent_temperature)}°
             </div>
           </div>
-          <Icon size={64} strokeWidth={1.4} className="shrink-0 drop-shadow" />
+          <div className="mt-6 mr-3 scale-150 max-sm:scale-125">
+            <WeatherIcon kind={kind} day={day} />
+          </div>
         </div>
         <Hourly data={data} />
       </section>
 
       <div className="grid shrink-0 gap-4 md:grid-cols-[1.15fr_1fr]">
-        <Daily data={data} />
-        <div className="grid grid-cols-2 content-start gap-3">
+        <Daily daily={data.daily} past={past} setPast={setPast} />
+        <div className="grid grid-cols-2 gap-3">
           {aqi && (
             <Stat
               icon={Gauge}
@@ -177,29 +183,28 @@ export default function WeatherPanel({ id }: PanelProps) {
 
 /** 未来 24 小时 */
 function Hourly({ data }: { data: Forecast }) {
-  const start = Math.max(
-    0,
-    data.hourly.time.findIndex((time) => new Date(time).getTime() > Date.now() - 3600_000),
-  );
-  const hours = data.hourly.time.slice(start, start + 24).map((time, i) => ({
-    time,
-    label: i === 0 ? t('weather.now') : fmtHour(new Date(time)),
-    temp: Math.round(data.hourly.temperature_2m[start + i] ?? 0),
-    code: data.hourly.weather_code[start + i] ?? 0,
-    pop: data.hourly.precipitation_probability?.[start + i] ?? 0,
+  const hours = forecastHours(data, 24).map((h, i) => ({
+    ...h,
+    label: i === 0 ? t('weather.now') : fmtHour(new Date(h.time)),
   }));
+
+  const showRain = hours.some((x) => x.pop >= 20);
   return (
-    <div className="scroll-thin relative -mx-1 mt-4 flex gap-1 overflow-x-auto border-t border-white/20 pt-3">
+    <div className="scroll-thin relative mt-3 flex snap-x gap-1 overflow-x-auto rounded-2xl bg-[#0b2042]/40 p-2 backdrop-blur-lg">
       {hours.map((h) => {
-        const I = iconFor(classify(h.code).kind);
+        const I = iconFor(classify(h.code).kind, h.day);
         return (
           <div
             key={h.time}
-            className="flex w-12 shrink-0 flex-col items-center gap-1.5 text-[11.5px]"
+            className="flex w-[calc((100%-44px)/12)] min-w-[45px] shrink-0 snap-start flex-col items-center gap-1 text-[11.5px]"
           >
-            <span className="whitespace-nowrap text-white/75">{h.label}</span>
+            <span className="whitespace-nowrap text-white/90">{h.label}</span>
             <I size={17} strokeWidth={1.8} />
-            <span className="h-3 text-[10px] text-[#a6d8ff]">{h.pop >= 20 ? `${h.pop}%` : ''}</span>
+            {showRain && (
+              <span className="h-3 text-[10px] text-[#a6d8ff]">
+                {h.pop >= 20 ? `${h.pop}%` : ''}
+              </span>
+            )}
             <span className="font-medium tabular-nums">{h.temp}°</span>
           </div>
         );
@@ -209,47 +214,114 @@ function Hourly({ data }: { data: Forecast }) {
 }
 
 /** 7 天预报：温度区间条（同一刻度，一眼看出冷暖变化） */
-function Daily({ data }: { data: Forecast }) {
-  const days = data.daily.time.slice(0, 7).map((d, i) => ({
+function Daily({
+  daily,
+  past,
+  setPast,
+}: {
+  daily: Forecast['daily'];
+  past: boolean;
+  setPast: (past: boolean) => void;
+}) {
+  return (
+    <section className="flex min-w-0 flex-col rounded-[18px] bg-card p-3.5 shadow-[inset_0_0_0_0.5px_var(--panel-line)]">
+      <div className="mb-1 flex shrink-0 rounded-[11px] bg-soft p-0.5">
+        {[false, true].map((history) => (
+          <button
+            key={String(history)}
+            aria-pressed={past === history}
+            onClick={() => setPast(history)}
+            className="flex-1 rounded-[9px] py-1.5 text-xs font-medium text-muted hover:text-fg aria-pressed:bg-card aria-pressed:text-accent aria-pressed:shadow-sm"
+          >
+            {t(history ? 'weather.past' : 'weather.daily')}
+          </button>
+        ))}
+      </div>
+      {past ? <PastWeek today={daily.time[0]!} /> : <DailyRows daily={daily} />}
+    </section>
+  );
+}
+
+function PastWeek({ today }: { today: string }) {
+  const city = useData((s) => s.city);
+  const { data, error, reload } = usePastWeek(city, today);
+  if (data) return <DailyRows daily={data} past />;
+  return (
+    <div
+      role="status"
+      className="flex min-h-[245px] flex-1 flex-col items-center justify-center gap-3 text-[13px] text-muted"
+    >
+      {error ? (
+        <>
+          {t('weather.unavailable')}
+          <button
+            onClick={reload}
+            className="rounded-full bg-soft px-3 py-1.5 text-accent hover:bg-hover"
+          >
+            {t('common.retry')}
+          </button>
+        </>
+      ) : (
+        <RefreshCw size={18} className="animate-spin" />
+      )}
+    </div>
+  );
+}
+
+function DailyRows({ daily, past = false }: { daily: Forecast['daily']; past?: boolean }) {
+  const days = daily.time.slice(0, 7).map((d, i) => ({
     d,
-    label: i === 0 ? t('weather.today') : fmtWeekdayShort(parseYmd(d)),
-    code: data.daily.weather_code[i] ?? 0,
-    max: Math.round(data.daily.temperature_2m_max[i] ?? 0),
-    min: Math.round(data.daily.temperature_2m_min[i] ?? 0),
-    pop: data.daily.precipitation_probability_max?.[i] ?? 0,
+    label: !past && i === 0 ? t('weather.today') : fmtWeekdayShort(parseYmd(d)),
+    code: daily.weather_code[i] ?? 0,
+    max: Math.round(daily.temperature_2m_max[i] ?? 0),
+    min: Math.round(daily.temperature_2m_min[i] ?? 0),
+    pop: daily.precipitation_probability_max?.[i] ?? 0,
+    rain: daily.precipitation_sum?.[i] ?? 0,
   }));
   const lo = Math.min(...days.map((d) => d.min));
   const hi = Math.max(...days.map((d) => d.max));
   const span = Math.max(1, hi - lo);
   return (
-    <section className="rounded-[18px] bg-card p-4 shadow-[inset_0_0_0_0.5px_var(--panel-line)]">
-      <h4 className="mb-2 text-[12px] font-medium text-muted">{t('weather.daily')}</h4>
-      <ul className="divide-y divide-[var(--panel-line)]">
-        {days.map((d) => {
-          const I = iconFor(classify(d.code).kind);
-          return (
-            <li key={d.d} className="flex items-center gap-3 py-2 text-[13px]">
-              <span className="w-11 shrink-0 font-medium">{d.label}</span>
-              <span className="flex w-12 shrink-0 items-center gap-1">
-                <I size={17} strokeWidth={1.8} className="text-accent" />
-                {d.pop >= 20 && <span className="text-[10.5px] text-[#3a8bff]">{d.pop}%</span>}
+    <ul className="grid flex-1 auto-rows-fr divide-y divide-[var(--panel-line)]">
+      {days.map((d) => {
+        const { kind, text } = classify(d.code);
+        const I = iconFor(kind);
+        return (
+          <li
+            key={d.d}
+            className="flex items-center gap-1.5 py-2 text-[13px] tabular-nums max-sm:gap-1"
+          >
+            <span className="w-9 shrink-0 font-medium">{d.label}</span>
+            <time dateTime={d.d} className="w-9 shrink-0 text-[11px] text-muted">
+              {d.d.slice(5).replace('-', '/')}
+            </time>
+            <span title={text} className="flex w-16 shrink-0 items-center gap-1">
+              <I aria-label={text} size={17} strokeWidth={1.8} className="shrink-0 text-accent" />
+              <span className="text-[10.5px] text-accent">
+                {past
+                  ? d.rain > 0
+                    ? d.rain.toFixed(1) + 'mm'
+                    : ''
+                  : d.pop >= 20
+                    ? d.pop + '%'
+                    : ''}
               </span>
-              <span className="w-8 shrink-0 text-right tabular-nums text-muted">{d.min}°</span>
-              <span className="relative h-1.5 flex-1 rounded-full bg-field">
-                <span
-                  className="absolute inset-y-0 rounded-full bg-gradient-to-r from-[#5ac8fa] to-[#ff9500]"
-                  style={{
-                    left: `${((d.min - lo) / span) * 100}%`,
-                    right: `${((hi - d.max) / span) * 100}%`,
-                  }}
-                />
-              </span>
-              <span className="w-8 shrink-0 tabular-nums">{d.max}°</span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
+            </span>
+            <span className="w-7 shrink-0 text-right text-muted">{d.min}°</span>
+            <span className="relative h-1.5 flex-1 rounded-full bg-field">
+              <span
+                className="absolute inset-y-0 min-w-1 rounded-full bg-gradient-to-r from-[#5ac8fa] to-[#ff9500]"
+                style={{
+                  left: `${((d.min - lo) / span) * 100}%`,
+                  right: `${((hi - d.max) / span) * 100}%`,
+                }}
+              />
+            </span>
+            <span className="w-7 shrink-0 tabular-nums">{d.max}°</span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 
@@ -273,7 +345,7 @@ function Stat({
   return (
     <div
       className={cn(
-        'rounded-[16px] bg-card p-3.5 shadow-[inset_0_0_0_0.5px_var(--panel-line)]',
+        'flex flex-col justify-center rounded-[16px] bg-card p-3.5 shadow-[inset_0_0_0_0.5px_var(--panel-line)]',
         wide && 'col-span-2',
       )}
     >
@@ -281,7 +353,7 @@ function Stat({
         <I size={13} />
         {label}
       </div>
-      <div className="mt-1.5 flex items-baseline gap-1.5">
+      <div className="mt-1.5 flex flex-wrap items-baseline gap-1.5">
         <span className="text-[22px] font-semibold tabular-nums leading-none">{value}</span>
         {unit && <span className="text-[12px] text-muted">{unit}</span>}
         {extra && <span className="ml-auto text-[12px] text-muted">{extra}</span>}

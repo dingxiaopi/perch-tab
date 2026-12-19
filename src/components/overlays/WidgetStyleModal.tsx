@@ -79,6 +79,7 @@ function Editor({ widget, close }: { widget: WidgetItem; close: () => void }) {
           className="wskin pointer-events-none"
           data-wstyle={skin ? 'glass' : (surface ?? global)}
           data-skin={skin}
+          data-surface={surface}
           style={{
             ...widgetRadius(radius),
             ...skinStyle(skin),

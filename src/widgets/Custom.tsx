@@ -20,8 +20,9 @@ export default function Custom({ id, cols, rows, preview }: WidgetProps) {
     );
   if (!config)
     return (
-      <WidgetShell className="flex flex-col items-center justify-center gap-2 p-4 text-center">
-        <Braces size={22} className="text-[var(--w-muted)]" />
+      <WidgetShell className="custom-card flex flex-col items-center justify-center gap-2 p-4 text-center">
+        <DotField />
+        <Braces size={40} className="rounded-xl bg-[var(--w-field)] p-2" />
         <span className="text-[12.5px] text-[var(--w-muted)]">{t('custom.setup')}</span>
       </WidgetShell>
     );
@@ -48,9 +49,11 @@ function Face({
 }) {
   const text = data && 'value' in data ? formatValue(data.value) : '';
   return (
-    <WidgetShell className="flex flex-col px-4 py-3">
+    <WidgetShell className="custom-card flex flex-col px-4 py-3.5">
+      <DotField />
       <div className="flex items-center gap-1.5 text-[12px] text-[var(--w-muted)]">
-        <span className="min-w-0 flex-1 truncate font-medium">
+        <Braces size={15} className="shrink-0" />
+        <span className="min-w-0 flex-1 truncate font-semibold">
           {config.title || config.path.at(-1) || t('widget.custom.name')}
         </span>
         {error && (
@@ -68,20 +71,20 @@ function Face({
           )}
         </div>
       ) : 'rows' in data ? (
-        <ul className="mt-1.5 flex min-h-0 flex-1 flex-col gap-1 overflow-hidden text-[12.5px]">
+        <ul className="mt-1.5 relative flex min-h-0 flex-1 flex-col justify-evenly overflow-hidden text-[12.5px]">
           {data.rows.slice(0, rows >= 4 ? 10 : 4).map((row, i) => (
-            <li key={i} className="truncate">
+            <li key={i} className="truncate border-t border-[var(--w-line)] pt-1">
               {row.text}
             </li>
           ))}
         </ul>
       ) : (
-        <div className="flex min-h-0 flex-1 flex-wrap content-center items-baseline gap-x-1.5 overflow-hidden">
+        <div className="relative flex min-h-0 flex-1 flex-wrap content-center items-baseline gap-x-1.5 overflow-hidden">
           <span
             className={cn(
               'line-clamp-4 max-w-full font-semibold tabular-nums [overflow-wrap:anywhere]',
-              text.length <= (cols >= 4 ? 14 : 6)
-                ? 'text-[34px] leading-tight'
+              text.length <= (cols >= 4 ? 10 : 5) && /^[\d.,+%-]+$/.test(text)
+                ? 'font-display text-[36px] leading-tight tracking-tight'
                 : text.length <= (cols >= 4 ? 40 : 14)
                   ? 'text-[20px] leading-snug'
                   : 'text-[13px] leading-snug',
@@ -93,5 +96,14 @@ function Face({
         </div>
       )}
     </WidgetShell>
+  );
+}
+
+function DotField() {
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none absolute inset-0 opacity-30 [background:radial-gradient(currentColor_1px,transparent_1.3px)_0_0/9px_9px] [mask-image:linear-gradient(135deg,transparent_52%,black)]"
+    />
   );
 }

@@ -42,6 +42,28 @@ export default function Holiday({ cols }: WidgetProps) {
       style={{ background: `var(--w-skin, ${GRADIENT})` }}
       className="flex text-white"
     >
+      <svg
+        aria-hidden
+        className={cn(
+          'pointer-events-none absolute -top-1 w-[68px]',
+          wide ? 'right-[52%]' : 'right-0',
+        )}
+        viewBox="0 0 72 116"
+      >
+        <g fill="none" stroke="#ffe190" strokeLinecap="round">
+          <path d="M39 0V17M39 65V83" strokeWidth="2" />
+          <path d="M37 82v17m2-17v19m2-19v17" strokeWidth="1.5" />
+          <path d="M8 12v10M3 17h10m46 53v12m-6-6h12M14 57v6m-3-3h6" strokeWidth="1.5" />
+          <circle cx="39" cy="41" r="24" fill="#f34726" />
+          <ellipse cx="39" cy="41" rx="17" ry="24" fill="#ff7b35" />
+          <ellipse cx="39" cy="41" rx="7" ry="24" fill="#ffb442" />
+        </g>
+        <g fill="#ffe497">
+          <rect x="29" y="14" width="20" height="5" rx="2" />
+          <rect x="29" y="63" width="20" height="5" rx="2" />
+          <circle cx="39" cy="78" r="3" />
+        </g>
+      </svg>
       <div className="grain pointer-events-none absolute inset-0" />
       <div
         className={cn('relative flex min-w-0 flex-col p-4', wide ? 'w-[48%] shrink-0' : 'flex-1')}
@@ -61,7 +83,7 @@ export default function Holiday({ cols }: WidgetProps) {
             </>
           ) : (
             <>
-              <span className="font-display text-[54px] font-bold leading-[0.9] tracking-tight tabular-nums">
+              <span className="font-display text-[49px] font-bold leading-[0.9] tracking-tight tabular-nums">
                 {next.daysUntil}
               </span>
               <span className="text-[13px] font-medium text-white/85">{t('countdown.days')}</span>
@@ -73,7 +95,7 @@ export default function Holiday({ cols }: WidgetProps) {
         </span>
       </div>
       {wide && (
-        <div className="relative flex min-w-0 flex-1 flex-col justify-center gap-1 border-l border-white/20 py-3 pl-3 pr-4">
+        <div className="relative flex min-w-0 flex-1 flex-col justify-evenly gap-1 border-l border-white/20 py-3 pl-3 pr-4">
           {list.slice(1, 4).map((h) => (
             <div key={h.target} className="flex items-center gap-2 text-[12.5px]">
               <span className="truncate">{h.name}</span>
@@ -100,4 +122,5 @@ export default function Holiday({ cols }: WidgetProps) {
   );
 }
 
-const GRADIENT = 'linear-gradient(150deg,#ff7a59,#ff3d5a)';
+const GRADIENT =
+  'radial-gradient(circle at 85% 12%,#ff8c44,transparent 52%),linear-gradient(150deg,#ee5041,#b71133)';

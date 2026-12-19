@@ -1,7 +1,8 @@
+import { HotTabs } from './HotTabs';
 import { Flame } from 'lucide-react';
 import { t } from '@/i18n';
 import { useFeedChoice } from '@/lib/feed';
-import { fmtHot, hotName, hotSource, useHotList, type HotItem } from '@/lib/hot';
+import { fmtHot, hotSource, useHotList, type HotItem } from '@/lib/hot';
 import { cn } from '@/lib/utils';
 import { hotFor, useData } from '@/store/data';
 import { useSettings } from '@/store/settings';
@@ -54,45 +55,11 @@ function Board({
   const newTab = useSettings((s) => s.openInNewTab);
   const wide = cols >= 4;
   const limit = (wide ? (rows >= 4 ? 11 : 4) : rows >= 4 ? 7 : 3) - (items && error ? 1 : 0);
-  const name = (id: string) => hotName(hotSource(id)!);
-  const tabs =
-    wide && sources.length <= 4 && sources.reduce((sum, id) => sum + name(id).length, 0) <= 12;
   return (
-    <WidgetShell className="flex flex-col gap-1.5 px-2.5 py-3">
-      <div className="flex h-6 shrink-0 items-center gap-1 pl-1">
-        <Flame size={16} fill="#ff744d" color="#ffad79" className="shrink-0" />
-        {tabs ? (
-          <div className="flex min-w-0 flex-1 items-center gap-0.5">
-            {sources.map((id) => (
-              <button
-                key={id}
-                onClick={() => pick(id)}
-                aria-pressed={id === current}
-                className={cn(
-                  'truncate rounded-full px-2.5 py-1 text-xs font-medium',
-                  id === current
-                    ? 'bg-[var(--w-field)]'
-                    : 'text-[var(--w-muted)] hover:bg-[var(--w-soft)]',
-                )}
-              >
-                {name(id)}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <select
-            value={current}
-            aria-label={t('hot.sources')}
-            onChange={(e) => pick(e.target.value)}
-            className="min-w-0 flex-1 truncate rounded-lg bg-transparent px-1 py-0.5 text-xs font-semibold hover:bg-[var(--w-soft)]"
-          >
-            {sources.map((id) => (
-              <option key={id} value={id}>
-                {name(id)}
-              </option>
-            ))}
-          </select>
-        )}
+    <WidgetShell className="hot-card flex flex-col gap-1.5 px-2.5 py-3">
+      <div className={cn('flex h-6 shrink-0 items-center gap-1', wide ? 'pl-1' : '-mx-1')}>
+        {wide && <Flame size={16} fill="#ff744d" color="#ffad79" className="shrink-0" />}
+        <HotTabs sources={sources} current={current} pick={pick} compact={!wide} />
         <FeedActions kind="hot" id={id} loading={loading} reload={reload} />
       </div>
       {!items ? (
@@ -117,12 +84,12 @@ function Board({
                   rel="noopener noreferrer"
                   draggable={false}
                   title={it.title}
-                  className="flex h-full items-center gap-1.5 rounded-lg px-1 text-[12.5px] hover:bg-[var(--w-field)]"
+                  className="flex h-full items-center gap-2 rounded-lg px-1 text-[13px] hover:bg-[var(--w-field)]"
                 >
                   <span
-                    className="grid size-4 shrink-0 place-items-center rounded-[5px] text-[10.5px] font-bold tabular-nums"
+                    className="grid size-4 shrink-0 place-items-center rounded-[5px] text-[11px] font-bold tabular-nums"
                     style={{
-                      background: ['#e44a40', '#eb703c', '#bc8023'][i],
+                      background: ['#ef4444', '#f57327', '#d79316'][i],
                       color: i < 3 ? 'white' : 'var(--w-muted)',
                     }}
                   >

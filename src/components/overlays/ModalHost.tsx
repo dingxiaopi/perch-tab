@@ -14,7 +14,7 @@ const CalendarModal = lazy(() =>
   import('./CalendarModal').then((m) => ({ default: m.CalendarModal })),
 );
 const GroupEditor = lazy(() => import('./SmallModals').then((m) => ({ default: m.GroupEditor })));
-const CityPicker = lazy(() => import('./SmallModals').then((m) => ({ default: m.CityPicker })));
+const CityPicker = lazy(() => import('./CityPicker'));
 const CountdownManager = lazy(() =>
   import('./SmallModals').then((m) => ({ default: m.CountdownManager })),
 );

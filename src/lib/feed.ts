@@ -17,7 +17,7 @@ const pending = new Set<string>();
 const TTL = 600_000;
 
 // 同时打开卡片和详情只发一次请求。切换榜单时不同 key 的响应互不覆盖。
-export function useFeed<T>(key: string, request: (signal: AbortSignal) => Promise<T>) {
+export function useFeed<T>(key: string, request: (signal: AbortSignal) => Promise<T>, ttl = TTL) {
   const [state, set] = useState<Status<T>>(() => ({
     key,
     data: readStale<T>(key),
@@ -48,17 +48,20 @@ export function useFeed<T>(key: string, request: (signal: AbortSignal) => Promis
     const update = (e: Event) => set((e as CustomEvent<Status<T>>).detail);
     updates.addEventListener(key, update);
     const check = () => {
-      if (!document.hidden && !readCache(key, TTL)) reload();
+      if (!document.hidden && !readCache(key, ttl)) reload();
     };
     set({ key, data: readStale<T>(key), loading: pending.has(key), error: false });
     check();
     document.addEventListener('visibilitychange', check);
-    const interval = setInterval(check, TTL);
+    const interval = setInterval(check, ttl);
     return () => {
       clearInterval(interval);
       document.removeEventListener('visibilitychange', check);
       updates.removeEventListener(key, update);
     };
-  }, [key]);
-  return { ...(state.key === key ? state : { data: null, loading: true, error: false }), reload };
+  }, [key, ttl]);
+  // 缓存标识只在 hook 内使用，透传给 React 会让整张卡片重新挂载并丢失焦点。
+  if (state.key !== key) return { data: null, loading: true, error: false, reload };
+  const { data, loading, error } = state;
+  return { data, loading, error, reload };
 }

@@ -100,7 +100,7 @@ test('live feeds stay scoped to each list and share refresh state with details',
   await hot.getByRole('button', { name: '展开' }).click();
   await expect(detail).toContainText('Test zhihu');
   await page.setViewportSize({ width: 390, height: 790 });
-  await detail.getByRole('combobox', { name: '榜单' }).selectOption('v2ex');
+  await detail.getByRole('button', { name: 'V2EX', exact: true }).click();
   await expect(detail.getByRole('link', { name: /Test v2ex/ })).toBeVisible();
   await detail.getByRole('button', { name: '管理' }).click();
   await detail.getByRole('switch', { name: 'V2EX' }).click();

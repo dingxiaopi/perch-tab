@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react';
+import { Cloud, FileText, Mail, Send, BookOpen, type LucideIcon } from 'lucide-react';
 import { lookupBrand } from '@/data/sites';
 import { brandPath, faviconUrl, iconLetters, isLightColor, letterGradient } from '@/lib/icons';
 import { hostOf } from '@/lib/url';
@@ -133,6 +134,15 @@ function ImageTile({
   );
 }
 
+// 没有本地图标包时，也能按用途分辨常用工具；手动指定的图标始终优先。
+const toolSymbols: Partial<Record<string, LucideIcon>> = {
+  'QQ 邮箱': Mail,
+  百度网盘: Cloud,
+  腾讯文档: FileText,
+  飞书: Send,
+  语雀: BookOpen,
+};
+
 function AutoTile({
   name,
   url,
@@ -185,6 +195,39 @@ function AutoTile({
         >
           <path d={path} />
         </svg>
+        <Sheen />
+      </div>
+    );
+  }
+  const symbol = brand?.name;
+  if (symbol && !bg && (symbol === 'DeepSeek' || Object.hasOwn(toolSymbols, symbol))) {
+    const Icon = toolSymbols[symbol];
+    const large = iconStyle === 'app';
+    return (
+      <div
+        className={cn(className, 'grid place-items-center')}
+        style={{
+          background: large && !Icon ? '#fff' : color,
+          color: large && !Icon ? color : '#fff',
+          ...style,
+        }}
+      >
+        {Icon ? (
+          <Icon aria-hidden className={large ? 'size-[60%]' : 'size-1/2'} strokeWidth={2.2} />
+        ) : (
+          <svg
+            viewBox="0 0 48 40"
+            fill="currentColor"
+            aria-hidden
+            className={large ? 'w-[78%]' : 'w-[60%]'}
+          >
+            <path
+              fillRule="evenodd"
+              d="M2 21C2 13 8 8 16 8c9 0 13 9 19 10-3-4-3-9-1-13 4 1 6 4 7 7 2-2 4-3 7-3 0 6-3 10-8 12-2 9-9 15-20 15C10 36 2 29 2 21Zm5 2c4 7 12 10 21 7-9 0-11-8-15-9-2-1-4 0-6 2Zm6-7a1.6 1.6 0 1 0 3.2 0 1.6 1.6 0 1 0-3.2 0Z"
+            />
+            <path d="M24 13Q25 6 18 2C18 7 15 9 14 11Z" />
+          </svg>
+        )}
         <Sheen />
       </div>
     );

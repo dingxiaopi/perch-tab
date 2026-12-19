@@ -28,7 +28,7 @@ function FolderView({ folder }: { folder: FolderItem }) {
     setName(v);
   };
 
-  const cols = Math.min(6, Math.max(4, Math.ceil(Math.sqrt(folder.children.length * 1.6))));
+  const cols = Math.min(6, Math.max(2, Math.ceil(Math.sqrt(folder.children.length * 1.4))));
 
   return (
     <motion.div
@@ -44,7 +44,7 @@ function FolderView({ folder }: { folder: FolderItem }) {
         onClick={close}
       />
       <motion.div
-        className="relative flex flex-col items-center"
+        className="relative flex max-w-[calc(100vw-24px)] flex-col items-center"
         initial={{ scale: 0.9, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.92, opacity: 0 }}
@@ -55,18 +55,17 @@ function FolderView({ folder }: { folder: FolderItem }) {
           onChange={(e) => setName(e.target.value)}
           onBlur={commitName}
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
-          className="text-on-wall mb-5 w-[320px] rounded-xl bg-transparent px-3 py-1 text-center text-[24px] font-semibold text-white outline-none transition-colors hover:bg-white/10 focus:bg-white/15"
+          className="text-on-wall mb-4 w-[min(320px,90vw)] rounded-xl bg-transparent px-3 py-1 text-center text-[24px] font-semibold text-white outline-none transition-colors hover:bg-white/10 focus:bg-white/15"
           aria-label={t('desk.folderName')}
           spellCheck={false}
         />
         <div
           data-folder-panel
-          className="glass scroll-thin max-h-[62vh] overflow-y-auto rounded-[32px] bg-white/14 px-9 py-8"
-          style={{ minWidth: 300 }}
+          className="glass folder-panel scroll-thin max-h-[62vh] w-max max-w-full overflow-y-auto rounded-[30px] px-8 py-7 max-sm:px-5"
         >
           <Grid items={folder.children} containerId={folder.id} cols={cols} inFolder />
         </div>
-        <p className="text-on-wall mt-4 text-[12px] text-white/60">{t('desk.dragOutHint')}</p>
+        <p className="text-on-wall mt-4 text-[12px] text-white/80">{t('desk.dragOutHint')}</p>
       </motion.div>
     </motion.div>
   );
