@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
 import {
   ArrowRightLeft,
@@ -35,11 +35,11 @@ import { SOLID_COLORS, type Wallpaper } from '@/data/wallpapers';
 import { WallpaperGallery } from './WallpaperGallery';
 import { idbSet } from '@/lib/idb';
 import { normalizeUrl } from '@/lib/url';
-import { BackupError, clearAllData, exportBackup, parseBackup, writeBackup } from '@/lib/backup';
+import { BackupError, clearAllData, exportBackup } from '@/lib/backup';
 import { enableNotify, notifySupported } from '@/lib/notify';
+import { listSnapshots, readSnapshot, snapshotBeforeChange, type Snapshot } from '@/lib/snapshots';
+import { applyBackup } from '@/store/restore';
 import { cn, isExtension, uid } from '@/lib/utils';
-import { useProjects } from '@/store/projects';
-import { useData } from '@/store/data';
 import { useDesktop } from '@/store/desktop';
 import { DEFAULT_SETTINGS, useSettings, type Settings as S } from '@/store/settings';
 import { cloudAvailable, setCloudSync, syncNow, useCloud } from '@/store/cloud';
@@ -682,15 +682,7 @@ function DataTab() {
   const importData = async (f: File) => {
     const toast = useUI.getState().toast;
     try {
-      // 先完整校验再写入：坏文件不会覆盖任何现有数据
-      const entries = parseBackup(await f.text());
-      writeBackup(entries);
-      await Promise.all([
-        useDesktop.persist.rehydrate(),
-        useSettings.persist.rehydrate(),
-        useData.persist.rehydrate(),
-        useProjects.persist.rehydrate(),
-      ]);
+      await applyBackup(await f.text());
       toast(t('set.importOk'));
     } catch (e) {
       toast(e instanceof BackupError ? e.message : t('set.importFailed'));
@@ -736,10 +728,12 @@ function DataTab() {
           />
         </Row>
       </Section>
+      <SnapshotSection />
       <Section title={t('set.reset')}>
         <Row label={t('set.resetLayout')} desc={t('set.resetLayout.desc')}>
           <Button
-            onClick={() => {
+            onClick={async () => {
+              await snapshotBeforeChange();
               useDesktop.getState().reset();
               useUI.getState().toast(t('set.layoutReset'), {
                 label: t('common.undo'),
@@ -779,6 +773,73 @@ function DataTab() {
         </Row>
       </Section>
     </>
+  );
+}
+
+/** 自动快照列表：恢复前会先存一份当前数据，所以恢复本身也能反悔 */
+function SnapshotSection() {
+  const [list, setList] = useState<Snapshot[]>();
+  const [picked, setPicked] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const refresh = () =>
+    listSnapshots().then(setList, () => {
+      setList([]);
+    });
+  useEffect(() => {
+    void refresh();
+  }, []);
+
+  const restore = async (key: string) => {
+    const { toast } = useUI.getState();
+    setBusy(true);
+    try {
+      const text = await readSnapshot(key);
+      if (!text) throw new Error('missing snapshot');
+      await applyBackup(text);
+      toast(t('set.snapshot.restored'));
+    } catch (e) {
+      toast(e instanceof BackupError ? e.message : t('set.importFailed'));
+    } finally {
+      setBusy(false);
+      setPicked(undefined);
+      await refresh();
+    }
+  };
+
+  if (!list) return null;
+  return (
+    <Section title={t('set.snapshot')}>
+      {list.map((s) => (
+        <Row
+          key={s.key}
+          label={new Date(s.at).toLocaleString(locale(), {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          })}
+          desc={t(s.kind === 'auto' ? 'set.snapshot.auto' : 'set.snapshot.change')}
+        >
+          {picked === s.key ? (
+            <div className="flex gap-2">
+              <Button variant="ghost" size="sm" onClick={() => setPicked(undefined)}>
+                {t('common.cancel')}
+              </Button>
+              <Button variant="primary" size="sm" disabled={busy} onClick={() => restore(s.key)}>
+                {t('set.snapshot.confirm')}
+              </Button>
+            </div>
+          ) : (
+            <Button size="sm" onClick={() => setPicked(s.key)}>
+              <RotateCcw size={13} /> {t('set.snapshot.restore')}
+            </Button>
+          )}
+        </Row>
+      ))}
+      {!list.length && (
+        <p className="px-4 py-3 text-[12.5px] text-muted">{t('set.snapshot.empty')}</p>
+      )}
+    </Section>
   );
 }
 

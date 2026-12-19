@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { collectReminders } from '@/lib/reminders';
 import { focusSummary } from '@/lib/focusStats';
+import { expired, type Snapshot } from '@/lib/snapshots';
 import { sanitizeData, toggleTodoIn, useData, type Todo } from './data';
 import { addQuickTodo } from './widgetActions';
 import { useUI } from './ui';
@@ -105,5 +106,15 @@ describe('focus log', () => {
     const log = useData.getState().focusLog;
     expect(focusSummary(log, now, true)).toEqual({ week: 75, lastWeek: 10, projects: [['p', 25]] });
     expect(focusSummary(log, now, false)).toEqual({ week: 85, lastWeek: 0, projects: [['p', 35]] });
+  });
+});
+
+describe('snapshots', () => {
+  it('keeps the 7 latest daily copies and the 3 latest pre-change copies', () => {
+    const list: Snapshot[] = [
+      ...Array.from({ length: 9 }, (_, i) => ({ key: 'a' + i, at: i, kind: 'auto' as const })),
+      ...Array.from({ length: 4 }, (_, i) => ({ key: 'c' + i, at: i, kind: 'change' as const })),
+    ];
+    expect(expired(list).map((x) => x.key)).toEqual(['a1', 'a0', 'c0']);
   });
 });
