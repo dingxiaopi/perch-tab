@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { m as motion } from 'motion/react';
 import {
   BookOpen,
+  CalendarCheck,
   PanelsTopLeft,
   ArrowDown,
   ArrowUp,
@@ -12,6 +13,8 @@ import {
   Settings,
   Trash2,
 } from 'lucide-react';
+import { ymd } from '@/lib/date';
+import { useNow } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 import { useData } from '@/store/data';
 import { openReading } from '@/store/reading';
@@ -94,6 +97,7 @@ export function Sidebar() {
             <Plus size={19} />
           </button>
         </nav>
+        <TodayButton />
         <button
           onClick={() => useUI.getState().openModal({ type: 'projects' })}
           className="flex w-12 shrink-0 flex-col items-center gap-1 rounded-xl py-2 text-white/85 hover:bg-white/15"
@@ -115,6 +119,28 @@ export function Sidebar() {
         </button>
       </div>
     </motion.aside>
+  );
+}
+
+function TodayButton() {
+  const today = ymd(useNow(60_000));
+  const due = useData((s) => s.todos.some((x) => !x.done && x.due && x.due <= today));
+  return (
+    <button
+      onClick={() => useUI.getState().openModal({ type: 'today' })}
+      aria-label={t('today.title')}
+      title={t('today.title')}
+      className="relative flex w-12 shrink-0 flex-col items-center gap-1 rounded-xl py-2 text-white/85 hover:bg-white/15"
+    >
+      <CalendarCheck size={19} />
+      {due && (
+        <span
+          aria-label={t('today.due')}
+          className="absolute right-2 top-1.5 size-1.5 rounded-full bg-amber-300"
+        />
+      )}
+      <span className="text-[11px]">{t('today.title')}</span>
+    </button>
   );
 }
 

@@ -37,6 +37,7 @@ export type ModalState =
   | { type: 'palette'; query?: string }
   | { type: 'projects'; projectId?: string }
   | { type: 'widget'; kind: WidgetKind; id: string }
+  | { type: 'today' }
   | { type: 'import' }
   | { type: 'migrate' };
 

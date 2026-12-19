@@ -1000,6 +1000,19 @@ export const zh = {
   'project.switchRun': '收起 {n} 个并切换',
   'project.switched': '已切换到「{name}」，收起 {n} 个标签页',
   'project.window': '{date} 的窗口',
+  'today.title': '今日',
+  'today.sub': '待办、日程、项目和专注',
+  'today.due': '有到期的待办',
+  'today.overdue': '已逾期',
+  'today.tasks': '今天',
+  'today.empty': '今天没有待办。在上面写一条，或享受空白的一天。',
+  'today.next': '未来 7 天',
+  'today.nextEmpty': '接下来一周没有安排',
+  'today.add': '今天要做什么？也可以写「周五 交稿」',
+  'today.postpone': '推迟到明天',
+  'today.allToday': '全部移到今天',
+  'today.unread': '稍后读还有 {n} 篇，翻一篇看看',
+  'today.another': '换一篇',
 };
 
 export type Messages = typeof zh;
