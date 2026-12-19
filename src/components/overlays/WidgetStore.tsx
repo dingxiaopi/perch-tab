@@ -176,6 +176,7 @@ function WidgetCard({
     'reading',
     'hot',
     'trending',
+    'custom',
     'countdown',
   ].includes(def.kind);
   return (

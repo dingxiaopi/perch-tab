@@ -53,6 +53,7 @@ export const WIDGET_KINDS = [
   'reading',
   'hot',
   'trending',
+  'custom',
 ] as const;
 
 export type WidgetKind = (typeof WIDGET_KINDS)[number];

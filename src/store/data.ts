@@ -2,6 +2,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { parseYmd, ymd, type CountdownEvent } from '@/lib/date';
+import { readCustomConfig, type CustomConfig } from '@/lib/customData';
 import { calendarUrl } from '@/lib/ics';
 import { sanitizeByDefaults } from '@/lib/schema';
 import { nextDue, TODO_REPEATS, type ParsedTodo, type TodoRepeat } from '@/lib/todoInput';
@@ -114,6 +115,8 @@ export interface DataStore {
   hot: HotConfig;
   hotByWidget: Record<string, HotConfig>;
   feedChoices: Record<string, string>;
+  /** 「自定义数据」组件的地址和字段，按组件 id 存。地址可能有令牌，不参与云同步 */
+  customWidgets: Record<string, CustomConfig>;
   /** 稍后读只保存在本机，不加入浏览器云同步。 */
   reading: ReadingItem[];
 
@@ -206,6 +209,7 @@ export const useData = create<DataStore>()(
       },
       reading: [],
       feedChoices: {},
+      customWidgets: {},
       hotByWidget: {},
       setHot: (id, p) =>
         set((s) => ({ hotByWidget: { ...s.hotByWidget, [id]: { ...hotFor(s, id), ...p } } })),
@@ -349,6 +353,13 @@ export function sanitizeData(input: unknown, current: DataStore): Partial<DataSt
   if (p.history) p.history = p.history.filter((h) => typeof h === 'string');
   if (p.zones) p.zones = p.zones.filter((z) => typeof z === 'string').slice(0, 8);
   if (p.reading) p.reading = readReadingList(p.reading);
+  if (p.customWidgets)
+    p.customWidgets = Object.fromEntries(
+      Object.entries(p.customWidgets).flatMap(([id, raw]) => {
+        const config = readCustomConfig(raw);
+        return config ? [[id, config]] : [];
+      }),
+    );
   if (p.feedChoices)
     p.feedChoices = Object.fromEntries(
       Object.entries(p.feedChoices).filter(([, v]) => typeof v === 'string'),
