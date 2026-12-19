@@ -8,6 +8,7 @@ import {
   ArrowRightLeft,
   BookOpen,
   CalendarCheck,
+  CalendarPlus,
   Calculator,
   ListTodo,
   PanelsTopLeft,
@@ -138,6 +139,14 @@ function useCommands(): { sites: Command[]; groups: Command[]; actions: Command[
         keywords: ['today', 'agenda', 'review', '今天', '日程', '安排', '回顾'],
         icon: icon(CalendarCheck),
         run: () => ui().openModal({ type: 'today' }),
+      },
+      {
+        id: 'a:calendars',
+        section: 'actions',
+        title: t('ics.title'),
+        keywords: ['ics', 'ical', 'webcal', 'calendar', 'google', 'outlook', '日历', 'rili'],
+        icon: icon(CalendarPlus),
+        run: () => ui().openModal({ type: 'calendars' }),
       },
       {
         id: 'a:add',

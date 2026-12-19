@@ -38,6 +38,7 @@ export type ModalState =
   | { type: 'projects'; projectId?: string }
   | { type: 'widget'; kind: WidgetKind; id: string }
   | { type: 'today' }
+  | { type: 'calendars' }
   | { type: 'import' }
   | { type: 'migrate' };
 

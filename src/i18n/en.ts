@@ -1018,4 +1018,31 @@ export const en: Messages = {
   'today.allToday': 'Move all to today',
   'today.unread': '{n} unread pages saved. Here is one',
   'today.another': 'Another',
+  'ics.title': 'Calendar subscriptions',
+  'ics.desc': 'Events appear in Today and the month view. Addresses and events stay on this device',
+  'ics.url': 'Paste an ICS or webcal address',
+  'ics.subscribe': 'Subscribe',
+  'ics.adding': 'Adding…',
+  'ics.import': 'Import an .ics file',
+  'ics.added': 'Calendar added',
+  'ics.invalid': 'Enter a calendar address starting with https or webcal',
+  'ics.exists': 'You already subscribe to this calendar',
+  'ics.denied': 'Allow access to this site so the calendar can be read',
+  'ics.failed': 'Could not read it. Check that the address downloads an .ics calendar',
+  'ics.failedWeb':
+    'Could not read it. Most calendars block web pages. Use the extension, or download the .ics file and import it',
+  'ics.where': 'Where to find the address',
+  'ics.whereGoogle':
+    'Google Calendar: Settings → choose a calendar → Integrate calendar → Secret address in iCal format',
+  'ics.whereApple':
+    'iCloud Calendar: Share button next to a calendar → Public Calendar → Copy Link',
+  'ics.whereOutlook':
+    'Outlook: Settings → Calendar → Shared calendars → Publish a calendar → ICS link',
+  'ics.stale': 'Update failed. Showing the last saved version',
+  'ics.missing': 'Calendar content not found. Import the file again',
+  'ics.updated': 'Updated {time}',
+  'ics.file': 'Imported from a file. Does not update',
+  'ics.remove': 'Remove "{name}"',
+  'ics.agenda': 'Events',
+  'ics.allDay': 'All day',
 };

@@ -21,6 +21,7 @@ const CountdownManager = lazy(() =>
 
 const WidgetStyleModal = lazy(() => import('./WidgetStyleModal'));
 const Today = lazy(() => import('./Today'));
+const Calendars = lazy(() => import('./Calendars'));
 const Projects = lazy(() => import('./Projects'));
 const WidgetPanel = lazy(() => import('./WidgetPanel').then((m) => ({ default: m.WidgetPanel })));
 const ImportBookmarks = lazy(() =>
@@ -76,6 +77,7 @@ export function ModalHost() {
           {modal?.type === 'palette' && <CommandPalette key="palette" query={modal.query} />}
           {modal?.type === 'projects' && <Projects key="projects" projectId={modal.projectId} />}
           {modal?.type === 'today' && <Today key="today" />}
+          {modal?.type === 'calendars' && <Calendars key="calendars" />}
           {modal?.type === 'import' && <ImportBookmarks key="import" />}
           {modal?.type === 'widgetStyle' && (
             <WidgetStyleModal key={'style-' + modal.id} id={modal.id} />

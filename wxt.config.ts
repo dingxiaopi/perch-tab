@@ -26,6 +26,8 @@ export default defineConfig({
     ],
     // 用到时才申请：导入书签、收纳标签页、到点提醒
     optional_permissions: ['bookmarks', 'tabs', 'notifications'],
+    // 订阅日历时，只为用户填写的那个网站申请访问权限
+    optional_host_permissions: ['https://*/*'],
     host_permissions: [
       'https://api.open-meteo.com/*',
       'https://geocoding-api.open-meteo.com/*',
