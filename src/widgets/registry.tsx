@@ -1,6 +1,7 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import {
   BookOpen,
+  Braces,
   CalendarDays,
   Clock,
   Coffee,
@@ -343,6 +344,22 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     component: lazy(() => import('./Trending')),
     panel: lazy(() => import('./panels/TrendingPanel')),
     panelWidth: 680,
+  },
+  custom: {
+    kind: 'custom',
+    category: 'info',
+    get name() {
+      return t('widget.custom.name');
+    },
+    get desc() {
+      return t('widget.custom.desc');
+    },
+    icon: Braces,
+    tint: 'linear-gradient(135deg,#4d5f8a,#a9bfe0)',
+    sizes: ['2x2', '4x2', '2x4', '4x4'],
+    defaultSize: '2x2',
+    component: lazy(() => import('./Custom')),
+    panel: lazy(() => import('./panels/CustomPanel')),
   },
 };
 
