@@ -1,3 +1,4 @@
+import type { Todo } from '@/store/data';
 import { looksLikeUrl } from './url';
 import { isExtension } from './utils';
 
@@ -5,13 +6,45 @@ export interface ProjectLink {
   url: string;
   title: string;
 }
+export interface ProjectNote {
+  at: number;
+  text: string;
+}
 export interface Project {
   id: string;
   name: string;
   next: string;
-  todoId?: string;
+  /** 关联的待办，按添加顺序 */
+  todoIds?: string[];
+  note?: string;
+  /** 每次收工留下的话，最新的在前 */
+  log?: ProjectNote[];
   links: ProjectLink[];
   updatedAt: number;
+}
+
+const PROJECT_LOG_MAX = 100;
+
+/** 项目里的待办。重复任务完成后会换成新的一条，沿着 nextId 找到当前这条 */
+export function projectTodos(project: Project, todos: Todo[]): Todo[] {
+  const byId = new Map(todos.map((x) => [x.id, x]));
+  const out = new Map<string, Todo>();
+  for (const id of project.todoIds ?? []) {
+    let todo = byId.get(id);
+    for (let i = 0; todo?.done && todo.nextId && byId.has(todo.nextId) && i < 1000; i++)
+      todo = byId.get(todo.nextId);
+    if (todo) out.set(todo.id, todo);
+  }
+  return [...out.values()];
+}
+
+/** 把上次留的话归档，同一句不重复记录 */
+export function archiveNext(project: Project, now = Date.now()): ProjectNote[] {
+  const log = project.log ?? [];
+  const text = project.next.trim();
+  return !text || log[0]?.text === text
+    ? log
+    : [{ at: now, text }, ...log].slice(0, PROJECT_LOG_MAX);
 }
 
 /** Only keep ordinary web pages. Preserve paths, fragments and query strings exactly. */
@@ -64,7 +97,19 @@ export function readProjects(value: unknown): Project[] {
       id: p.id,
       name: p.name,
       next: typeof p.next === 'string' ? p.next : '',
-      todoId: typeof p.todoId === 'string' ? p.todoId : undefined,
+      // 旧版只能关联一条，字段名是 todoId
+      todoIds: [
+        ...new Set(
+          (Array.isArray(p.todoIds) ? p.todoIds : [p.todoId]).filter(
+            (x: unknown) => typeof x === 'string' && x,
+          ),
+        ),
+      ] as string[],
+      note: typeof p.note === 'string' ? p.note : '',
+      log: (Array.isArray(p.log) ? p.log : [])
+        .filter((x: Partial<ProjectNote>) => Number.isFinite(x?.at) && typeof x.text === 'string')
+        .map((x: ProjectNote) => ({ at: x.at, text: x.text }))
+        .slice(0, PROJECT_LOG_MAX),
       links: projectLinks(p.links),
       updatedAt: Number.isFinite(p.updatedAt) ? p.updatedAt : 0,
     });
@@ -109,4 +154,29 @@ export async function restoreLinks(links: ProjectLink[]) {
     }
   }
   return { opened: targets.length - skipped - failed, skipped, failed };
+}
+
+export interface OpenTab extends ProjectLink {
+  id: number;
+}
+
+/** 当前窗口里可以收起的标签页：普通网页，不含固定的标签页。需要在点击事件里调用。 */
+export async function openTabs(): Promise<OpenTab[] | null> {
+  if (!isExtension || !(await chrome.permissions.request({ permissions: ['tabs'] }))) return null;
+  return (await chrome.tabs.query({ currentWindow: true })).flatMap((tab) => {
+    const link = tab.pinned || tab.id === undefined ? undefined : projectLinks([tab])[0];
+    return link ? [{ ...link, id: tab.id! }] : [];
+  });
+}
+
+/**
+ * 切换工作区：先打开目标项目的网页，全部成功后才关闭已经保存过的标签页。
+ * 有任何一个打不开，就保留原来的标签页。
+ */
+export async function switchTabs(target: ProjectLink[], saved: OpenTab[]) {
+  const result = await restoreLinks(target);
+  const keep = new Set(projectLinks(target).map((x) => x.url));
+  const closing = result.failed ? [] : saved.filter((x) => !keep.has(x.url));
+  if (closing.length) await chrome.tabs.remove(closing.map((x) => x.id));
+  return { ...result, closed: closing.length };
 }
