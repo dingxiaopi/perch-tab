@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { m as motion } from 'motion/react';
 import {
   ArrowRightLeft,
+  BookOpen,
   Calculator,
   ListTodo,
   PanelsTopLeft,
@@ -30,12 +31,12 @@ import {
   Sun,
   Undo2,
 } from 'lucide-react';
-import { useData } from '@/store/data';
+import { countdownsFor, useData } from '@/store/data';
 import { useProjects } from '@/store/projects';
 import { WIDGETS, openWidget, hasDetail } from '@/widgets/registry';
 import { startFocus } from '@/lib/focus';
 import { calculate } from '@/lib/quickActions';
-import { GRADIENTS } from '@/data/wallpapers';
+import { GRADIENTS, rotateWallpaper, dayNumber } from '@/data/wallpapers';
 import { bestScore } from '@/lib/fuzzy';
 import { buildSearchUrl } from '@/lib/search';
 import { hostOf, looksLikeUrl, normalizeUrl } from '@/lib/url';
@@ -217,13 +218,24 @@ function useCommands(): { sites: Command[]; groups: Command[]; actions: Command[
         run: () => {
           const desk = useDesktop.getState();
           const group = activeGroup(desk);
+          const s = settings();
           const cur = group.gradient
             ? { type: 'gradient', value: group.gradient }
-            : settings().wallpaper;
+            : s.wallpaperDaily
+              ? rotateWallpaper(
+                  s.wallpaper,
+                  dayNumber(),
+                  s.wallpaperFavoritesOnly ? s.favorites : undefined,
+                )
+              : s.wallpaper;
           const pool = GRADIENTS.filter((g) => !(cur.type === 'gradient' && cur.value === g.id));
           const pick = pool[Math.floor(Math.random() * pool.length)]!;
           if (group.gradient) desk.updateGroup(group.id, { gradient: pick.id });
-          else settings().set('wallpaper', { type: 'gradient', value: pick.id });
+          else
+            settings().patch({
+              wallpaper: { type: 'gradient', value: pick.id },
+              wallpaperDaily: false,
+            });
           close();
         },
       },
@@ -294,12 +306,25 @@ function useCommands(): { sites: Command[]; groups: Command[]; actions: Command[
 }
 
 function useLocalCommands() {
+  const reading = useData((s) => s.reading);
+  const legacyCountdowns = useData((s) => s.countdowns);
+  const countdowns = useData((s) => s.countdownsByWidget);
   const todos = useData((s) => s.todos);
   const notes = useData((s) => s.notes);
   const groups = useDesktop((s) => s.groups);
   const projects = useProjects((s) => s.items);
   return useMemo(() => {
     const list: Command[] = [];
+    for (const item of reading)
+      list.push({
+        id: 'reading:' + item.url,
+        section: 'local',
+        title: item.title,
+        subtitle: t('reading.title') + ' · ' + hostOf(item.url),
+        icon: <BookOpen size={16} />,
+        keywords: [item.url],
+        run: (newTab) => openUrl(item.url, newTab || undefined),
+      });
     for (const p of projects)
       list.push({
         id: 'project:' + p.id,
@@ -325,13 +350,25 @@ function useLocalCommands() {
         if (item.type !== 'widget') continue;
         const def = WIDGETS[item.kind];
         found.add(item.kind);
+        const dates =
+          item.kind === 'countdown'
+            ? countdownsFor(
+                { countdowns: legacyCountdowns, countdownsByWidget: countdowns },
+                item.id,
+              )
+            : undefined;
         const note = item.kind === 'notes' ? notes[item.id]?.text : undefined;
         list.push({
           id: 'widget:' + item.id,
           section: 'local',
-          title: note || def.name,
-          subtitle: note ? def.name + ' · ' + group.name : group.name,
-          keywords: [item.kind, def.name],
+          title: item.name || note || dates?.map((x) => x.title).join(' · ') || def.name,
+          subtitle: note || dates?.length ? def.name + ' · ' + group.name : group.name,
+          keywords: [
+            item.kind,
+            def.name,
+            note ?? '',
+            ...(dates?.flatMap((x) => [x.title, x.date]) ?? []),
+          ],
           icon: note ? <StickyNote size={16} /> : <def.icon size={16} />,
           run: () => {
             if (hasDetail(def)) openWidget(item.kind, item.id);
@@ -348,7 +385,7 @@ function useLocalCommands() {
           },
         });
       }
-    for (const kind of ['pomodoro', 'todo', 'calendar'] as const)
+    for (const kind of ['pomodoro', 'todo', 'calendar', 'reading'] as const)
       if (!found.has(kind)) {
         const def = WIDGETS[kind];
         list.push({
@@ -361,7 +398,7 @@ function useLocalCommands() {
         });
       }
     return list;
-  }, [todos, notes, groups, projects]);
+  }, [todos, notes, groups, projects, reading, countdowns, legacyCountdowns]);
 }
 
 export function CommandPalette({ query: initial }: { query?: string }) {

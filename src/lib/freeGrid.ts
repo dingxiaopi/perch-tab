@@ -43,3 +43,27 @@ export function arrange(
   for (const item of items) if (!cells.has(item.id)) place(item);
   return Object.fromEntries(cells) as Record<string, Cell>;
 }
+
+/** 先放置选中项，保持相对间距。越界时整组不动，被占位的图标自动补空。 */
+export function moveSelection(
+  items: DesktopItem[],
+  columns: number,
+  saved: Record<string, Cell> | undefined,
+  ids: string[],
+  dx: number,
+  dy: number,
+) {
+  const selected = new Set(ids);
+  const moving = items.filter((item) => selected.has(item.id));
+  if (!moving.length) return null;
+  const cells = arrange(items, columns, saved);
+  for (const item of moving) {
+    const cell = cells[item.id]!;
+    const col = cell.col + dx;
+    const row = cell.row + dy;
+    const span = Math.min(columns, parseSize(itemSize(item)).cols);
+    if (col < 0 || col + span > columns || row < 0 || row > 5000) return null;
+    cells[item.id] = { col, row };
+  }
+  return arrange([...moving, ...items.filter((item) => !selected.has(item.id))], columns, cells);
+}

@@ -1,14 +1,19 @@
 /** 待办详情：大列表，可编辑文字、清除已完成。 */
+import { deleteTodos, sortedTodos } from '@/store/widgetActions';
 import { useState } from 'react';
-import { Check, Trash2 } from 'lucide-react';
+import { DatePicker } from '@/components/ui/DatePicker';
+import { Button } from '@/components/ui/controls';
+import { fmtMonthDayShort, parseYmd, ymd } from '@/lib/date';
+import { CalendarDays, Star, Check, Trash2 } from 'lucide-react';
 import { t } from '@/i18n';
 import { cn } from '@/lib/utils';
 import { useData, type Todo } from '@/store/data';
 
 export default function TodoPanel({ id }: { id: string }) {
   const todos = useData((s) => s.todos);
+  const [scheduling, setScheduling] = useState<{ id: string; date: string }>();
   const [draft, setDraft] = useState('');
-  const open = todos.filter((x) => !x.done);
+  const open = sortedTodos(todos.filter((x) => !x.done));
   const done = todos.filter((x) => x.done);
   const highlight = todos.find((x) => x.id === id);
 
@@ -19,6 +24,38 @@ export default function TodoPanel({ id }: { id: string }) {
     setDraft('');
   };
 
+  const schedule = (todo: Todo) =>
+    setScheduling({ id: todo.id, date: todo.due ?? ymd(new Date()) });
+  const task = todos.find((x) => x.id === scheduling?.id);
+  if (scheduling && task) {
+    const apply = (date?: string) => {
+      useData.getState().scheduleTodo(task.id, date);
+      setScheduling(undefined);
+    };
+    return (
+      <div className="scroll-thin min-h-0 overflow-y-auto px-5 pb-5">
+        <h3 className="mb-3 truncate text-sm font-medium">{task.text}</h3>
+        <DatePicker
+          value={scheduling.date}
+          calendar="solar"
+          onChange={(date) => setScheduling({ ...scheduling, date })}
+        />
+        <div className="mt-3 flex flex-wrap gap-2">
+          {task.due && (
+            <Button variant="ghost" onClick={() => apply()}>
+              {t('todo.clearDate')}
+            </Button>
+          )}
+          <Button className="ml-auto" onClick={() => setScheduling(undefined)}>
+            {t('common.cancel')}
+          </Button>
+          <Button variant="primary" onClick={() => apply(scheduling.date)}>
+            {t('common.save')}
+          </Button>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex min-h-0 flex-col px-6 pb-6">
       <input
@@ -32,7 +69,7 @@ export default function TodoPanel({ id }: { id: string }) {
       <div className="scroll-thin mt-3 max-h-[52vh] min-h-[160px] overflow-y-auto">
         {highlight && (
           <ul className="rounded-xl bg-accent-soft">
-            <Row key={highlight.id} todo={highlight} />
+            <Row onSchedule={schedule} key={highlight.id} todo={highlight} />
           </ul>
         )}
         {!todos.length && (
@@ -42,7 +79,7 @@ export default function TodoPanel({ id }: { id: string }) {
           {open
             .filter((x) => x.id !== id)
             .map((x) => (
-              <Row key={x.id} todo={x} />
+              <Row onSchedule={schedule} key={x.id} todo={x} />
             ))}
         </ul>
         {done.length > 0 && (
@@ -50,7 +87,7 @@ export default function TodoPanel({ id }: { id: string }) {
             <div className="mt-3 flex items-center justify-between px-2 pb-1 text-[12px] text-muted">
               <span>{t('todo.doneCount', { n: done.length })}</span>
               <button
-                onClick={() => useData.getState().clearDoneTodos()}
+                onClick={() => deleteTodos()}
                 className="rounded-md px-1.5 py-0.5 hover:bg-hover hover:text-fg"
               >
                 {t('todo.clearDone')}
@@ -60,7 +97,7 @@ export default function TodoPanel({ id }: { id: string }) {
               {done
                 .filter((x) => x.id !== id)
                 .map((x) => (
-                  <Row key={x.id} todo={x} />
+                  <Row onSchedule={schedule} key={x.id} todo={x} />
                 ))}
             </ul>
           </>
@@ -70,7 +107,7 @@ export default function TodoPanel({ id }: { id: string }) {
   );
 }
 
-function Row({ todo }: { todo: Todo }) {
+function Row({ todo, onSchedule }: { todo: Todo; onSchedule: (todo: Todo) => void }) {
   const [text, setText] = useState(todo.text);
   const commit = () => {
     const v = text.trim();
@@ -78,7 +115,7 @@ function Row({ todo }: { todo: Todo }) {
     else if (v !== todo.text) useData.getState().editTodo(todo.id, v);
   };
   return (
-    <li className="group flex items-center gap-3 rounded-[10px] px-2 py-1.5 hover:bg-hover">
+    <li className="group flex items-center gap-1.5 rounded-[10px] px-2 py-1.5 hover:bg-hover">
       <button
         onClick={() => useData.getState().toggleTodo(todo.id)}
         aria-label={t(todo.done ? 'todo.markUndone' : 'todo.markDone')}
@@ -95,16 +132,47 @@ function Row({ todo }: { todo: Todo }) {
         value={text}
         onChange={(e) => setText(e.target.value)}
         onBlur={commit}
-        onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+        onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget.blur()}
         className={cn(
           'min-w-0 flex-1 bg-transparent text-[14px] outline-none',
           todo.done && 'text-faint line-through',
         )}
       />
       <button
-        onClick={() => useData.getState().removeTodo(todo.id)}
+        aria-label={t('todo.schedule')}
+        title={todo.due ?? t('todo.schedule')}
+        onClick={() => onSchedule(todo)}
+        className={cn(
+          'flex h-7 shrink-0 items-center gap-1 rounded-md px-1 text-xs hover:bg-hover',
+          todo.due && !todo.done
+            ? todo.due < ymd(new Date())
+              ? 'text-red-500'
+              : 'text-accent'
+            : 'text-muted',
+        )}
+      >
+        <CalendarDays size={14} />
+        {todo.due &&
+          (todo.due === ymd(new Date()) ? t('cal.today') : fmtMonthDayShort(parseYmd(todo.due)))}
+      </button>
+      {!todo.done && (
+        <button
+          aria-label={t(todo.important ? 'todo.unstar' : 'todo.star')}
+          title={t(todo.important ? 'todo.unstar' : 'todo.star')}
+          aria-pressed={!!todo.important}
+          onClick={() => useData.getState().starTodo(todo.id)}
+          className={cn(
+            'grid size-7 shrink-0 place-items-center rounded-md hover:bg-hover',
+            todo.important ? 'text-amber-500' : 'text-faint hover:text-amber-500',
+          )}
+        >
+          <Star size={15} fill={todo.important ? 'currentColor' : 'none'} />
+        </button>
+      )}
+      <button
+        onClick={() => deleteTodos(todo.id)}
         aria-label={t('common.delete')}
-        className="flex size-7 items-center justify-center rounded-md text-faint opacity-0 hover:bg-[#ff453a]/10 hover:text-[#ff453a] group-hover:opacity-100 focus:opacity-100"
+        className="flex size-7 items-center justify-center rounded-md text-faint [@media(hover:hover)]:opacity-0 hover:bg-[#ff453a]/10 hover:text-[#ff453a] group-hover:opacity-100 focus:opacity-100"
       >
         <Trash2 size={14} />
       </button>

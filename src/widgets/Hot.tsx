@@ -1,16 +1,16 @@
-import { ChevronDown, Flame } from 'lucide-react';
+import { Flame } from 'lucide-react';
 import { t } from '@/i18n';
 import { useFeedChoice } from '@/lib/feed';
 import { fmtHot, hotName, hotSource, useHotList, type HotItem } from '@/lib/hot';
 import { cn } from '@/lib/utils';
-import { useData } from '@/store/data';
+import { hotFor, useData } from '@/store/data';
 import { useSettings } from '@/store/settings';
 import type { WidgetProps } from './registry';
 import { WidgetShell } from './shell';
 import { FeedStatus, FeedActions } from './FeedControls';
 
 export default function Hot(props: WidgetProps) {
-  const cfg = useData((s) => s.hot);
+  const cfg = useData((s) => hotFor(s, props.id));
   const sources = cfg.sources.filter(hotSource);
   const [current, pick] = useFeedChoice(props.id, sources);
   if (!current)
@@ -80,22 +80,18 @@ function Board({
             ))}
           </div>
         ) : (
-          <label className="relative flex min-w-0 flex-1 items-center gap-1 text-[13px] font-semibold focus-within:underline">
-            <span className="truncate">{name(current)}</span>
-            <ChevronDown size={13} className="shrink-0" />
-            <select
-              value={current}
-              aria-label={t('hot.sources')}
-              onChange={(e) => pick(e.target.value)}
-              className="absolute inset-0 w-full cursor-pointer opacity-0"
-            >
-              {sources.map((id) => (
-                <option key={id} value={id}>
-                  {name(id)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <select
+            value={current}
+            aria-label={t('hot.sources')}
+            onChange={(e) => pick(e.target.value)}
+            className="min-w-0 flex-1 truncate rounded-lg bg-transparent px-1 py-0.5 text-xs font-semibold hover:bg-[var(--w-soft)]"
+          >
+            {sources.map((id) => (
+              <option key={id} value={id}>
+                {name(id)}
+              </option>
+            ))}
+          </select>
         )}
         <FeedActions kind="hot" id={id} loading={loading} reload={reload} />
       </div>
@@ -109,11 +105,12 @@ function Board({
             </span>
           )}
           <ol
-            className="grid min-h-0 flex-1"
-            style={{ gridTemplateRows: 'repeat(' + limit + ',minmax(0,1fr))' }}
+            key={current}
+            data-scroll
+            className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain"
           >
-            {items.slice(0, limit).map((it, i) => (
-              <li key={it.url + i} className="min-w-0">
+            {items.map((it, i) => (
+              <li key={it.url + i} className="min-w-0" style={{ height: 100 / limit + '%' }}>
                 <a
                   href={preview ? undefined : it.url}
                   target={newTab ? '_blank' : undefined}

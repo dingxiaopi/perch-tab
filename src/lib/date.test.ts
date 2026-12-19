@@ -5,6 +5,8 @@ import {
   ensureLunar,
   lunarInfo,
   monthMatrix,
+  monthLength,
+  orderedCountdowns,
   nextOccurrence,
   ymd,
   type CountdownEvent,
@@ -57,6 +59,27 @@ describe('date', () => {
 
   it('keeps one-off events in the past', () => {
     expect(daysUntil(ev({ date: '2026-12-01' }), new Date(2026, 11, 13))).toBe(-12);
+  });
+
+  it('uses the last day of a short lunar month for an annual thirtieth', () => {
+    expect(monthLength(2026, 2, 'lunar')).toBe(29);
+    const yearly = ev({ calendar: 'lunar', date: '2025-02-30', repeat: 'yearly' });
+    const date = nextOccurrence(yearly, new Date(2026, 2, 1));
+    expect(lunarInfo(date).monthDay).toBe('二月廿九');
+  });
+
+  it('keeps past anniversaries, with pinned events ahead of upcoming dates', () => {
+    const dates = orderedCountdowns(
+      [
+        ev({ date: '2026-12-11' }),
+        ev({ date: '2026-12-12' }),
+        ev({ date: '2026-12-15' }),
+        ev({ date: '2026-12-10', pinned: true }),
+        ev({ date: '2026-12-13' }),
+      ],
+      new Date(2026, 11, 13),
+    );
+    expect(dates.map((d) => d.days)).toEqual([-3, 0, 2, -1, -2]);
   });
 
   it('computes time progress', () => {

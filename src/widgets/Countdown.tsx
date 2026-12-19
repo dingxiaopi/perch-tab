@@ -1,53 +1,45 @@
 import { CalendarPlus } from 'lucide-react';
+import { t } from '@/i18n';
 import {
-  ymd,
-  type CountdownEvent,
-  daysUntil,
   fmtMonthDayShort,
   fmtWeekdayShort,
-  nextOccurrence,
+  orderedCountdowns,
+  ymd,
+  type CountdownEvent,
 } from '@/lib/date';
 import { useLunarReady, useNow } from '@/lib/hooks';
-import { useData } from '@/store/data';
-import { useUI } from '@/store/ui';
-import type { WidgetProps } from './registry';
+import { cn } from '@/lib/utils';
+import { countdownsFor, useData } from '@/store/data';
+import { openWidget, type WidgetProps } from './registry';
 import { WidgetShell } from './shell';
-import { t } from '@/i18n';
 
-export default function Countdown({ cols, preview }: WidgetProps) {
+export default function Countdown({ id, cols, preview }: WidgetProps) {
   const now = useNow(60_000);
-  const personal = useData((s) => s.countdowns);
+  const personal = useData((s) => countdownsFor(s, id));
   const list: CountdownEvent[] = preview
     ? [t('add.trip'), t('add.demoTodo2'), t('add.demoTodo3')].map((title, i) => ({
         title,
         id: String(i),
-        color: '#7665b9',
+        color: ['#7862c9', '#2ec5a0', '#ffb547'][i]!,
         date: ymd(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 12 + i * 6)),
         calendar: 'solar',
         repeat: 'none',
       }))
     : personal;
-  const ready = useLunarReady(list.some((e) => e.calendar === 'lunar'));
-  const open = () => useUI.getState().openModal({ type: 'countdowns' });
+  const lunar = list.some((e) => e.calendar === 'lunar');
+  const ready = useLunarReady(lunar);
+  if (lunar && !ready) return <WidgetShell className="animate-pulse" />;
 
-  const upcoming = list
-    .map((ev) => ({ ev, days: daysUntil(ev, now), date: nextOccurrence(ev, now) }))
-    .filter((x) => x.days >= 0)
-    .sort((a, b) => a.days - b.days);
-  const main = upcoming.find((x) => x.ev.pinned) ?? upcoming[0];
-
-  // 农历事件需要等农历库就绪，否则日期会算错
-  if (!ready && list.some((e) => e.calendar === 'lunar'))
-    return <WidgetShell plain style={{ background: 'rgb(255 255 255 / 0.12)' }} />;
-
+  const ordered = orderedCountdowns(list, now);
+  const main = ordered[0];
   if (!main) {
     return (
-      <WidgetShell className="flex flex-col items-center justify-center gap-2">
-        <CalendarPlus size={26} className="text-[var(--w-muted)]" />
+      <WidgetShell className="flex flex-col items-center justify-center gap-3">
+        <CalendarPlus size={28} strokeWidth={1.6} className="text-[var(--w-muted)]" />
         <button
           data-no-drag
-          onClick={open}
-          className="rounded-full bg-[var(--w-field)] px-3 py-1 text-[12px]"
+          onClick={() => openWidget('countdown', id)}
+          className="rounded-full bg-[var(--w-field)] px-3 py-1.5 text-xs font-medium hover:brightness-110"
         >
           {t('countdown.add')}
         </button>
@@ -56,73 +48,93 @@ export default function Countdown({ cols, preview }: WidgetProps) {
   }
 
   const wide = cols >= 4;
-  const others = upcoming.filter((x) => x !== main).slice(0, 3);
+  const featured = wide || ordered.length === 1;
+  const rows = featured ? ordered.slice(1) : ordered;
+  const days = Math.abs(main.days);
+  const color = main.ev.color;
 
   return (
     <WidgetShell
       plain
       className="flex text-white"
-      style={{ background: `linear-gradient(150deg, ${main.ev.color}, ${shade(main.ev.color)})` }}
+      style={{
+        background: `var(--w-skin,radial-gradient(ellipse at 100% 0%, color-mix(in srgb, ${color} 70%, #101529), transparent 80%), linear-gradient(145deg, color-mix(in srgb, ${color} 40%, #101529), #101529))`,
+      }}
     >
       <div className="grain pointer-events-none absolute inset-0" />
-      <button
-        onClick={open}
-        className={`relative flex flex-col p-4 text-left ${wide ? 'w-[46%] shrink-0' : 'flex-1'}`}
-      >
-        <span className="text-[12px] font-medium text-white/80">{t('countdown.until')}</span>
-        <span className="truncate text-[16px] font-semibold">{main.ev.title}</span>
-        <span className="mt-auto flex items-baseline gap-1">
-          {main.days === 0 ? (
-            <span className="font-display text-[40px] font-bold leading-none">
-              {t('countdown.today')}
-            </span>
-          ) : (
-            <>
-              <span className="font-display text-[54px] font-bold leading-[0.9] tracking-tight tabular-nums">
-                {main.days}
-              </span>
-              <span className="text-[13px] font-medium text-white/85">{t('countdown.days')}</span>
-            </>
+      {featured && (
+        <div
+          className={cn(
+            'relative flex min-w-0 flex-col px-3.5 py-3',
+            rows.length ? 'w-[46%] shrink-0' : 'flex-1',
           )}
-        </span>
-        <span className="mt-1.5 text-[11px] text-white/75 tabular-nums">
-          {fmtMonthDayShort(main.date)} · {fmtWeekdayShort(main.date)}
-        </span>
-      </button>
-      {wide && (
-        <div className="relative flex min-w-0 flex-1 flex-col justify-center gap-1 border-l border-white/20 py-3 pl-3 pr-4">
-          {others.map(({ ev, days }) => (
-            <div
-              key={ev.id}
-              className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[12.5px]"
-            >
-              <span className="size-2 shrink-0 rounded-full bg-white/80" />
-              <span className="truncate">{ev.title}</span>
-              <span className="ml-auto shrink-0 font-semibold tabular-nums">
-                {days}
-                <span className="ml-0.5 text-[10.5px] font-normal text-white/75">
-                  {t('countdown.days')}
+        >
+          <span className="text-xs font-medium text-white/75">
+            {t(main.days < 0 ? 'countdown.since' : 'countdown.until')}
+          </span>
+          <span className="truncate text-base font-semibold" title={main.ev.title}>
+            {main.ev.title}
+          </span>
+          <span className="mt-auto flex items-baseline gap-1">
+            {days === 0 ? (
+              <span className="text-[26px] font-bold">{t('countdown.today')}</span>
+            ) : (
+              <>
+                <span
+                  className="font-display font-bold leading-none tracking-tight tabular-nums"
+                  style={{ fontSize: days >= 10000 ? 29 : days >= 1000 ? 36 : 48 }}
+                >
+                  {days}
                 </span>
-              </span>
-            </div>
-          ))}
-          {!others.length && (
-            <span className="text-[12px] text-white/70">{t('countdown.noOthers')}</span>
+                <span className="text-xs text-white/85">{t('countdown.days')}</span>
+              </>
+            )}
+          </span>
+          <span className="mt-1 truncate text-[11px] text-white/75 tabular-nums">
+            {fmtMonthDayShort(main.date)} · {fmtWeekdayShort(main.date)}
+          </span>
+        </div>
+      )}
+      {!!rows.length && (
+        <div
+          className={cn(
+            'relative min-w-0 flex-1 px-3 py-2',
+            featured && 'border-l border-white/15',
           )}
+        >
+          <ul data-scroll className="scroll-none h-full overflow-y-auto overscroll-contain">
+            {rows.map(({ ev, days, date }) => (
+              <li
+                key={ev.id}
+                style={{ height: 100 / Math.min(rows.length, 3) + '%' }}
+                className="flex items-center justify-between gap-1.5 border-b border-white/10 last:border-0"
+                title={ev.title + ' · ' + fmtMonthDayShort(date)}
+              >
+                <div className="min-w-0">
+                  <div className="truncate text-[13px] font-medium">{ev.title}</div>
+                  <div className="flex items-center gap-1 text-[10px] text-white/70">
+                    <span
+                      className="size-1.5 shrink-0 rounded-full"
+                      style={{ background: ev.color }}
+                    />
+                    <span className="truncate">
+                      {days === 0
+                        ? t('cal.today')
+                        : t(days < 0 ? 'countdown.elapsed' : 'countdown.left')}
+                    </span>
+                  </div>
+                </div>
+                <span className="shrink-0 text-[19px] font-semibold tracking-tight tabular-nums">
+                  {Math.abs(days)}
+                  <span className="ml-1 text-[11px] font-normal text-white/75">
+                    {t('countdown.days')}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
     </WidgetShell>
   );
-}
-
-/** 把颜色压暗一些做渐变终点 */
-function shade(hex: string): string {
-  const m = /^#([0-9a-f]{6})$/i.exec(hex);
-  if (!m) return hex;
-  const n = parseInt(m[1]!, 16);
-  const f = (v: number) => Math.max(0, Math.round(v * 0.72));
-  const r = f((n >> 16) & 255);
-  const g = f((n >> 8) & 255);
-  const b = f(n & 255);
-  return `rgb(${r} ${g} ${b})`;
 }

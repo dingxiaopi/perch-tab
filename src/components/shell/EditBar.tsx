@@ -6,7 +6,20 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
-import { ArrowRightLeft, Check, CheckCheck, LayoutGrid, Plus, Trash2, X } from 'lucide-react';
+import { moveSelection } from '@/lib/freeGrid';
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowDown,
+  ArrowRightLeft,
+  Check,
+  CheckCheck,
+  LayoutGrid,
+  Plus,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { activeGroup, useDesktop } from '@/store/desktop';
 import { useUI } from '@/store/ui';
@@ -35,7 +48,7 @@ export function EditBar() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 80, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-            className="panel fixed bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 overflow-hidden rounded-full p-1.5 text-[13.5px]"
+            className="panel fixed bottom-6 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1 max-w-[calc(100vw-24px)] overflow-x-auto scroll-none whitespace-nowrap rounded-full p-1.5 text-[13.5px]"
           >
             <AnimatePresence mode="wait" initial={false}>
               {selecting ? (
@@ -83,6 +96,7 @@ export function EditBar() {
 }
 
 function SelectionActions({ count }: { count: number }) {
+  const free = useDesktop((s) => !!activeGroup(s).free);
   const moveBtn = useRef<HTMLButtonElement>(null);
 
   const ids = () => useUI.getState().selected;
@@ -137,6 +151,25 @@ function SelectionActions({ count }: { count: number }) {
         </span>
         {t('edit.selected')}
       </span>
+      {free && count > 0 && (
+        <div
+          className="flex gap-0.5 border-x border-line px-1"
+          role="group"
+          aria-label={t('edit.nudge')}
+        >
+          {directions.map(({ key, label, Icon }) => (
+            <button
+              key={key}
+              aria-label={t(label)}
+              title={t(label) + ' · ' + t('edit.nudge')}
+              className="grid size-8 place-items-center rounded-full hover:bg-hover hover:text-accent"
+              onClick={() => nudgeSelection(key)}
+            >
+              <Icon size={16} />
+            </button>
+          ))}
+        </div>
+      )}
       <button onClick={selectAll} className={pill}>
         <CheckCheck size={16} /> {t('edit.selectAll')}
       </button>
@@ -232,4 +265,35 @@ function Marquee() {
       style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}
     />
   );
+}
+
+const directions = [
+  { key: 'ArrowLeft', label: 'edit.left', Icon: ArrowLeft, dx: -1, dy: 0 },
+  { key: 'ArrowUp', label: 'edit.up', Icon: ArrowUp, dx: 0, dy: -1 },
+  { key: 'ArrowDown', label: 'edit.down', Icon: ArrowDown, dx: 0, dy: 1 },
+  { key: 'ArrowRight', label: 'edit.right', Icon: ArrowRight, dx: 1, dy: 0 },
+] as const;
+
+export function nudgeSelection(key: string) {
+  const d = directions.find((item) => item.key === key);
+  const ui = useUI.getState();
+  if (!d || !ui.selected.length || ui.dragId || ui.marquee || ui.standby) return false;
+  const desk = useDesktop.getState();
+  const group = activeGroup(desk);
+  if (!group.free) return false;
+  const grid = document.querySelector<HTMLElement>('[data-page=active] [data-free-cols]');
+  const columns = Number(grid?.dataset.freeCols);
+  if (!columns) return false;
+  const positions = moveSelection(group.items, columns, group.positions, ui.selected, d.dx, d.dy);
+  if (!positions) ui.toast(t('edit.edge'));
+  else {
+    desk.checkpoint();
+    desk.updateGroup(group.id, { positions });
+    requestAnimationFrame(() =>
+      grid
+        ?.querySelector('.tile-selected')
+        ?.scrollIntoView({ block: 'nearest', inline: 'nearest' }),
+    );
+  }
+  return true;
 }

@@ -10,7 +10,7 @@ import { Toasts } from '@/components/overlays/Toasts';
 import { desktopMenu, setMinimal } from '@/components/shell/actions';
 import { Clock } from '@/components/shell/Clock';
 import { isDragging } from '@/components/shell/drag';
-import { EditBar } from '@/components/shell/EditBar';
+import { EditBar, nudgeSelection } from '@/components/shell/EditBar';
 import { Pages } from '@/components/shell/Pages';
 import { SearchBox, type SearchHandle } from '@/components/shell/SearchBox';
 import { DropToAdd } from '@/components/shell/DropToAdd';
@@ -149,7 +149,7 @@ function useGlobalKeys(searchRef: React.RefObject<SearchHandle | null>) {
       const ui = useUI.getState();
       const el = document.activeElement as HTMLElement | null;
       const typing =
-        !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+        !!el && (el.matches('input, textarea, select, option') || el.isContentEditable);
       const overlay = !!(ui.modal || ui.folderId || ui.menu);
       if (isDragging() || ui.standby) return;
       // ⌘K / Ctrl K：命令面板（输入中也可唤起，再按一次关闭）
@@ -188,6 +188,10 @@ function useGlobalKeys(searchRef: React.RefObject<SearchHandle | null>) {
         return;
       }
       if (ui.editing && !overlay) {
+        if (!e.altKey && !e.metaKey && !e.ctrlKey && nudgeSelection(e.key)) {
+          e.preventDefault();
+          return;
+        }
         if (e.key === 'Escape') {
           if (ui.selected.length) ui.setSelected([]);
           else ui.setEditing(false);

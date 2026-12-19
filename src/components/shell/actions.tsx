@@ -3,7 +3,9 @@ import {
   ArrowRightLeft,
   AppWindow,
   WandSparkles,
+  Undo2,
   BookMarked,
+  Bookmark,
   Command,
   Copy,
   ExternalLink,
@@ -15,6 +17,7 @@ import {
   Maximize2,
   MonitorPlay,
   Minimize2,
+  Palette,
   PanelsTopLeft,
   Pencil,
   Plus,
@@ -22,6 +25,8 @@ import {
   SquareDashed,
   Trash2,
 } from 'lucide-react';
+import { projectLinks } from '@/lib/projects';
+import { saveForLater } from '@/store/reading';
 import { findItem } from '@/lib/layout';
 import { isSafeUrl } from '@/lib/url';
 import { useDesktop } from '@/store/desktop';
@@ -56,7 +61,8 @@ export function deleteItem(id: string) {
   const desk = useDesktop.getState();
   const removed = desk.removeItem(id);
   if (!removed) return;
-  const name = removed.type === 'widget' ? WIDGETS[removed.kind].name : removed.name;
+  const name =
+    removed.type === 'widget' ? removed.name || WIDGETS[removed.kind].name : removed.name;
   useUI.getState().toast(t('common.deleted', { name }), {
     label: t('common.undo'),
     run: () => useDesktop.getState().undo(),
@@ -68,24 +74,29 @@ function moveToEntries(item: DesktopItem): MenuEntry[] {
   const others = desk.groups.filter((g) => g.id !== desk.activeGroupId);
   if (!others.length) return [];
   return [
-    { type: 'label', label: t('menu.moveTo') },
-    ...others.map<MenuEntry>((g) => ({
-      label: g.name,
+    {
+      type: 'submenu',
+      label: t('menu.groups'),
       icon: <FolderInput size={ICON} />,
-      onSelect: () => {
-        const st = useDesktop.getState();
-        st.checkpoint();
-        st.moveItem(item.id, g.id, g.items.length);
-        useUI.getState().toast(t('menu.movedTo', { group: g.name }), {
-          label: t('common.undo'),
-          run: () => useDesktop.getState().undo(),
-        });
-      },
-    })),
+      entries: others.map<MenuEntry>((g) => ({
+        label: g.name,
+        icon: <FolderInput size={ICON} />,
+        onSelect: () => {
+          const st = useDesktop.getState();
+          st.checkpoint();
+          st.moveItem(item.id, g.id, g.items.length);
+          useUI.getState().toast(t('menu.movedTo', { group: g.name }), {
+            label: t('common.undo'),
+            run: () => useDesktop.getState().undo(),
+          });
+        },
+      })),
+    },
   ];
 }
 
 export function siteMenu(site: SiteItem, inFolder: boolean): MenuEntry[] {
+  const link = projectLinks([{ title: site.name, url: site.url }])[0];
   return [
     {
       label: t('common.open'),
@@ -106,11 +117,24 @@ export function siteMenu(site: SiteItem, inFolder: boolean): MenuEntry[] {
     {
       label: t('menu.copyLink'),
       icon: <Copy size={ICON} />,
-      onSelect: () => {
-        void navigator.clipboard?.writeText(site.url);
-        useUI.getState().toast(t('menu.linkCopied'));
+      onSelect: async () => {
+        try {
+          await navigator.clipboard.writeText(site.url);
+          useUI.getState().toast(t('menu.linkCopied'));
+        } catch {
+          useUI.getState().toast(t('menu.copyFailed'));
+        }
       },
     },
+    ...(link
+      ? [
+          {
+            label: t('reading.save'),
+            icon: <Bookmark size={ICON} />,
+            onSelect: () => saveForLater([link]),
+          },
+        ]
+      : []),
     ...(inFolder
       ? [
           {
@@ -204,11 +228,21 @@ export function widgetMenu(w: WidgetItem): MenuEntry[] {
       : []),
     ...extra,
     {
+      label: t('style.title'),
+      icon: <Palette size={ICON} />,
+      onSelect: () => useUI.getState().openModal({ type: 'widgetStyle', id: w.id }),
+    },
+    {
       type: 'sizes',
       label: t('common.size'),
       value: w.size,
       options: def.sizes,
-      onSelect: (size: TileSize) => useDesktop.getState().updateItem<WidgetItem>(w.id, { size }),
+      onSelect: (size: TileSize) => {
+        if (size === w.size) return;
+        const desk = useDesktop.getState();
+        desk.checkpoint();
+        desk.updateItem<WidgetItem>(w.id, { size });
+      },
     },
     { type: 'separator' },
     ...moveToEntries(w),
@@ -264,6 +298,21 @@ export function desktopMenu(): MenuEntry[] {
       hint: 'Alt E',
       onSelect: () => ui.setEditing(!ui.editing),
     },
+    ...(useDesktop.getState().undoStack.length
+      ? [
+          {
+            label: t('menu.undoLayout'),
+            hint: isMac ? '⌘ Z' : 'Ctrl Z',
+            icon: <Undo2 size={ICON} />,
+            onSelect: () => {
+              if (useDesktop.getState().undo()) {
+                ui.setSelected([]);
+                ui.toast(t('common.undone'));
+              }
+            },
+          },
+        ]
+      : []),
     {
       label: t(settings.minimal ? 'menu.exitMinimal' : 'menu.minimal'),
       icon: settings.minimal ? <Maximize2 size={ICON} /> : <Minimize2 size={ICON} />,

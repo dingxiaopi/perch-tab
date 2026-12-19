@@ -165,20 +165,37 @@ function useDayNumber(enabled: boolean) {
 
 export function Wallpaper() {
   const chosen = useSettings((s) => s.wallpaper);
+  const favorites = useSettings((s) => (s.wallpaperFavoritesOnly ? s.favorites : undefined));
   const daily = useSettings((s) => s.wallpaperDaily);
   const gradient = useDesktop((s) => activeGroup(s).gradient);
-  const adaptive = useSettings((s) => s.adaptiveColor);
+
   const day = useDayNumber(daily && !gradient);
   const rotated: WP = gradient
     ? { type: 'gradient', value: gradient }
     : daily
-      ? rotateWallpaper(chosen, day)
+      ? rotateWallpaper(chosen, day, favorites)
       : chosen;
   // 用类型 + 值做依赖：轮换每次都返回新对象，直接依赖对象会反复重新加载
   const wallpaper = useMemo(() => rotated, [rotated.type, rotated.value]);
   const blur = useSettings((s) => s.wallpaperBlur);
   const dim = useSettings((s) => s.wallpaperDim);
-  const focusBlur = useSettings((s) => s.focusBlur);
+  return <WallpaperBackdrop wallpaper={wallpaper} blur={blur} dim={dim} />;
+}
+
+/** 预览复用桌面的渲染和亮度检测。只有正式壁纸可以写首帧快照和全局配色。 */
+export function WallpaperBackdrop({
+  wallpaper,
+  blur,
+  dim,
+  onPreview,
+}: {
+  wallpaper: WP;
+  blur: number;
+  dim: number;
+  onPreview?: (state: 'ready' | 'failed') => void;
+}) {
+  const adaptive = useSettings((s) => s.adaptiveColor);
+  const focusBlur = useSettings((s) => s.focusBlur) && !onPreview;
   const searchFocused = useUI((s) => s.searchFocused);
   const [layer, setLayer] = useState<Layer | null>(null);
   const objectUrl = useRef<string | undefined>(undefined);
@@ -206,24 +223,30 @@ export function Wallpaper() {
           const a = analyze(img);
           hue = a.hue;
           if (a.luminance !== undefined) light = a.luminance > 0.62;
-          saveSnapshot(a.thumb ? `center / cover no-repeat url("${a.thumb}")` : '#111');
+          if (!onPreview)
+            saveSnapshot(a.thumb ? `center / cover no-repeat url("${a.thumb}")` : '#111');
         } catch {
           if (!alive) return;
+          if (onPreview) {
+            onPreview('failed');
+            return;
+          }
         }
       } else {
-        saveSnapshot(r.bg);
+        if (!onPreview) saveSnapshot(r.bg);
       }
-      document.documentElement.dataset.wall = light ? 'light' : 'dark';
+      if (onPreview) onPreview('ready');
+      else document.documentElement.dataset.wall = light ? 'light' : 'dark';
       setLayer({ key, hue, light, bg: r.bg, grain: r.grain, live: r.live, video: r.video });
     })();
     return () => {
       alive = false;
     };
-  }, [wallpaper]);
+  }, [wallpaper, onPreview]);
 
   const hue = layer?.hue;
   useEffect(() => {
-    if (!adaptive || hue === undefined) return;
+    if (onPreview || !adaptive || hue === undefined) return;
     const root = document.documentElement;
     root.style.setProperty('--wall-hue', String(hue));
     root.dataset.adaptive = 'true';
@@ -231,12 +254,19 @@ export function Wallpaper() {
       delete root.dataset.adaptive;
       root.style.removeProperty('--wall-hue');
     };
-  }, [adaptive, hue]);
+  }, [adaptive, hue, onPreview]);
   const effectiveDim = adaptive && layer?.light ? Math.max(26, dim) : dim;
   const effectiveBlur = blur + (focusBlur && searchFocused ? 18 : 0);
 
   return (
-    <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden>
+    <div
+      className={
+        onPreview
+          ? 'pointer-events-none absolute inset-0 overflow-hidden'
+          : 'pointer-events-none fixed inset-0 -z-10 overflow-hidden'
+      }
+      aria-hidden
+    >
       <AnimatePresence initial={false}>
         {layer && (
           <motion.div

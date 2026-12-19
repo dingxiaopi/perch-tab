@@ -1,10 +1,20 @@
-import { useLunarReady } from '@/lib/hooks';
-import { useMemo, useState } from 'react';
+import {
+  useCalendarEvents,
+  type CalendarEvent,
+  type CalendarCard,
+} from '@/widgets/useCalendarEvents';
+import { useNow } from '@/lib/hooks';
+import { useMemo, useState, useRef } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Check, Plus, X } from 'lucide-react';
+import { useDesktop } from '@/store/desktop';
+import { useData, type Todo } from '@/store/data';
+import { sortedTodos } from '@/store/widgetActions';
+import { IconButton } from '@/components/ui/controls';
 import { Modal } from '@/components/ui/Modal';
 import {
   fmtDate,
+  parseYmd,
   fmtWeekday,
   fmtYearMonth,
   lunarInfo,
@@ -19,17 +29,31 @@ import { useSettings } from '@/store/settings';
 import { useUI } from '@/store/ui';
 import { t } from '@/i18n';
 
-export function CalendarModal({ almanac = false }: { almanac?: boolean }) {
+export function CalendarModal({
+  almanac = false,
+  date,
+  cardId,
+}: {
+  almanac?: boolean;
+  date?: string;
+  cardId?: string;
+}) {
   const close = useUI((s) => s.closeModal);
   const lunarOn = useSettings((s) => s.clockLunar) || almanac;
-  useLunarReady(lunarOn);
   const monday = useSettings((s) => s.weekStartsMonday);
-  const today = new Date();
-  const [cursor, setCursor] = useState({ y: today.getFullYear(), m: today.getMonth() });
-  const [selected, setSelected] = useState(today);
+  const today = useNow(60000);
+  const [selected, setSelected] = useState(() => (date ? parseYmd(date) : today));
+  const cursor = { y: selected.getFullYear(), m: selected.getMonth() };
+  const lastWheel = useRef(0);
+  const todos = useData((s) => s.todos);
+  const pending = useMemo(
+    () => new Set(todos.filter((x) => x.due && !x.done).map((x) => x.due)),
+    [todos],
+  );
   const [dir, setDir] = useState(0);
 
-  const days = useMemo(() => monthMatrix(cursor.y, cursor.m, monday), [cursor, monday]);
+  const days = useMemo(() => monthMatrix(cursor.y, cursor.m, monday), [cursor.y, cursor.m, monday]);
+  const { cards, eventsByDay } = useCalendarEvents(days, !almanac, lunarOn);
   const heads = weekdayHeads(monday);
   const info = lunarInfo(selected);
   const lunar = almanac
@@ -41,14 +65,11 @@ export function CalendarModal({ almanac = false }: { almanac?: boolean }) {
 
   const shift = (delta: number) => {
     setDir(delta);
-    setCursor((c) => {
-      const d = new Date(c.y, c.m + delta, 1);
-      return { y: d.getFullYear(), m: d.getMonth() };
-    });
+    const last = new Date(cursor.y, cursor.m + delta + 1, 0).getDate();
+    setSelected(new Date(cursor.y, cursor.m + delta, Math.min(selected.getDate(), last)));
   };
   const goToday = () => {
     setDir(0);
-    setCursor({ y: today.getFullYear(), m: today.getMonth() });
     setSelected(today);
   };
 
@@ -56,7 +77,7 @@ export function CalendarModal({ almanac = false }: { almanac?: boolean }) {
     <Modal
       onClose={close}
       ariaLabel={t('cal.label')}
-      width={860}
+      width={910}
       className="overflow-y-auto! md:flex-row!"
     >
       <div className="flex min-w-0 shrink-0 flex-col p-3 md:flex-1 md:p-6">
@@ -72,6 +93,7 @@ export function CalendarModal({ almanac = false }: { almanac?: boolean }) {
           )}
           <div className="ml-auto flex items-center gap-1">
             <button
+              data-autofocus
               onClick={goToday}
               className="h-8 rounded-lg bg-field px-3 text-[13px] hover:bg-hover"
             >
@@ -91,6 +113,9 @@ export function CalendarModal({ almanac = false }: { almanac?: boolean }) {
             >
               <ChevronRight size={18} />
             </button>
+            <IconButton label={t('common.close')} onClick={close}>
+              <X size={17} />
+            </IconButton>
           </div>
         </div>
         <div className="grid grid-cols-7 pb-2 text-center text-[12px] font-medium text-muted">
@@ -111,7 +136,14 @@ export function CalendarModal({ almanac = false }: { almanac?: boolean }) {
               transition={{ type: 'spring', stiffness: 500, damping: 40 }}
               className="grid grid-cols-7 grid-rows-6 gap-1"
               onWheel={(e) => {
-                if (Math.abs(e.deltaY) > 30) shift(e.deltaY > 0 ? 1 : -1);
+                if (
+                  window.innerWidth < 768 ||
+                  Math.abs(e.deltaY) <= 30 ||
+                  Date.now() - lastWheel.current < 360
+                )
+                  return;
+                lastWheel.current = Date.now();
+                shift(e.deltaY > 0 ? 1 : -1);
               }}
             >
               {days.map((d) => {
@@ -125,10 +157,16 @@ export function CalendarModal({ almanac = false }: { almanac?: boolean }) {
                 return (
                   <button
                     key={ymd(d)}
-                    onClick={() => setSelected(d)}
+                    aria-label={fmtDate(d)}
+                    aria-pressed={isSel}
+                    data-date={ymd(d)}
+                    onClick={() => {
+                      setDir(d < selected ? -1 : 1);
+                      setSelected(d);
+                    }}
                     className={cn(
-                      'relative flex h-[58px] flex-col items-center justify-center rounded-[12px] transition-colors',
-                      !inMonth && 'opacity-35',
+                      'relative flex h-[48px] md:h-[58px] flex-col items-center justify-center rounded-[12px] transition-colors',
+                      !inMonth && 'opacity-40',
                       isSel
                         ? isToday
                           ? 'bg-accent text-white'
@@ -137,6 +175,23 @@ export function CalendarModal({ almanac = false }: { almanac?: boolean }) {
                       !isSel && isToday && 'shadow-[inset_0_0_0_1.5px_var(--accent)]',
                     )}
                   >
+                    <span className="absolute bottom-0.5 md:bottom-1 flex gap-0.5">
+                      {!almanac && pending.has(ymd(d)) && (
+                        <span
+                          data-pending
+                          className={cn(
+                            'size-1 rounded-full md:size-1.5',
+                            isToday && isSel ? 'bg-white' : 'bg-accent',
+                          )}
+                        />
+                      )}
+                      {eventsByDay.has(ymd(d)) && (
+                        <span
+                          data-countdown
+                          className="size-1 rounded-full bg-orange-400 md:size-1.5"
+                        />
+                      )}
+                    </span>
                     {lunarOn && li.holiday && (
                       <span
                         className={cn(
@@ -175,12 +230,12 @@ export function CalendarModal({ almanac = false }: { almanac?: boolean }) {
         </div>
       </div>
 
-      <aside className="flex shrink-0 flex-col border-l border-line bg-soft p-5 md:w-[260px] md:max-h-[min(560px,calc(100vh-32px))] md:overflow-y-auto">
+      <aside className="flex shrink-0 flex-col border-l border-line bg-soft p-5 max-md:p-4 md:w-[298px] md:h-[min(500px,calc(100vh-32px))] md:overflow-y-auto scroll-thin">
         <div className="text-[13px] text-muted">{fmtWeekday(selected)}</div>
-        <div className="mt-1 text-[64px] font-semibold leading-none tracking-tight tabular-nums">
+        <div className="max-md:hidden mt-1 text-[64px] font-semibold leading-none tracking-tight tabular-nums">
           {selected.getDate()}
         </div>
-        <div className="mt-3 text-[15px] font-medium">{fmtDate(selected)}</div>
+        <div className="mt-1 md:mt-3 text-[15px] font-medium">{fmtDate(selected)}</div>
         {lunarOn && info.monthDay && (
           <>
             <div className="mt-1 text-[13px]">{t('cal.lunar', { v: info.monthDay })}</div>
@@ -213,6 +268,17 @@ export function CalendarModal({ almanac = false }: { almanac?: boolean }) {
               </span>
             )}
           </div>
+        )}
+        {cards.length > 0 && (
+          <DayEvents
+            initial={cardId}
+            cards={cards}
+            day={ymd(selected)}
+            events={eventsByDay.get(ymd(selected)) ?? []}
+          />
+        )}
+        {!almanac && (
+          <DayAgenda day={ymd(selected)} tasks={todos.filter((x) => x.due === ymd(selected))} />
         )}
         {lunarOn && (
           <div className="mt-6 space-y-4">
@@ -260,5 +326,141 @@ function YiJi({ label, items, tone }: { label: string; items: string[]; tone: 'g
           : '—'}
       </p>
     </div>
+  );
+}
+
+function DayAgenda({ day, tasks }: { day: string; tasks: Todo[] }) {
+  const [text, setText] = useState('');
+  function add() {
+    if (!text.trim()) return;
+    useData.getState().addTodo(text.trim(), day);
+    setText('');
+  }
+  return (
+    <section className="mt-4 border-t border-line pt-3">
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="text-[13px] font-semibold">{t('cal.tasks')}</h3>
+        <span className="text-xs text-muted tabular-nums">
+          {tasks.filter((x) => x.done).length} / {tasks.length}
+        </span>
+      </div>
+      <div className="flex h-9 items-center gap-1 rounded-[10px] bg-card pl-3 pr-1 ring-1 ring-inset ring-line focus-within:ring-accent">
+        <input
+          className="min-w-0 flex-1 text-[13px] outline-none"
+          placeholder={t('cal.addTask')}
+          aria-label={t('cal.addTask')}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) add();
+          }}
+        />
+        <button
+          disabled={!text.trim()}
+          aria-label={t('common.add')}
+          className="grid size-7 place-items-center rounded-lg bg-accent-soft text-accent disabled:bg-transparent disabled:text-muted"
+          onClick={add}
+        >
+          <Plus size={15} />
+        </button>
+      </div>
+      <ul className="mt-1">
+        {sortedTodos(tasks).map((todo) => (
+          <li key={todo.id} className="flex items-start gap-2 py-1.5">
+            <button
+              className={cn(
+                'mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border',
+                todo.done
+                  ? 'border-emerald-500 bg-emerald-500 text-white'
+                  : 'border-faint hover:border-accent',
+              )}
+              aria-label={t(todo.done ? 'todo.markUndone' : 'todo.markDone')}
+              onClick={() => useData.getState().toggleTodo(todo.id)}
+            >
+              {todo.done && <Check size={11} />}
+            </button>
+            <button
+              className={cn(
+                'min-w-0 text-left text-[13px] [overflow-wrap:anywhere] hover:text-accent',
+                todo.done && 'text-muted line-through',
+              )}
+              onClick={() =>
+                useUI.getState().openModal({ type: 'widget', kind: 'todo', id: todo.id })
+              }
+            >
+              {todo.text}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function DayEvents({
+  cards,
+  day,
+  events,
+  initial,
+}: {
+  initial?: string;
+  cards: CalendarCard[];
+  day: string;
+  events: CalendarEvent[];
+}) {
+  const active = useDesktop((s) => s.activeGroupId);
+  const items = useDesktop((s) => s.groups.find((g) => g.id === active)?.items);
+  const [target, setTarget] = useState(
+    () => initial ?? cards.find((card) => items?.some((item) => item.id === card.id))?.id,
+  );
+  const cardId = cards.find((card) => card.id === target)?.id ?? cards[0]!.id;
+  const open = (id: string, eventId?: string) =>
+    useUI.getState().openModal({ type: 'countdowns', id, eventId, fromCalendar: day });
+  return (
+    <section className="mt-4 border-t border-line pt-3">
+      <div className="flex items-center gap-2">
+        <h3 className="mr-auto shrink-0 text-[13px] font-semibold">{t('cal.events')}</h3>
+        {cards.length > 1 && (
+          <select
+            className="min-w-0 max-w-36 truncate rounded-lg bg-field px-2 py-1 text-xs"
+            aria-label={t('cal.pickWidget')}
+            value={cardId}
+            onChange={(e) => setTarget(e.target.value)}
+          >
+            {cards.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        )}
+        <button
+          onClick={() => open(cardId)}
+          aria-label={t('cal.addEvent')}
+          title={t('cal.addEvent')}
+          className="grid size-7 shrink-0 place-items-center rounded-lg bg-accent-soft text-accent hover:bg-hover"
+        >
+          <Plus size={15} />
+        </button>
+      </div>
+      {events.map(({ card, event }) => (
+        <button
+          key={JSON.stringify([card.id, event.id])}
+          className="mt-1 flex w-full items-center gap-2 rounded-lg py-1 text-left hover:bg-hover"
+          onClick={() => open(card.id, event.id)}
+        >
+          <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: event.color }} />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate text-[13px]">{event.title}</span>
+            {cards.length > 1 && (
+              <span className="block truncate text-[11px] text-muted">{card.label}</span>
+            )}
+          </span>
+          {event.repeat === 'yearly' && (
+            <span className="text-[11px] text-muted">{t('countdown.yearlyTag')}</span>
+          )}
+        </button>
+      ))}
+    </section>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { m as motion } from 'motion/react';
 import {
+  BookOpen,
   PanelsTopLeft,
   ArrowDown,
   ArrowUp,
@@ -12,6 +13,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useData } from '@/store/data';
+import { openReading } from '@/store/reading';
 import { useDesktop } from '@/store/desktop';
 import { useSettings } from '@/store/settings';
 import type { Group } from '@/store/types';
@@ -100,6 +103,7 @@ export function Sidebar() {
           <PanelsTopLeft size={19} />
           <span className="text-[11px]">{t('project.short')}</span>
         </button>
+        <ReadingButton />
         <EditButton />
         <button
           onClick={() => useUI.getState().openModal({ type: 'settings' })}
@@ -111,6 +115,27 @@ export function Sidebar() {
         </button>
       </div>
     </motion.aside>
+  );
+}
+
+function ReadingButton() {
+  const unread = useData((s) => s.reading.some((item) => !item.read));
+  return (
+    <button
+      onClick={openReading}
+      aria-label={t('reading.title')}
+      title={t('reading.title')}
+      className="relative flex w-12 shrink-0 flex-col items-center gap-1 rounded-xl py-2 text-white/85 hover:bg-white/15"
+    >
+      <BookOpen size={19} />
+      {unread && (
+        <span
+          aria-label={t('reading.unread')}
+          className="absolute right-2 top-1.5 size-1.5 rounded-full bg-emerald-300"
+        />
+      )}
+      <span className="text-[11px] leading-tight">{t('reading.title')}</span>
+    </button>
   );
 }
 

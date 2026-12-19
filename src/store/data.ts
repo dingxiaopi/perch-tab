@@ -1,17 +1,20 @@
 /** 小组件的数据：待办、便签、倒数日、天气城市、番茄钟、搜索历史。 */
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import type { CountdownEvent } from '@/lib/date';
+import { parseYmd, ymd, type CountdownEvent } from '@/lib/date';
 import { sanitizeByDefaults } from '@/lib/schema';
+import { readReadingList, type ReadingItem } from '@/lib/reading';
 import { uid } from '@/lib/utils';
 import { persistStorage, reportHydration } from './storage';
 import { syncAcrossTabs } from './sync';
-import { getLang, t, type MessageKey } from '@/i18n';
+import { getLang, t } from '@/i18n';
 
 export interface Todo {
   id: string;
   text: string;
   done: boolean;
+  important?: boolean;
+  due?: string;
   createdAt: number;
 }
 
@@ -69,7 +72,9 @@ export interface PomodoroState {
 export interface DataStore {
   todos: Todo[];
   notes: Record<string, Note>;
+  /** 旧版共享列表只作为尚未编辑过的旧卡片的初值。 */
   countdowns: CountdownEvent[];
+  countdownsByWidget: Record<string, CountdownEvent[]>;
   city: City;
   pomodoro: PomodoroState;
   history: string[];
@@ -78,23 +83,30 @@ export interface DataStore {
   zones: string[];
   fx: Fx;
   hot: HotConfig;
+  hotByWidget: Record<string, HotConfig>;
+  feedChoices: Record<string, string>;
+  /** 稍后读只保存在本机，不加入浏览器云同步。 */
+  reading: ReadingItem[];
 
-  setHot: (p: Partial<HotConfig>) => void;
+  setHot: (id: string, p: Partial<HotConfig>) => void;
   setOffWork: (p: Partial<OffWork>) => void;
   setZones: (zones: string[]) => void;
   setFx: (p: Partial<Fx>) => void;
 
-  addTodo: (text: string) => void;
+  addTodo: (text: string, due?: string) => void;
+  scheduleTodo: (id: string, due?: string) => void;
   toggleTodo: (id: string) => void;
+  starTodo: (id: string) => void;
   editTodo: (id: string, text: string) => void;
   removeTodo: (id: string) => void;
   clearDoneTodos: () => void;
 
   setNote: (id: string, note: Partial<Note>) => void;
 
-  saveCountdown: (ev: Omit<CountdownEvent, 'id'> & { id?: string }) => void;
-  removeCountdown: (id: string) => void;
-  pinCountdown: (id: string) => void;
+  updateCountdowns: (
+    widgetId: string,
+    update: (list: CountdownEvent[]) => CountdownEvent[],
+  ) => void;
 
   setCity: (c: City) => void;
   setPomodoro: (p: Partial<PomodoroState>) => void;
@@ -104,37 +116,17 @@ export interface DataStore {
   clearHistory: () => void;
 }
 
-/** 默认倒数日：中文用户是传统节日，英文用户是西方节日 */
-function defaultCountdowns(): CountdownEvent[] {
-  const ev = (
-    id: string,
-    title: MessageKey,
-    date: string,
-    color: string,
-    calendar: CountdownEvent['calendar'] = 'solar',
-    pinned = false,
-  ): CountdownEvent => ({
-    id,
-    title: t(title),
-    date,
-    calendar,
-    repeat: 'yearly',
-    color,
-    ...(pinned && { pinned }),
-  });
-  return getLang() === 'zh'
-    ? [
-        ev('cd-spring', 'countdown.spring', '2027-01-01', '#ff5a5f', 'lunar', true),
-        ev('cd-newyear', 'countdown.newYear', '2027-01-01', '#5b8cff'),
-        ev('cd-labor', 'countdown.labor', '2027-05-01', '#2ec5a0'),
-        ev('cd-national', 'countdown.national', '2027-10-01', '#ff8a3d'),
-      ]
-    : [
-        ev('cd-christmas', 'countdown.christmas', '2026-12-25', '#ff5a5f', 'solar', true),
-        ev('cd-newyear', 'countdown.newYear', '2027-01-01', '#5b8cff'),
-        ev('cd-valentine', 'countdown.valentine', '2027-02-14', '#ff6fa8'),
-        ev('cd-halloween', 'countdown.halloween', '2026-10-31', '#ff8a3d'),
-      ];
+export function hotFor(s: DataStore, id: string) {
+  return Object.hasOwn(s.hotByWidget, id) ? s.hotByWidget[id]! : s.hot;
+}
+
+export function countdownsFor(
+  s: Pick<DataStore, 'countdowns' | 'countdownsByWidget'>,
+  widgetId: string,
+): CountdownEvent[] {
+  return Object.hasOwn(s.countdownsByWidget, widgetId)
+    ? s.countdownsByWidget[widgetId]!
+    : s.countdowns;
 }
 
 const DEFAULT_CITY: Record<'zh' | 'en', City> = {
@@ -151,7 +143,8 @@ export const useData = create<DataStore>()(
         { id: 't3', text: t('defaults.todo.3'), done: true, createdAt: 3 },
       ],
       notes: {},
-      countdowns: defaultCountdowns(),
+      countdowns: [],
+      countdownsByWidget: {},
       city: DEFAULT_CITY[getLang()],
       pomodoro: {
         mode: 'focus',
@@ -177,14 +170,24 @@ export const useData = create<DataStore>()(
           getLang() === 'zh' ? ['weibo', 'zhihu', 'baidu', 'toutiao'] : ['hackernews', 'github'],
         api: '',
       },
-      setHot: (p) => set((s) => ({ hot: { ...s.hot, ...p } })),
+      reading: [],
+      feedChoices: {},
+      hotByWidget: {},
+      setHot: (id, p) =>
+        set((s) => ({ hotByWidget: { ...s.hotByWidget, [id]: { ...hotFor(s, id), ...p } } })),
       setOffWork: (p) => set((s) => ({ offWork: { ...s.offWork, ...p } })),
       setZones: (zones) => set({ zones }),
       setFx: (p) => set((s) => ({ fx: { ...s.fx, ...p } })),
 
-      addTodo: (text) =>
+      scheduleTodo: (id, due) =>
+        set((s) => ({ todos: s.todos.map((x) => (x.id === id ? { ...x, due } : x)) })),
+      addTodo: (text, due) =>
         set((s) => ({
-          todos: [{ id: uid('t'), text, done: false, createdAt: Date.now() }, ...s.todos],
+          todos: [{ id: uid('t'), text, due, done: false, createdAt: Date.now() }, ...s.todos],
+        })),
+      starTodo: (id) =>
+        set((s) => ({
+          todos: s.todos.map((x) => (x.id === id ? { ...x, important: !x.important } : x)),
         })),
       toggleTodo: (id) =>
         set((s) => ({ todos: s.todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) })),
@@ -201,18 +204,13 @@ export const useData = create<DataStore>()(
           },
         })),
 
-      saveCountdown: (ev) =>
-        set((s) => {
-          if (ev.id && s.countdowns.some((c) => c.id === ev.id))
-            return {
-              countdowns: s.countdowns.map((c) => (c.id === ev.id ? { ...c, ...ev, id: c.id } : c)),
-            };
-          return { countdowns: [...s.countdowns, { ...ev, id: uid('cd') }] };
-        }),
-      removeCountdown: (id) =>
-        set((s) => ({ countdowns: s.countdowns.filter((c) => c.id !== id) })),
-      pinCountdown: (id) =>
-        set((s) => ({ countdowns: s.countdowns.map((c) => ({ ...c, pinned: c.id === id })) })),
+      updateCountdowns: (widgetId, update) =>
+        set((s) => ({
+          countdownsByWidget: {
+            ...s.countdownsByWidget,
+            [widgetId]: update(countdownsFor(s, widgetId)),
+          },
+        })),
 
       setCity: (city) => set({ city }),
       setPomodoro: (p) => set((s) => ({ pomodoro: { ...s.pomodoro, ...p } })),
@@ -227,7 +225,13 @@ export const useData = create<DataStore>()(
       onRehydrateStorage: reportHydration('lifetab:data'),
       version: 1,
       storage: persistStorage<Partial<DataStore>>(),
-      merge: (persisted, current) => ({ ...current, ...sanitizeData(persisted, current) }),
+      merge: (persisted, current) => {
+        const data = sanitizeData(persisted, current);
+        // 导入旧备份时，不能让当前同 ID 卡片的内容遮住备份中的日期。
+        if (data.countdowns && !data.countdownsByWidget) data.countdownsByWidget = {};
+        if (data.hot && !data.hotByWidget) data.hotByWidget = {};
+        return { ...current, ...data };
+      },
     },
   ),
 );
@@ -238,20 +242,36 @@ syncAcrossTabs(useData, 'lifetab:data');
 export function sanitizeData(input: unknown, current: DataStore): Partial<DataStore> {
   const p = sanitizeByDefaults(input, current);
   if (p.todos)
-    p.todos = p.todos.filter((t) => t && typeof t.id === 'string' && typeof t.text === 'string');
-  if (p.countdowns)
-    p.countdowns = p.countdowns.filter(
-      (c) => c && typeof c.id === 'string' && typeof c.date === 'string',
+    p.todos = p.todos
+      .filter((t) => t && typeof t.id === 'string' && typeof t.text === 'string')
+      .map((t) =>
+        t.due === undefined ||
+        (typeof t.due === 'string' &&
+          /^[1-9]\d{3}-\d{2}-\d{2}$/.test(t.due) &&
+          ymd(parseYmd(t.due)) === t.due)
+          ? t
+          : { ...t, due: undefined },
+      );
+  if (p.countdowns) p.countdowns = readCountdowns(p.countdowns);
+  if (p.countdownsByWidget)
+    p.countdownsByWidget = Object.fromEntries(
+      Object.entries(p.countdownsByWidget).map(([id, events]) => [id, readCountdowns(events)]),
     );
   if (p.history) p.history = p.history.filter((h) => typeof h === 'string');
   if (p.zones) p.zones = p.zones.filter((z) => typeof z === 'string').slice(0, 8);
-  if (p.hot)
-    p.hot = {
-      sources: Array.isArray(p.hot.sources)
-        ? p.hot.sources.filter((x) => typeof x === 'string')
-        : current.hot.sources,
-      api: typeof p.hot.api === 'string' && /^(https?:\/\/|$)/.test(p.hot.api) ? p.hot.api : '',
-    };
+  if (p.reading) p.reading = readReadingList(p.reading);
+  if (p.feedChoices)
+    p.feedChoices = Object.fromEntries(
+      Object.entries(p.feedChoices).filter(([, v]) => typeof v === 'string'),
+    );
+  if (p.hot) p.hot = readHot(p.hot, current.hot);
+  if (p.hotByWidget)
+    p.hotByWidget = Object.fromEntries(
+      Object.entries(p.hotByWidget).map(([id, config]) => [
+        id,
+        readHot(config, p.hot ?? current.hot),
+      ]),
+    );
   if (p.offWork) p.offWork = { ...current.offWork, ...p.offWork };
   if (p.fx)
     p.fx = {
@@ -279,4 +299,26 @@ export function sanitizeData(input: unknown, current: DataStore): Partial<DataSt
     };
   }
   return p;
+}
+
+function readCountdowns(events: CountdownEvent[]) {
+  if (!Array.isArray(events)) return [];
+  return events.filter(
+    (ev) =>
+      ev &&
+      typeof ev.id === 'string' &&
+      typeof ev.title === 'string' &&
+      typeof ev.color === 'string' &&
+      typeof ev.date === 'string' &&
+      /^[1-9]\d{3}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(ev.date),
+  );
+}
+
+function readHot(value: HotConfig, fallback: HotConfig): HotConfig {
+  return {
+    sources: Array.isArray(value?.sources)
+      ? [...new Set(value.sources.filter((s) => typeof s === 'string'))]
+      : fallback.sources,
+    api: typeof value?.api === 'string' && /^https?:\/\//.test(value.api) ? value.api : '',
+  };
 }

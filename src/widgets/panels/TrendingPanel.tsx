@@ -3,6 +3,7 @@ import { getLang, t } from '@/i18n';
 import { periods, usePeriod, useTrending } from '@/lib/trending';
 import { cn } from '@/lib/utils';
 import { useSettings } from '@/store/settings';
+import { SaveForLater } from '../SaveForLater';
 import type { PanelProps } from '../registry';
 
 export default function TrendingPanel({ id }: PanelProps) {
@@ -70,12 +71,12 @@ export default function TrendingPanel({ id }: PanelProps) {
           </div>
           <ol key={period} className="scroll-thin max-h-[54vh] overflow-y-auto">
             {data.repos.map((repo, i) => (
-              <li key={repo.full_name}>
+              <li key={repo.full_name} className="flex items-center rounded-xl pr-1 hover:bg-hover">
                 <a
                   href={'https://github.com/' + repo.full_name}
                   rel="noopener noreferrer"
                   target={newTab ? '_blank' : undefined}
-                  className="flex items-baseline gap-2 rounded-xl p-2.5 hover:bg-hover"
+                  className="flex min-w-0 flex-1 items-baseline gap-2 p-2.5"
                 >
                   <span className="w-4 shrink-0 text-[11px] text-muted tabular-nums">{i + 1}</span>
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -103,6 +104,7 @@ export default function TrendingPanel({ id }: PanelProps) {
                     +{repo.delta_stars.toLocaleString()}
                   </span>
                 </a>
+                <SaveForLater url={'https://github.com/' + repo.full_name} title={repo.full_name} />
               </li>
             ))}
           </ol>

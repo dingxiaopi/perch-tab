@@ -1,3 +1,4 @@
+import { skinStyle } from '@/widgets/skins';
 import { arrange, gridColumns } from '@/lib/freeGrid';
 import { memo, Suspense, useLayoutEffect, useMemo, useState, useRef } from 'react';
 import { m as motion } from 'motion/react';
@@ -16,7 +17,7 @@ import {
   type WidgetItem,
 } from '@/store/types';
 import { useUI } from '@/store/ui';
-import { hasDetail, openWidget, WIDGETS } from '@/widgets/registry';
+import { hasDetail, openWidget, WIDGETS, widgetRadius } from '@/widgets/registry';
 import { deleteItem, itemMenu, openUrl } from './actions';
 import { beginPointer } from './drag';
 import { ErrorBoundary, retry } from '@/components/ui/ErrorBoundary';
@@ -107,7 +108,7 @@ const Tile = memo(function Tile({
   const isSelected = useUI((s) => selectable && s.selected.includes(item.id));
   const showLabels = useSettings((s) => s.showLabels);
   const { cols, rows } = parseSize(itemSize(item));
-  const label = item.type === 'widget' ? WIDGETS[item.kind].name : item.name;
+  const label = item.type === 'widget' ? item.name || WIDGETS[item.kind].name : item.name;
   const delay = `${-((hashString(item.id) % 300) / 1000)}s`;
 
   return (
@@ -142,7 +143,10 @@ const Tile = memo(function Tile({
       <div
         className={cn('tile-wobble flex size-full flex-col', isDragged && 'opacity-0')}
         data-wide={cols > 1}
-        style={{ ['--wobble-delay' as string]: delay }}
+        style={{
+          ['--wobble-delay' as string]: delay,
+          ...widgetRadius(item.type === 'widget' ? item.radius : undefined),
+        }}
       >
         <div
           data-tile-box
@@ -321,7 +325,7 @@ const WIDGET_INTERACTIVE =
 
 function WidgetTile({ widget, editing }: { widget: WidgetItem; editing: boolean }) {
   const def = WIDGETS[widget.kind];
-  const style = useSettings((s) => s.widgetStyle);
+  const style = useSettings((s) => widget.surface ?? s.widgetStyle);
   const { cols, rows } = parseSize(widget.size);
   const Comp = def.component;
   // 单击打开详情（iTab 的交互）；拖拽结束后的 click 已被拖拽引擎吞掉
@@ -330,11 +334,12 @@ function WidgetTile({ widget, editing }: { widget: WidgetItem; editing: boolean 
   return (
     <div
       className={cn('wskin size-full', openable && 'cursor-pointer')}
-      data-wstyle={style}
-      style={{ zoom: 'var(--widget-scale)' }}
+      data-wstyle={widget.skin ? 'glass' : style}
+      data-skin={widget.skin}
+      style={{ zoom: 'var(--widget-scale)', ...skinStyle(widget.skin) }}
       role={openable ? 'button' : undefined}
       tabIndex={openable ? 0 : undefined}
-      aria-label={openable ? def.name : undefined}
+      aria-label={openable ? widget.name || def.name : undefined}
       onClick={(e) => {
         if (!openable || (e.target as HTMLElement).closest(WIDGET_INTERACTIVE)) return;
         open();

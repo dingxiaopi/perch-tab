@@ -105,3 +105,141 @@ test('跨过定时时间时延后到编辑结束再切换', async ({ page, error
   await expect(id).toHaveAttribute('data-drop-area', 'g2');
   expect(errors).toEqual([]);
 });
+
+test('自由布局支持多选微调、整组撤销和边界保护', async ({ page, errors }) => {
+  await ready(page);
+  await studio(page);
+  await page.getByRole('switch', { name: '自由布局' }).click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.keyboard.press('Alt+e');
+  const a = page.locator('[data-tile-id=a]');
+  const c = page.locator('[data-tile-id=c]');
+  await a.click({ modifiers: ['Shift'] });
+  await c.click({ modifiers: ['Shift'] });
+  await page.getByRole('button', { name: '下移一格' }).click();
+  for (const x of [a, c]) await expect(x).toHaveCSS('grid-row-start', '2');
+  await page.keyboard.press('ArrowLeft');
+  await expect(c).toHaveCSS('grid-column-start', '3');
+  await page.keyboard.press('ArrowRight');
+  await expect(a).toHaveCSS('grid-column-start', '2');
+  await expect(c).toHaveCSS('grid-column-start', '4');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(a).toHaveCSS('grid-column-start', '1');
+  await expect(c).toHaveCSS('grid-column-start', '3');
+  await page.reload();
+  for (const x of [a, c]) await expect(x).toHaveCSS('grid-row-start', '2');
+  expect(errors).toEqual([]);
+});
+
+test('壁纸收藏轮换跨刷新生效，手动换图暂停轮换', async ({ page, errors }) => {
+  await ready(page);
+  const dialog = page.getByRole('dialog');
+  const open = async () => {
+    await page.keyboard.press('Alt+Comma');
+    await dialog.getByText('壁纸', { exact: true }).click();
+  };
+  const btn = (name: string) => dialog.getByRole('button', { name, exact: true });
+  await open();
+  await btn('收藏星空').click();
+  await expect(btn('收藏壁纸')).toBeDisabled();
+  await btn('收藏暮色').click();
+  await btn('收藏壁纸').click();
+  await page.reload();
+  await expect(page.locator('[data-tile-id=a]')).toBeVisible();
+  await open();
+  await expect(btn('收藏壁纸')).toHaveAttribute('aria-pressed', 'true');
+  await dialog.getByRole('button', { name: /我的收藏.*2/ }).click();
+  const first = await btn('星空').getAttribute('aria-pressed');
+  await btn('随机换一张').click();
+  await expect(btn('星空')).toHaveAttribute('aria-pressed', first === 'true' ? 'false' : 'true');
+  await expect(
+    dialog.getByRole('button', { name: '关闭', exact: true }).and(dialog.locator('[aria-pressed]')),
+  ).toHaveAttribute('aria-pressed', 'true');
+  await btn('收藏壁纸').click();
+  await btn('取消收藏星空').click();
+  await expect(btn('收藏壁纸')).toBeDisabled();
+  await expect(btn('暮色')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});
+
+test('全屏预览保留设置，取消不变，应用后保存壁纸和效果', async ({ page, errors }) => {
+  await ready(page);
+  await page.keyboard.press('Alt+Comma');
+  const settings = page.getByRole('dialog', { name: '设置' });
+  await settings.getByText('壁纸', { exact: true }).click();
+  await settings.getByRole('button', { name: '当前分类' }).click();
+  const start = settings.getByLabel('预览暮色', { exact: true });
+  await expect(start).toBeAttached();
+  const scroll = async () => start.evaluate((el) => el.closest('.overflow-y-auto')?.scrollTop);
+  const original = await scroll();
+  const full = page.getByRole('dialog', { name: '全屏预览' });
+  const change = async () => {
+    await start.click();
+    await full.getByLabel('效果').click();
+    await full.getByLabel('模糊').press('ArrowRight');
+    await expect(full.getByLabel('模糊')).toHaveValue('1');
+  };
+  await change();
+  await full.getByLabel('下一张').click();
+  await expect(full.getByText('晨雾')).toBeVisible();
+  await page.keyboard.press('ArrowLeft');
+  await expect(full.getByText('暮色')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(full).toHaveCount(0);
+  await expect(settings.getByRole('button', { name: '当前分类' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(await scroll()).toEqual(original);
+  await change();
+  await full.getByText('设为壁纸').click();
+  await expect(full).toHaveCount(0);
+  await page.reload();
+  await expect(page.locator('[data-tile-id=a]')).toBeVisible();
+  const stored = await page.evaluate(() => JSON.parse(localStorage['lifetab:settings']).state);
+  expect(stored).toMatchObject({
+    wallpaper: { type: 'gradient', value: 'dusk' },
+    wallpaperDaily: false,
+    wallpaperBlur: 1,
+  });
+  expect(errors).toEqual([]);
+});
+
+test('小窗口分组子菜单可用键盘操作，移动后从桌面撤销', async ({ page, errors }) => {
+  await ready(page);
+  await page.setViewportSize({ width: 680, height: 380 });
+  const tile = page.locator('[data-page=active] [data-tile-id=a]');
+  await tile.click({ button: 'right' });
+  const move = page.getByRole('menuitem', { name: '移动到分组' });
+  await move.focus();
+  await page.keyboard.press('ArrowRight');
+  const target = page.getByRole('menuitem', { name: '工作' });
+  await expect(target).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(move).toBeFocused();
+  await move.click();
+  await expect(target).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(tile).toHaveCount(0);
+  await page.mouse.click(660, 30, { button: 'right' });
+  await page.getByRole('menuitem', { name: /撤销桌面改动/ }).click();
+  await expect(tile).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('离线预览风景图会提示错误，可以继续切换到离线壁纸', async ({ page, errors }) => {
+  await ready(page);
+  await page.keyboard.press('Alt+Comma');
+  await page.getByText('壁纸', { exact: true }).click();
+  await page.getByRole('button', { name: '预览云海群山' }).click();
+  const preview = page.getByRole('dialog', { name: '全屏预览' });
+  await expect(preview.getByText('图片加载失败')).toBeVisible();
+  const apply = preview.getByRole('button', { name: '设为壁纸' });
+  await expect(apply).toBeDisabled();
+  await preview.getByLabel('上一张').click();
+  await preview.getByLabel('上一张').click();
+  await expect(preview.getByText('飘雪')).toBeVisible();
+  await expect(apply).toBeEnabled();
+  expect(errors).toEqual([]);
+});

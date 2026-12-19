@@ -5,9 +5,11 @@ import { Button, ColorDots, Segmented, Switch, TextInput } from '@/components/ui
 import { Modal } from '@/components/ui/Modal';
 import { GROUP_ICON_NAMES } from '@/components/shell/groupIcons';
 import { GroupIcon } from '@/components/shell/Sidebar';
-import { daysUntil, fmtDate, nextOccurrence, ymd, type CountdownEvent } from '@/lib/date';
-import { cn } from '@/lib/utils';
-import { useData, type City } from '@/store/data';
+import { fmtDate, monthLength, orderedCountdowns, pad, ymd, type CountdownEvent } from '@/lib/date';
+import { cn, uid } from '@/lib/utils';
+import { DatePicker } from '@/components/ui/DatePicker';
+import { countdownsFor, useData, type City } from '@/store/data';
+import { deleteCountdown } from '@/store/widgetActions';
 import { useDesktop } from '@/store/desktop';
 import { useUI, type ModalState } from '@/store/ui';
 import { getLang, t } from '@/i18n';
@@ -217,37 +219,60 @@ const CD_COLORS = [
   '#ff6fa8',
 ];
 
-export function CountdownManager({ editId }: { editId?: string }) {
-  const close = useUI((s) => s.closeModal);
-  useLunarReady();
-  const list = useData((s) => s.countdowns);
-  const [editing, setEditing] = useState<Partial<CountdownEvent> | null>(() =>
-    editId ? (list.find((c) => c.id === editId) ?? null) : null,
-  );
+function newCountdown(): CountdownEvent {
+  const date = new Date();
+  date.setDate(date.getDate() + 7);
+  return {
+    id: '',
+    title: '',
+    date: ymd(date),
+    calendar: 'solar',
+    repeat: 'none',
+    color: CD_COLORS[5]!,
+  };
+}
 
-  const sorted = [...list].sort((a, b) => daysUntil(a) - daysUntil(b));
+export function CountdownManager({
+  id,
+  fromCalendar,
+  eventId,
+}: {
+  id: string;
+  fromCalendar?: string;
+  eventId?: string;
+}) {
+  const close = () =>
+    fromCalendar
+      ? useUI.getState().openModal({ type: 'calendar', date: fromCalendar, cardId: id })
+      : useUI.getState().closeModal();
+  const list = useData((s) => countdownsFor(s, id));
+  const update = useData((s) => s.updateCountdowns);
+  const [editing, setEditing] = useState<CountdownEvent | null>(() =>
+    fromCalendar
+      ? eventId === undefined
+        ? { ...newCountdown(), date: fromCalendar }
+        : (list.find((e) => e.id === eventId) ?? null)
+      : list.length
+        ? null
+        : newCountdown(),
+  );
+  const lunar = list.some((e) => e.calendar === 'lunar');
+  const ready = useLunarReady(lunar);
+  const sorted = editing ? [] : orderedCountdowns(list);
 
   return (
     <Modal
       onClose={close}
-      title={t('countdown.title')}
-      subtitle={t('countdown.subtitle')}
-      width={520}
+      title={t(!editing ? 'countdown.title' : editing.id ? 'countdown.edit' : 'countdown.add')}
+      subtitle={!editing && t('countdown.subtitle')}
+      width={480}
       headerExtra={
         !editing && (
           <Button
             size="sm"
             variant="primary"
             className="mr-2"
-            onClick={() =>
-              setEditing({
-                title: '',
-                date: ymd(new Date(Date.now() + 7 * 86400000)),
-                calendar: 'solar',
-                repeat: 'none',
-                color: CD_COLORS[0],
-              })
-            }
+            onClick={() => setEditing(newCountdown())}
           >
             <Plus size={14} /> {t('common.new')}
           </Button>
@@ -257,62 +282,75 @@ export function CountdownManager({ editId }: { editId?: string }) {
       {editing ? (
         <CountdownForm
           value={editing}
-          onCancel={() => setEditing(null)}
-          onSaved={() => setEditing(null)}
+          onCancel={() => (list.length && !fromCalendar ? setEditing(null) : close())}
+          onSave={(ev) => {
+            update(id, (events) =>
+              ev.id
+                ? events.map((c) => (c.id === ev.id ? { ...ev, pinned: c.pinned } : c))
+                : [...events, { ...ev, id: uid('cd') }],
+            );
+            if (fromCalendar) close();
+            else setEditing(null);
+          }}
         />
       ) : (
         <ul className="scroll-thin flex-1 overflow-y-auto px-4 pb-5">
-          {sorted.map((ev) => {
-            const d = daysUntil(ev);
-            const date = nextOccurrence(ev);
-            return (
-              <li
-                key={ev.id}
-                className="group flex items-center gap-3 rounded-[14px] px-2 py-2 transition-colors hover:bg-hover"
-              >
-                <span
-                  className="flex size-11 shrink-0 flex-col items-center justify-center rounded-[12px] text-white"
-                  style={{ background: ev.color }}
+          {(!lunar || ready) &&
+            sorted.map(({ ev, days: d, date }) => {
+              return (
+                <li
+                  key={ev.id}
+                  className="flex items-center gap-2 rounded-[14px] px-2 py-2.5 transition-colors hover:bg-hover"
                 >
-                  <span className="text-[15px] font-bold leading-none tabular-nums">
-                    {Math.abs(d)}
-                  </span>
-                  <span className="mt-0.5 text-[9px] opacity-85">
-                    {t(d >= 0 ? 'countdown.daysLater' : 'countdown.daysAgo')}
-                  </span>
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5 text-[14px] font-medium">
-                    {ev.title}
-                    {ev.pinned && <Pin size={12} className="fill-current text-accent" />}
-                  </div>
-                  <div className="text-[12px] text-muted">
-                    {fmtDate(date)}
-                    {ev.calendar === 'lunar' && t('countdown.lunarTag')}
-                    {ev.repeat === 'yearly' && t('countdown.yearlyTag')}
-                  </div>
-                </div>
-                <div className="flex opacity-0 transition-opacity group-hover:opacity-100">
-                  <IconBtn
-                    label={t('countdown.pin')}
-                    onClick={() => useData.getState().pinCountdown(ev.id)}
+                  <span
+                    className="flex h-12 min-w-12 shrink-0 px-1 flex-col items-center justify-center rounded-[12px] text-white"
+                    style={{ background: ev.color }}
                   >
-                    <Pin size={14} />
-                  </IconBtn>
-                  <IconBtn label={t('common.edit')} onClick={() => setEditing(ev)}>
-                    <Pencil size={14} />
-                  </IconBtn>
-                  <IconBtn
-                    label={t('common.delete')}
-                    danger
-                    onClick={() => useData.getState().removeCountdown(ev.id)}
-                  >
-                    <Trash2 size={14} />
-                  </IconBtn>
-                </div>
-              </li>
-            );
-          })}
+                    <span className="text-[15px] font-bold leading-none tabular-nums">
+                      {Math.abs(d)}
+                    </span>
+                    <span className="mt-0.5 text-[10px] opacity-90">
+                      {t(
+                        d === 0 ? 'cal.today' : d > 0 ? 'countdown.daysLater' : 'countdown.daysAgo',
+                      )}
+                    </span>
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5 text-[14px] font-medium">
+                      <span className="truncate">{ev.title}</span>
+                      {ev.pinned && <Pin size={12} className="fill-current text-accent" />}
+                    </div>
+                    <div className="text-[12px] text-muted">
+                      {fmtDate(date)}
+                      {ev.calendar === 'lunar' && t('countdown.lunarTag')}
+                      {ev.repeat === 'yearly' && t('countdown.yearlyTag')}
+                    </div>
+                  </div>
+                  <div className="flex shrink-0">
+                    <IconBtn
+                      label={t(ev.pinned ? 'countdown.unpin' : 'countdown.pin')}
+                      onClick={() =>
+                        update(id, (events) =>
+                          events.map((c) => ({ ...c, pinned: c.id === ev.id && !c.pinned })),
+                        )
+                      }
+                    >
+                      <Pin size={14} />
+                    </IconBtn>
+                    <IconBtn label={t('common.edit')} onClick={() => setEditing(ev)}>
+                      <Pencil size={14} />
+                    </IconBtn>
+                    <IconBtn
+                      label={t('common.delete')}
+                      danger
+                      onClick={() => deleteCountdown(id, ev)}
+                    >
+                      <Trash2 size={14} />
+                    </IconBtn>
+                  </div>
+                </li>
+              );
+            })}
           {!sorted.length && (
             <p className="py-12 text-center text-[13px] text-muted">{t('countdown.empty')}</p>
           )}
@@ -351,76 +389,74 @@ function IconBtn({
 function CountdownForm({
   value,
   onCancel,
-  onSaved,
+  onSave,
 }: {
-  value: Partial<CountdownEvent>;
+  value: CountdownEvent;
   onCancel: () => void;
-  onSaved: () => void;
+  onSave: (ev: CountdownEvent) => void;
 }) {
   const [v, setV] = useState(value);
-  const valid = !!v.title?.trim() && !!v.date;
-  const save = () => {
-    if (!valid) return;
-    useData.getState().saveCountdown({
-      id: v.id,
-      title: v.title!.trim(),
-      date: v.date!,
-      calendar: v.calendar ?? 'solar',
-      repeat: v.repeat ?? 'none',
-      color: v.color ?? CD_COLORS[0]!,
-      pinned: v.pinned,
-    });
-    onSaved();
+  const ready = useLunarReady(true);
+  const title = v.title.trim();
+  const changeCalendar = (calendar: CountdownEvent['calendar']) => {
+    const [y, m, d] = v.date.split('-').map(Number) as [number, number, number];
+    const day = Math.min(d, monthLength(y, m, calendar));
+    setV({ ...v, calendar, date: `${y}-${pad(m)}-${pad(day)}` });
   };
   return (
-    <div className="px-6 pb-5">
-      <div className="flex flex-col gap-4">
+    <>
+      <div className="scroll-thin flex min-h-0 flex-col gap-3 overflow-y-auto px-5 py-1">
         <TextInput
+          autoFocus
+          className="shrink-0"
           placeholder={t('countdown.namePlaceholder')}
-          value={v.title ?? ''}
+          value={v.title}
           onChange={(e) => setV({ ...v, title: e.target.value })}
         />
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <Segmented
-            value={v.calendar ?? 'solar'}
-            onChange={(calendar) => setV({ ...v, calendar })}
+            value={v.calendar}
+            onChange={changeCalendar}
             options={[
               { value: 'solar', label: t('countdown.solar') },
               { value: 'lunar', label: t('countdown.lunar') },
             ]}
           />
-          <input
-            type="date"
-            value={v.date ?? ''}
-            onChange={(e) => setV({ ...v, date: e.target.value })}
-            className="h-9 flex-1 rounded-[10px] bg-field px-3 text-[14px] text-fg outline-none"
+          <label className="flex items-center gap-2">
+            <span className="text-[13px]">{t('countdown.yearly')}</span>
+            <Switch
+              checked={v.repeat === 'yearly'}
+              onChange={(x) => setV({ ...v, repeat: x ? 'yearly' : 'none' })}
+            />
+          </label>
+        </div>
+        <DatePicker
+          calendar={v.calendar}
+          value={v.date}
+          onChange={(date) => setV({ ...v, date })}
+        />
+        {v.calendar === 'lunar' && <p className="text-xs text-muted">{t('countdown.lunarHint')}</p>}
+        <div className="px-1 py-1.5">
+          <ColorDots
+            value={v.color}
+            colors={CD_COLORS}
+            onChange={(color) => setV({ ...v, color })}
+            custom={false}
           />
         </div>
-        {v.calendar === 'lunar' && (
-          <p className="-mt-2 text-[12px] text-muted">{t('countdown.lunarHint')}</p>
-        )}
-        <label className="flex items-center justify-between">
-          <span className="text-[13.5px]">{t('countdown.yearly')}</span>
-          <Switch
-            checked={v.repeat === 'yearly'}
-            onChange={(x) => setV({ ...v, repeat: x ? 'yearly' : 'none' })}
-          />
-        </label>
-        <ColorDots
-          value={v.color}
-          colors={CD_COLORS}
-          onChange={(color) => setV({ ...v, color })}
-          custom={false}
-        />
       </div>
-      <div className="mt-6 flex justify-end gap-2">
+      <div className="flex shrink-0 justify-end gap-2 px-5 pb-5 pt-3">
         <Button variant="ghost" onClick={onCancel}>
           {t('common.back')}
         </Button>
-        <Button variant="primary" disabled={!valid} onClick={save}>
+        <Button
+          variant="primary"
+          disabled={!title || (v.calendar === 'lunar' && !ready)}
+          onClick={() => onSave({ ...v, title })}
+        >
           {t('common.save')}
         </Button>
       </div>
-    </div>
+    </>
   );
 }

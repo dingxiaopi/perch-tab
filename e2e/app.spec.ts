@@ -161,6 +161,8 @@ test('settings changed in the UI survive a reload', async ({ page, errors }) => 
 
 test('minimal mode explains itself and exits with Esc', async ({ page }) => {
   await ready(page);
+  // 等桌面入场动画结束再切换：入场弹簧未完成时触发退出，负载高时退出动画会停住，图标留在 DOM 里
+  await expect(page.locator('[data-page="active"]').locator('..')).toHaveCSS('opacity', '1');
   await page.mouse.dblclick(1200, 820);
   await expect(page.getByText('已进入极简模式')).toBeVisible();
   await expect(page.locator('[data-tile-id="a"]')).toHaveCount(0);

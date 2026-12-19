@@ -1,6 +1,9 @@
+import { deleteTodos, sortedTodos } from '@/store/widgetActions';
+import { useNow } from '@/lib/hooks';
+import { ymd, parseYmd, fmtMonthDayShort } from '@/lib/date';
 import { useState } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
-import { Check, Plus, X, ListChecks } from 'lucide-react';
+import { Star, Check, Plus, X, ListChecks } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useData } from '@/store/data';
 import type { WidgetProps } from './registry';
@@ -8,18 +11,22 @@ import { WidgetShell } from './shell';
 import { t } from '@/i18n';
 
 export default function Todo({ rows, cols, preview }: WidgetProps) {
+  const today = ymd(useNow(60000));
   const actual = useData((s) => s.todos);
   const todos = preview
     ? [t('add.demoTodo1'), t('add.demoTodo2'), t('add.demoTodo3')].map((text, i) => ({
         text,
         id: String(i),
         done: i === 2,
+        important: i === 0,
+        createdAt: i,
+        due: undefined,
       }))
     : actual;
   const [text, setText] = useState('');
   const left = todos.filter((item) => !item.done).length;
   // 未完成在前，已完成沉底
-  const sorted = [...todos.filter((item) => !item.done), ...todos.filter((item) => item.done)];
+  const sorted = sortedTodos(todos);
 
   const add = () => {
     const v = text.trim();
@@ -42,14 +49,17 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
             title={t('todo.clearDone')}
             aria-label={t('todo.clearDone')}
             data-no-drag
-            onClick={() => useData.getState().clearDoneTodos()}
+            onClick={() => deleteTodos()}
             className="ml-auto min-w-0 truncate whitespace-nowrap text-[11px] text-[var(--w-faint)] transition-colors hover:text-[var(--w-fg)]"
           >
             {cols === 2 ? <ListChecks size={16} /> : t('todo.clearDone')}
           </button>
         )}
       </div>
-      <ul data-scroll className="scroll-none min-h-0 flex-1 overflow-y-auto px-2">
+      <ul
+        data-scroll
+        className="scroll-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-2"
+      >
         <AnimatePresence initial={false}>
           {sorted.map((item) => (
             <motion.li
@@ -59,7 +69,10 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
               animate={{ opacity: 1, height: 'auto' }}
               exit={{ opacity: 0, height: 0 }}
               transition={{ type: 'spring', stiffness: 500, damping: 40 }}
-              className="group flex items-start gap-2 rounded-lg px-2 py-[3px] hover:bg-[var(--w-soft)]"
+              className={cn(
+                'group flex items-start rounded-lg py-[3px] hover:bg-[var(--w-soft)]',
+                cols === 2 ? 'gap-1 px-1' : 'gap-2 px-2',
+              )}
             >
               <button
                 data-no-drag
@@ -84,9 +97,30 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
               >
                 {item.text}
               </span>
+              {item.due && !item.done && (
+                <span
+                  className={cn(
+                    'shrink-0 rounded px-1 text-[10px] leading-[18px]',
+                    cols === 2 && 'group-hover:hidden',
+                    item.due < today ? 'bg-red-500/85 text-white' : 'bg-[var(--w-field)]',
+                  )}
+                  title={item.due}
+                >
+                  {item.due < today
+                    ? t('todo.overdue')
+                    : item.due === today
+                      ? t('cal.today')
+                      : cols === 2
+                        ? item.due.slice(5).replace('-', '/')
+                        : fmtMonthDayShort(parseYmd(item.due))}
+                </span>
+              )}
+              {item.important && !item.done && (
+                <Star size={12} className="mt-0.5 shrink-0 fill-amber-400 text-amber-400" />
+              )}
               <button
                 data-no-drag
-                onClick={() => useData.getState().removeTodo(item.id)}
+                onClick={() => deleteTodos(item.id)}
                 aria-label={t('common.delete')}
                 className="hidden size-[18px] shrink-0 items-center justify-center rounded text-[var(--w-faint)] hover:text-[var(--w-fg)] group-hover:flex"
               >
@@ -102,8 +136,16 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
         )}
       </ul>
       <div className="p-2 pt-0.5">
-        <label className="flex h-[29px] items-center gap-1.5 rounded-[10px] bg-[var(--w-field)] px-2.5 focus-within:ring-1 focus-within:ring-[var(--w-line)]">
-          <Plus size={14} className="shrink-0 text-[var(--w-faint)]" />
+        <div className="flex h-[29px] items-center gap-1.5 rounded-[10px] bg-[var(--w-field)] px-2.5 focus-within:ring-1 focus-within:ring-[var(--w-line)]">
+          <button
+            aria-label={t('common.add')}
+            data-no-drag
+            onClick={add}
+            disabled={!text.trim()}
+            className="shrink-0 rounded-full hover:bg-[var(--w-field)] disabled:text-[var(--w-faint)]"
+          >
+            <Plus size={14} />
+          </button>
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -114,7 +156,7 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
             placeholder={t(cols === 2 ? 'todo.short' : 'todo.placeholder')}
             className="min-w-0 flex-1 bg-transparent text-[12.5px] outline-none placeholder:text-[var(--w-faint)]"
           />
-        </label>
+        </div>
       </div>
     </WidgetShell>
   );

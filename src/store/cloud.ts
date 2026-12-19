@@ -131,11 +131,13 @@ function snapshot(ns: Namespace): unknown {
         todos: d.todos,
         notes: d.notes,
         countdowns: d.countdowns,
+        countdownsByWidget: d.countdownsByWidget,
         city: d.city,
         offWork: d.offWork,
         zones: d.zones,
         fx: d.fx,
         hot: d.hot,
+        hotByWidget: d.hotByWidget,
       };
     }
   }
@@ -331,10 +333,12 @@ export class CloudSync {
           (s.todos !== p.todos ||
             s.notes !== p.notes ||
             s.countdowns !== p.countdowns ||
+            s.countdownsByWidget !== p.countdownsByWidget ||
             s.city !== p.city ||
             s.offWork !== p.offWork ||
             s.zones !== p.zones ||
             s.fx !== p.fx ||
+            s.hotByWidget !== p.hotByWidget ||
             s.hot !== p.hot) &&
           this.schedule('data'),
       ),

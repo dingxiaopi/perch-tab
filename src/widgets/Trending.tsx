@@ -1,4 +1,4 @@
-import { ChevronDown, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { BRAND_PATHS } from '@/data/brandIcons';
 import { t } from '@/i18n';
 import { cn } from '@/lib/utils';
@@ -81,22 +81,18 @@ function Card({
             </div>
           </>
         ) : (
-          <label className="relative mr-auto flex items-center gap-1 text-xs font-semibold focus-within:underline">
-            {t(`trending.${period}`)}
-            <ChevronDown size={13} />
-            <select
-              aria-label={t('trending.period')}
-              value={period}
-              onChange={(e) => pick(e.target.value as Period)}
-              className="absolute inset-0 w-full cursor-pointer opacity-0"
-            >
-              {periods.map((p) => (
-                <option key={p} value={p}>
-                  {t(`trending.${p}`)}
-                </option>
-              ))}
-            </select>
-          </label>
+          <select
+            aria-label={t('trending.period')}
+            value={period}
+            onChange={(e) => pick(e.target.value as Period)}
+            className="min-w-0 flex-1 truncate rounded-lg bg-transparent px-1 py-0.5 text-xs font-semibold hover:bg-[var(--w-soft)]"
+          >
+            {periods.map((p) => (
+              <option key={p} value={p}>
+                {t(`trending.${p}`)}
+              </option>
+            ))}
+          </select>
         )}
         <FeedActions kind="trending" id={id} loading={loading} reload={reload} />
       </div>
@@ -110,13 +106,14 @@ function Card({
             </span>
           )}
           <ol
-            className="grid min-h-0 flex-1"
-            style={{ gridTemplateRows: 'repeat(' + count + ',minmax(0,1fr))' }}
+            key={period}
+            data-scroll
+            className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain"
           >
-            {repos.slice(0, count).map((repo) => {
+            {repos.map((repo) => {
               const [owner, name] = repo.full_name.split('/');
               return (
-                <li key={repo.full_name} className="min-w-0">
+                <li key={repo.full_name} className="min-w-0" style={{ height: 100 / count + '%' }}>
                   <a
                     href={preview ? undefined : 'https://github.com/' + repo.full_name}
                     rel="noopener noreferrer"

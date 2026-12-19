@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
 import {
   ArrowRightLeft,
@@ -31,7 +31,8 @@ import {
 import { Modal } from '@/components/ui/Modal';
 import { EngineIcon, useEngines } from '@/components/shell/SearchBox';
 import { SiteIcon } from '@/components/shell/SiteIcon';
-import { GRADIENTS, LIVES, PHOTOS, SOLID_COLORS, type Wallpaper } from '@/data/wallpapers';
+import { SOLID_COLORS, type Wallpaper } from '@/data/wallpapers';
+import { WallpaperGallery } from './WallpaperGallery';
 import { idbSet } from '@/lib/idb';
 import { normalizeUrl } from '@/lib/url';
 import { BackupError, clearAllData, exportBackup, parseBackup, writeBackup } from '@/lib/backup';
@@ -276,20 +277,23 @@ function AppearanceTab() {
 
 /* ───────────── 壁纸 ───────────── */
 
-const LiveWallpaper = lazy(() => import('@/components/shell/LiveWallpaper'));
-
 function WallpaperTab() {
   const group = useDesktop((s) => s.groups.find((g) => g.id === s.activeGroupId));
-  const [wp, setWp] = useSetting('wallpaper');
+  const wp = useSettings((s) => s.wallpaper);
+  const setWp = (wallpaper: Wallpaper) =>
+    useSettings.getState().patch({ wallpaper, wallpaperDaily: false });
   const [url, setUrl] = useState('');
   const fileRef = useRef<HTMLInputElement>(null);
-  const isActive = (w: Wallpaper) => wp.type === w.type && wp.value === w.value;
 
   const upload = async (f: File) => {
     const key = `upload-${Date.now()}`;
-    await idbSet(key, f);
-    setWp({ type: 'upload', value: key });
-    useUI.getState().toast(t('set.wallpaperChanged'));
+    try {
+      await idbSet(key, f);
+      setWp({ type: 'upload', value: key });
+      useUI.getState().toast(t('set.wallpaperChanged'));
+    } catch {
+      useUI.getState().toast(t('wall.error'));
+    }
   };
 
   return (
@@ -307,56 +311,7 @@ function WallpaperTab() {
         </div>
       )}
 
-      <h4 className="mb-2 px-1 text-[12.5px] font-medium text-muted">{t('set.gradients')}</h4>
-      <div className="mb-6 grid grid-cols-4 gap-2.5">
-        {GRADIENTS.map((g) => (
-          <Thumb
-            key={g.id}
-            active={isActive({ type: 'gradient', value: g.id })}
-            onClick={() => setWp({ type: 'gradient', value: g.id })}
-            label={g.name}
-            style={{ background: g.css }}
-          />
-        ))}
-      </div>
-
-      <h4 className="mb-2 px-1 text-[12.5px] font-medium text-muted">{t('set.live')}</h4>
-      <div className="mb-6 grid grid-cols-4 gap-2.5">
-        {LIVES.map((l) => (
-          <Thumb
-            key={l.id}
-            active={isActive({ type: 'live', value: l.id })}
-            onClick={() => setWp({ type: 'live', value: l.id })}
-            label={l.name}
-            style={{ background: l.base }}
-            badge={t('set.liveBadge')}
-          >
-            <Suspense fallback={null}>
-              <LiveWallpaper id={l.id} />
-            </Suspense>
-          </Thumb>
-        ))}
-      </div>
-
-      <h4 className="mb-2 px-1 text-[12.5px] font-medium text-muted">{t('set.photos')}</h4>
-      <div className="mb-6 grid grid-cols-4 gap-2.5">
-        <Thumb
-          active={wp.type === 'bing'}
-          onClick={() => setWp({ type: 'bing', value: 'today' })}
-          label={t('set.bing')}
-          style={{ background: 'linear-gradient(135deg,#0c8484,#22b3a5)' }}
-          badge={t('set.bingBadge')}
-        />
-        {PHOTOS.map((p) => (
-          <Thumb
-            key={p.id}
-            active={isActive({ type: 'photo', value: p.url })}
-            onClick={() => setWp({ type: 'photo', value: p.url })}
-            label={p.name}
-            image={p.thumb}
-          />
-        ))}
-      </div>
+      <WallpaperGallery wp={wp} choose={setWp} />
 
       <h4 className="mb-2 px-1 text-[12.5px] font-medium text-muted">{t('set.solid')}</h4>
       <div className="mb-6 px-1">
@@ -379,6 +334,7 @@ function WallpaperTab() {
             hidden
             onChange={(e) => {
               const f = e.target.files?.[0];
+              e.target.value = '';
               if (f) void upload(f);
             }}
           />
@@ -407,7 +363,6 @@ function WallpaperTab() {
 
       <Section title={t('set.effects')}>
         <ToggleRow k="adaptiveColor" label={t('studio.adaptive')} desc={t('studio.adaptiveHint')} />
-        <ToggleRow k="wallpaperDaily" label={t('set.daily')} desc={t('set.daily.desc')} />
         <SliderRow
           k="wallpaperBlur"
           label={t('set.blur')}
@@ -419,58 +374,6 @@ function WallpaperTab() {
         <ToggleRow k="focusBlur" label={t('set.focusBlur')} desc={t('set.focusBlur.desc')} />
       </Section>
     </>
-  );
-}
-
-function Thumb({
-  active,
-  onClick,
-  label,
-  style,
-  image,
-  badge,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  label: string;
-  style?: React.CSSProperties;
-  image?: string;
-  badge?: string;
-  /** 缩略图里的实时预览（动态壁纸） */
-  children?: ReactNode;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={cn(
-        'group relative aspect-[16/10] overflow-hidden rounded-[12px] bg-gradient-to-br from-slate-400/40 to-slate-600/40 shadow-[inset_0_0_0_0.5px_rgb(0_0_0/0.1)] transition-transform active:scale-[0.97]',
-        active && 'ring-[2.5px] ring-accent ring-offset-2 ring-offset-[var(--panel-solid)]',
-      )}
-      style={style}
-    >
-      {children}
-      {image && (
-        <img
-          src={image}
-          alt=""
-          loading="lazy"
-          className="absolute inset-0 size-full object-cover transition-transform duration-500 group-hover:scale-105"
-          onError={(e) => {
-            // 图源不可达时隐藏破图，露出占位底色
-            e.currentTarget.style.display = 'none';
-          }}
-        />
-      )}
-      <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/50 to-transparent px-2 pb-1.5 pt-4 text-left text-[11.5px] font-medium text-white">
-        {label}
-      </span>
-      {badge && (
-        <span className="absolute right-1.5 top-1.5 rounded-full bg-black/35 px-1.5 py-0.5 text-[10px] text-white backdrop-blur">
-          {badge}
-        </span>
-      )}
-    </button>
   );
 }
 
