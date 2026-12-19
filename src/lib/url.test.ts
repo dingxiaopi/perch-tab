@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guessName, hostOf, looksLikeUrl, normalizeUrl } from './url';
+import { guessName, hostOf, isSafeUrl, looksLikeUrl, normalizeUrl } from './url';
 
 describe('url', () => {
   it('detects url-like input', () => {
@@ -15,6 +15,23 @@ describe('url', () => {
     expect(normalizeUrl('github.com')).toBe('https://github.com/');
     expect(normalizeUrl('http://x.cn/a?b=1')).toBe('http://x.cn/a?b=1');
     expect(normalizeUrl('')).toBeNull();
+  });
+  it('rejects every spelling the browser would run as a script', () => {
+    const chars = Array.from({ length: 0x300 }, (_, i) => String.fromCharCode(i));
+    let checked = 0;
+    for (const scheme of ['javascript', 'VBScript', 'data'])
+      for (const ch of chars)
+        for (const at of [0, 1, 4, scheme.length]) {
+          const url = scheme.slice(0, at) + ch + scheme.slice(at) + ':alert(1)';
+          // 以浏览器自己的解析结果为准
+          if (!URL.canParse(url) || !/^(javascript|vbscript|data):$/.test(new URL(url).protocol))
+            continue;
+          checked++;
+          expect(isSafeUrl(url), JSON.stringify(url)).toBe(false);
+          expect(normalizeUrl(url)).toBeNull();
+        }
+    expect(checked).toBeGreaterThan(100);
+    expect(isSafeUrl('vscode://file/a')).toBe(true);
   });
   it('host and name', () => {
     expect(hostOf('https://www.zhihu.com/hot')).toBe('zhihu.com');

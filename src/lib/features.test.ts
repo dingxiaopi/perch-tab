@@ -41,6 +41,14 @@ describe('bookmarks', () => {
     expect(bar.folders[0]!.links).toHaveLength(2);
   });
 
+  it('keeps importing when a name contains broken or odd text', () => {
+    const links = parseBookmarkHtml(
+      `<DL><DT><A HREF="https://a.test/">bad &#99999999;</A>
+       <DT><A HREF="https://b.test/">if a < b then c > d</A></DL>`,
+    ).links;
+    expect(links.map((l) => l.name)).toEqual(['bad \ufffd', 'if a < b then c > d']);
+  });
+
   it('flattens folders, drops empty ones and non-http links', () => {
     const flat = flattenFolders(parseBookmarkHtml(HTML));
     expect(flat.map((f) => [f.path, f.links.length])).toEqual([
