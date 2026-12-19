@@ -1,0 +1,308 @@
+/** 把构建好的扩展装进真实 Chromium，验证新标签页之外的功能。 */
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { chromium, expect, test as base, type BrowserContext, type Worker } from '@playwright/test';
+
+const dist = fileURLToPath(new URL('../.output/chrome-mv3', import.meta.url));
+
+const test = base.extend<{
+  granted: string[];
+  context: BrowserContext;
+  worker: Worker;
+  origin: string;
+}>({
+  /** 预先授予的可选权限：无头浏览器里没法点授权弹窗，改用一份把它们写进必选权限的副本 */
+  granted: [[], { option: true }],
+  context: async ({ granted }, use, info) => {
+    // 每个测试用自己的副本：Chrome 会往扩展目录写 _metadata 规则缓存，
+    // 多个浏览器同时加载同一目录时会互相干扰，偶尔整个扩展都装不上
+    const dir = info.outputPath('extension');
+    cpSync(dist, dir, { recursive: true, filter: (path) => !path.includes('_metadata') });
+    if (granted.length) {
+      const file = dir + '/manifest.json';
+      const manifest = JSON.parse(readFileSync(file, 'utf8'));
+      manifest.permissions.push(...granted);
+      writeFileSync(file, JSON.stringify(manifest));
+    }
+    const context = await chromium.launchPersistentContext('', {
+      channel: 'chromium',
+      locale: 'zh-CN',
+      timezoneId: 'Asia/Shanghai',
+      args: [`--disable-extensions-except=${dir}`, `--load-extension=${dir}`, '--lang=zh-CN'],
+    });
+    await context.route(/^https?:/, (route) =>
+      route.request().url().startsWith('https://page.test/')
+        ? route.fulfill({ contentType: 'text/html', body: '<title>示例文章</title><p>正文</p>' })
+        : route.abort(),
+    );
+    await context.addInitScript(() => {
+      if (!location.protocol.startsWith('chrome-extension') || localStorage.length) return;
+      localStorage.setItem('lifetab:onboarded', '1');
+      localStorage.setItem('lifetab:notify-asked', '1');
+      localStorage.setItem(
+        'lifetab:settings',
+        JSON.stringify({ version: 2, state: { language: 'zh', suggest: false } }),
+      );
+    });
+    await use(context);
+    await context.close();
+  },
+  worker: async ({ context }, use) => {
+    await use(context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker')));
+  },
+  origin: async ({ worker }, use) => use(`chrome-extension://${new URL(worker.url()).host}`),
+});
+
+const stored = (worker: Worker, key: string) =>
+  worker.evaluate(async (k) => (await chrome.storage.local.get(k))[k], key);
+
+test('右键保存的网页和文字，在没有打开新标签页时先进收件箱，打开后并入', async ({
+  context,
+  worker,
+  origin,
+}) => {
+  await worker.evaluate(() => {
+    const click = (info: object, tab?: object) =>
+      (
+        chrome.contextMenus.onClicked as unknown as { dispatch: (...a: unknown[]) => void }
+      ).dispatch(info, tab);
+    click({ menuItemId: 'page', pageUrl: 'https://page.test/a?q=1#x' }, { title: '示例文章' });
+    click({ menuItemId: 'todo', selectionText: '明天 这是选中的原文' });
+    click({ menuItemId: 'link', linkUrl: 'javascript:alert(1)' });
+  });
+  await expect.poll(() => stored(worker, 'perch:inbox')).toHaveLength(2);
+
+  const page = await context.newPage();
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto(origin + '/newtab.html');
+  await expect(page.getByRole('status')).toContainText('已并入从其他网页保存的 2 项');
+  await expect.poll(() => stored(worker, 'perch:inbox')).toBeUndefined();
+  const data = await page.evaluate(() => JSON.parse(localStorage['lifetab:data']).state);
+  expect(data.reading).toMatchObject([
+    { url: 'https://page.test/a?q=1#x', title: '示例文章', read: false },
+  ]);
+  expect(data.todos[0]).toMatchObject({ text: '明天 这是选中的原文', done: false });
+  expect(data.todos[0].due).toBeUndefined();
+
+  // 新标签页开着时立即并入
+  await worker.evaluate(() =>
+    (chrome.contextMenus.onClicked as unknown as { dispatch: (...a: unknown[]) => void }).dispatch({
+      menuItemId: 'link',
+      linkUrl: 'https://page.test/link',
+    }),
+  );
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage['lifetab:data']).state.reading.length))
+    .toBe(2);
+  expect(errors).toEqual([]);
+});
+
+test('页面把搜索内容和提醒同步给后台，取消后闹钟一并取消', async ({ context, worker, origin }) => {
+  const page = await context.newPage();
+  await page.goto(origin + '/newtab.html');
+  await expect.poll(() => stored(worker, 'perch:mirror')).toMatchObject({ lang: 'zh' });
+  expect(
+    ((await stored(worker, 'perch:mirror')) as { items: unknown[] }).items.length,
+  ).toBeGreaterThan(5);
+
+  await page.evaluate(() => {
+    const s = JSON.parse(localStorage['lifetab:settings']);
+    s.state.notify = true;
+    localStorage['lifetab:settings'] = JSON.stringify(s);
+  });
+  await page.reload();
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.getByRole('combobox').fill('25分钟');
+  await page.getByRole('combobox').press('Enter');
+  const alarms = () => worker.evaluate(async () => (await chrome.alarms.getAll()).length);
+  await expect.poll(alarms).toBe(1);
+  await page.getByRole('dialog', { name: '番茄钟' }).getByLabel('重置').click();
+  await expect.poll(alarms).toBe(0);
+});
+
+test('工具栏弹窗：保存当前网页、识别待办日期，并与新标签页实时同步', async ({
+  context,
+  origin,
+}) => {
+  const tab = await context.newPage();
+  await tab.goto(origin + '/newtab.html');
+  const popup = await context.newPage();
+  await popup.setViewportSize({ width: 340, height: 420 });
+  // 测试里弹窗开在普通标签页中，当前网页需要替换成示例页面
+  await popup.addInitScript(() => {
+    chrome.tabs.query = (async () => [
+      { url: 'https://page.test/a', title: '示例文章' },
+    ]) as unknown as typeof chrome.tabs.query;
+  });
+  const errors: string[] = [];
+  popup.on('pageerror', (e) => errors.push(e.message));
+  await popup.goto(origin + '/popup.html');
+  await expect(popup.getByText('示例文章')).toBeVisible();
+  await popup.getByRole('button', { name: '稍后读' }).click();
+  await expect(popup.getByRole('button', { name: '已保存' })).toBeDisabled();
+  await popup.getByRole('combobox', { name: '存到项目' }).selectOption('new');
+  await expect(popup.getByRole('status').last()).toContainText('已存到「示例文章」');
+  const input = popup.getByPlaceholder(/记一条待办/);
+  await input.fill('今天 写总结');
+  await input.press('Enter');
+  await expect(popup.getByRole('listitem')).toContainText('写总结');
+  if (process.env.SHOTS) await popup.screenshot({ path: process.env.SHOTS + '/popup.png' });
+
+  const state = (key: string) =>
+    tab.evaluate((k) => JSON.parse(localStorage[k] ?? 'null')?.state, key);
+  await expect.poll(async () => (await state('lifetab:data'))?.todos[0].text).toBe('写总结');
+  await expect.poll(async () => (await state('lifetab:projects'))?.items[0].links.length).toBe(1);
+  await tab.bringToFront();
+  await tab.getByRole('button', { name: '稍后读', exact: true }).click();
+  await expect(tab.getByRole('dialog').getByRole('link')).toContainText('示例文章');
+  expect(errors).toEqual([]);
+});
+
+test.describe('已授予可选权限', () => {
+  test.use({ granted: ['tabs', 'notifications'] });
+
+  test('切换工作区：先存再关，固定的标签页和目标项目已打开的网页不动', async ({
+    context,
+    worker,
+    origin,
+  }) => {
+    const page = await context.newPage();
+    await page.goto(origin + '/newtab.html');
+    await page.evaluate(() => {
+      const links = ['https://page.test/target', 'https://page.test/shared'].map((url) => ({
+        url,
+        title: url,
+      }));
+      localStorage['lifetab:projects'] = JSON.stringify({
+        version: 1,
+        state: { items: [{ id: 'p', name: '目标项目', next: '', links, updatedAt: 1 }] },
+      });
+    });
+    await page.reload();
+    // 由 Playwright 打开：后台脚本新建的后台标签页偶尔不会被它接管，一直停在未加载状态
+    for (const path of ['old-1', 'old-2', 'shared', 'pinned'])
+      await (await context.newPage()).goto('https://page.test/' + path);
+    await worker.evaluate(async () => {
+      const [tab] = await chrome.tabs.query({ url: 'https://page.test/pinned' });
+      await chrome.tabs.update(tab!.id!, { pinned: true });
+    });
+    await page.bringToFront();
+    const urls = () =>
+      worker.evaluate(async () =>
+        (await chrome.tabs.query({}))
+          .map((x) => x.url || x.pendingUrl || '')
+          .filter((x) => x.includes('page.test'))
+          .map((x) => x.split('/').pop())
+          .sort(),
+      );
+    await expect.poll(urls).toEqual(['old-1', 'old-2', 'pinned', 'shared']);
+
+    await page.getByRole('button', { name: '接着做', exact: true }).click();
+    const d = page.getByRole('dialog', { name: '接着做' });
+    await d.getByRole('button', { name: '切换到这里' }).click();
+    await expect(d).toContainText('当前窗口的 2 个网页会先存进项目');
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/switch.png' });
+    await d.getByRole('button', { name: '收起 2 个并切换' }).click();
+    await expect.poll(urls).toEqual(['pinned', 'shared', 'target']);
+    const projects = await page.evaluate(
+      () => JSON.parse(localStorage['lifetab:projects']).state.items,
+    );
+    expect(projects).toHaveLength(2);
+    expect(
+      projects
+        .find((x: { id: string }) => x.id !== 'p')
+        .links.map((x: { url: string }) => x.url)
+        .sort(),
+    ).toEqual(['https://page.test/old-1', 'https://page.test/old-2']);
+  });
+
+  test('地址栏：按拼音打开网站，或直接记一条待办', async ({ context, worker, origin }) => {
+    await worker.evaluate(async () => {
+      await chrome.storage.local.set({
+        'perch:mirror': {
+          lang: 'zh',
+          engine: 'https://search.test/?q=%s',
+          items: [{ title: '示例文章', url: 'https://page.test/found' }],
+        },
+      });
+      const enter = (text: string) =>
+        (
+          chrome.omnibox.onInputEntered as unknown as { dispatch: (...a: unknown[]) => void }
+        ).dispatch(text, 'newForegroundTab');
+      enter('slwz');
+      enter('没有匹配');
+      enter('待办 明天 买菜');
+    });
+    await expect
+      .poll(() =>
+        worker.evaluate(async () =>
+          (await chrome.tabs.query({}))
+            .map((x) => x.pendingUrl || x.url || '')
+            .filter((x) => x.includes('.test/'))
+            .sort(),
+        ),
+      )
+      .toEqual([
+        'https://page.test/found',
+        'https://search.test/?q=' + encodeURIComponent('没有匹配'),
+      ]);
+    await expect.poll(() => stored(worker, 'perch:inbox')).toHaveLength(1);
+    const page = await context.newPage();
+    await page.goto(origin + '/newtab.html');
+    await expect
+      .poll(() =>
+        page.evaluate(() => JSON.parse(localStorage['lifetab:data'] ?? 'null')?.state.todos[0]),
+      )
+      .toMatchObject({ text: '买菜', due: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
+  });
+
+  test('关掉所有栖点页面，到点仍会发系统通知，且只发一次', async ({ context, worker, origin }) => {
+    // 正式安装的扩展，闹钟最短间隔是 30 秒；本地加载的没有这个限制，这里仍留足时间
+    test.setTimeout(75_000);
+    const other = await context.newPage();
+    await other.goto('https://page.test/');
+    const page = await context.newPage();
+    await page.goto(origin + '/newtab.html');
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage['lifetab:settings']);
+      s.state.notify = true;
+      localStorage['lifetab:settings'] = JSON.stringify(s);
+      localStorage['lifetab:data'] = JSON.stringify({
+        version: 1,
+        state: {
+          pomodoro: {
+            mode: 'focus',
+            endAt: Date.now() + 5000,
+            remaining: 0,
+            durations: { focus: 25, short: 5, long: 15 },
+            doneToday: 0,
+            doneDay: '',
+          },
+        },
+      });
+    });
+    await page.reload();
+    await expect.poll(() => stored(worker, 'perch:scheduled')).toHaveLength(1);
+    await page.close();
+    const shown = () =>
+      worker.evaluate(async () => Object.keys(await chrome.notifications.getAll()).length);
+    expect(await shown()).toBe(0);
+    await expect.poll(shown, { timeout: 45_000 }).toBe(1);
+    expect(await stored(worker, 'perch:scheduled')).toEqual([]);
+
+    // 再打开时页面自己结算，不会再通知一遍
+    await worker.evaluate(async () => {
+      for (const id of Object.keys(await chrome.notifications.getAll()))
+        await chrome.notifications.clear(id);
+    });
+    const again = await context.newPage();
+    await again.goto(origin + '/newtab.html');
+    await expect
+      .poll(() =>
+        again.evaluate(() => JSON.parse(localStorage['lifetab:data']).state.pomodoro.endAt),
+      )
+      .toBeNull();
+    expect(await shown()).toBe(0);
+  });
+});

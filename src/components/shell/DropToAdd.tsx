@@ -5,11 +5,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
 import { Plus } from 'lucide-react';
-import { lookupBrand, siteName } from '@/data/sites';
 import { t } from '@/i18n';
-import { allSites } from '@/lib/layout';
-import { guessName, hostOf, normalizeUrl, urlKey } from '@/lib/url';
-import { uid } from '@/lib/utils';
+import { normalizeUrl } from '@/lib/url';
+import { addLinkToDesktop } from '@/store/addLink';
 import { activeGroup, useDesktop } from '@/store/desktop';
 import { useUI } from '@/store/ui';
 
@@ -72,19 +70,7 @@ export function DropToAdd() {
       const got = readDrop(e.dataTransfer!);
       const ui = useUI.getState();
       if (!got) return ui.toast(t('drop.invalid'));
-      const desk = useDesktop.getState();
-      const group = activeGroup(desk);
-      if (allSites([group]).some((s) => urlKey(s.url) === urlKey(got.url)))
-        return ui.toast(t('drop.exists', { group: group.name }));
-      const brand = lookupBrand(hostOf(got.url));
-      const name =
-        (brand?.name && siteName({ name: brand.name })) || got.title || guessName(got.url);
-      desk.checkpoint();
-      desk.addItem({ id: uid('s'), type: 'site', name, url: got.url, icon: { mode: 'auto' } });
-      ui.toast(t('common.added', { name }), {
-        label: t('common.undo'),
-        run: () => useDesktop.getState().undo(),
-      });
+      addLinkToDesktop(got);
     };
     window.addEventListener('dragenter', onEnter);
     window.addEventListener('dragover', onOver);
