@@ -21,6 +21,8 @@ import {
   fetchSuggestions,
   type SearchEngine,
 } from '@/lib/search';
+import { pinyinIndex } from '@/lib/pinyin';
+import { usePinyinReady } from '@/lib/usePinyin';
 import { hostOf, looksLikeUrl, normalizeUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { useData } from '@/store/data';
@@ -60,6 +62,7 @@ export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
 
   const [q, setQ] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
+  const pinyinReady = usePinyinReady(q.length > 0);
   const [active, setActive] = useState(-1);
   const [enginePicker, setEnginePicker] = useState(false);
   const engine = engines.find((e) => e.id === engineId) ?? engines[0]!;
@@ -96,14 +99,18 @@ export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
       if (out.length >= 3) break;
       const key = site.url;
       if (seen.has(key)) continue;
-      if (site.name.toLowerCase().includes(query) || hostOf(site.url).includes(query)) {
+      if (
+        site.name.toLowerCase().includes(query) ||
+        hostOf(site.url).includes(query) ||
+        (query.length > 1 && pinyinIndex(query, site.name) !== null)
+      ) {
         seen.add(key);
         out.push({ kind: 'site', site });
       }
     }
     for (const text of suggestions) out.push({ kind: 'suggest', text });
     return out;
-  }, [q, suggestions, history, historyOn, groups]);
+  }, [q, suggestions, history, historyOn, groups, pinyinReady]);
 
   useEffect(() => setActive(-1), [entries]);
 

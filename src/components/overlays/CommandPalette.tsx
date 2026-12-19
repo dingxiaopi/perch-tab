@@ -38,6 +38,7 @@ import { startFocus } from '@/lib/focus';
 import { calculate } from '@/lib/quickActions';
 import { GRADIENTS, rotateWallpaper, dayNumber } from '@/data/wallpapers';
 import { bestScore } from '@/lib/fuzzy';
+import { usePinyinReady } from '@/lib/usePinyin';
 import { buildSearchUrl } from '@/lib/search';
 import { hostOf, looksLikeUrl, normalizeUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
@@ -414,6 +415,7 @@ export function CommandPalette({ query: initial }: { query?: string }) {
   useEscape(close);
   useFocusRestore(ref);
 
+  const pinyinReady = usePinyinReady();
   const results = useMemo<Command[]>(() => {
     const localOnly = initial !== undefined || q.startsWith('/');
     const query = q.replace(/^\//, '').trim();
@@ -426,8 +428,7 @@ export function CommandPalette({ query: initial }: { query?: string }) {
         .map((c) => ({ c, s: bestScore(query, [c.title, ...(c.keywords ?? [])]) }))
         .filter((x): x is { c: Command; s: number } => x.s !== null)
         .sort((a, b) => b.s - a.s)
-        .slice(0, limit)
-        .map((x) => x.c);
+        .slice(0, limit);
 
     const out: Command[] = [];
     const task = /^(?:待办|todo)[:：\s]+(.+)$/i.exec(query)?.[1]?.trim();
@@ -486,7 +487,11 @@ export function CommandPalette({ query: initial }: { query?: string }) {
           run: (newTab) => openUrl(url, newTab || undefined),
         });
     }
-    out.push(...rank(local, 6), ...rank(sites, 8), ...rank(groups, 3), ...rank(actions, 5));
+    // 长句里很容易零散地凑齐几个字母，只有这种弱匹配的区块排到后面，别抢走回车
+    const sections = [rank(local, 6), rank(sites, 8), rank(groups, 3), rank(actions, 5)];
+    const strong = (list: { s: number }[]) => Number((list[0]?.s ?? 0) >= 100);
+    sections.sort((a, b) => strong(b) - strong(a));
+    out.push(...sections.flat().map((x) => x.c));
     if (!localOnly && !task)
       out.push({
         id: 'web-search',
@@ -500,7 +505,7 @@ export function CommandPalette({ query: initial }: { query?: string }) {
         run: (newTab) => openUrl(buildSearchUrl(engine, query), newTab || undefined),
       });
     return out;
-  }, [q, sites, groups, actions, engine, local, initial]);
+  }, [q, sites, groups, actions, engine, local, initial, pinyinReady]);
 
   useEffect(() => setActive(0), [q]);
   useEffect(() => {
