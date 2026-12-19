@@ -1,6 +1,7 @@
 import { SceneSchedule } from '@/components/shell/SceneSchedule';
 import { ResumeProject } from '@/components/shell/ResumeProject';
 import { useFocusClock } from '@/lib/focus';
+import { dailySnapshot } from '@/lib/snapshots';
 import { startReminders } from '@/store/reminders';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
@@ -43,6 +44,7 @@ export function App() {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 600));
     idle(() => {
       preloadModals();
+      void dailySnapshot();
       // 同步引擎只在插件版且用户开启时加载
       if (isExtension) void import('@/store/cloud').then((m) => m.initCloudSync());
     });

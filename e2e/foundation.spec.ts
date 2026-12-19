@@ -43,6 +43,47 @@ test('拼音能找到中文站名', async ({ page }) => {
   await expect(page.getByRole('option').first()).toContainText('微博');
 });
 
+test('自动备份可以恢复，恢复前的数据也会另存', async ({ page, errors }) => {
+  await ready(page);
+  const openData = async () => {
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('button', { name: '数据', exact: true }).click();
+  };
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        // 抢在应用之前打开会建出一个空库，所以先确认它已经存在
+        if (!(await indexedDB.databases()).some((x) => x.name === 'lifetab')) return 0;
+        return new Promise<number>((resolve) => {
+          const req = indexedDB.open('lifetab');
+          req.onsuccess = () => {
+            const db = req.result;
+            const keys = db.transaction('blobs').objectStore('blobs').getAllKeys();
+            keys.onsuccess = () => {
+              db.close();
+              resolve(keys.result.length);
+            };
+          };
+        });
+      }),
+    )
+    .toBe(1);
+  await page.evaluate(() => {
+    const desk = JSON.parse(localStorage['lifetab:desktop']);
+    desk.state.groups[0].items = desk.state.groups[0].items.slice(0, 1);
+    localStorage['lifetab:desktop'] = JSON.stringify(desk);
+  });
+  await page.reload();
+  await expect(page.locator('[data-tile-id="b"]')).toHaveCount(0);
+  await openData();
+  const section = page.locator('section').filter({ hasText: '自动备份' });
+  await section.getByRole('button', { name: '恢复', exact: true }).click();
+  await section.getByRole('button', { name: '替换当前数据' }).click();
+  await expect(page.locator('[data-tile-id="b"]')).toHaveCount(1);
+  await expect(section).toContainText('导入、恢复或重置前的备份');
+  expect(errors).toEqual([]);
+});
+
 test('专注完成后写入记录，并显示本周合计', async ({ page, errors }) => {
   await page.clock.install({ time: new Date('2026-12-16T10:00:00+08:00') });
   await ready(page);

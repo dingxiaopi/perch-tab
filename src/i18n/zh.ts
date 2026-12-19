@@ -957,6 +957,15 @@ export const zh = {
   'focus.minutes': '{m} 分钟',
   'focus.hours': '{h} 小时',
   'focus.hoursMinutes': '{h} 小时 {m} 分',
+  'set.snapshot': '自动备份',
+  'set.snapshot.auto': '每日自动备份',
+  'set.snapshot.change': '导入、恢复或重置前的备份',
+  'set.snapshot.restore': '恢复',
+  'set.snapshot.confirm': '替换当前数据',
+  'set.snapshot.restored': '已恢复，当前数据也已另存一份',
+  'set.snapshot.empty': '还没有自动备份，每天首次打开时会存一份，只保存在本机',
+  'crash.snapshot': '恢复最近的自动备份',
+  'crash.confirmSnapshot': '用最近一份自动备份替换当前数据？',
 };
 
 export type Messages = typeof zh;

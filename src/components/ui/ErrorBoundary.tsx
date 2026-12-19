@@ -4,7 +4,8 @@
  * - 根部兜底页提供「重新加载 / 导出备份 / 恢复默认布局」，保证数据总能救回来。
  */
 import { Component, type ErrorInfo, type ReactNode } from 'react';
-import { clearAllData, exportBackup, resetLayout } from '@/lib/backup';
+import { clearAllData, exportBackup, parseBackup, resetLayout, writeBackup } from '@/lib/backup';
+import { listSnapshots, readSnapshot } from '@/lib/snapshots';
 import { t } from '@/i18n';
 
 interface Props {
@@ -80,6 +81,23 @@ export function AppCrash({ error }: { error: Error }) {
           </button>
           <button className={btn} onClick={exportBackup}>
             {t('crash.export')}
+          </button>
+          <button
+            className={btn}
+            onClick={async () => {
+              // 当前数据可能正是崩溃原因，恢复前不再自动保存它，需要时先点「导出备份」
+              try {
+                const text = await readSnapshot((await listSnapshots())[0]?.key ?? '');
+                if (!text) return alert(t('set.snapshot.empty'));
+                if (!confirm(t('crash.confirmSnapshot'))) return;
+                writeBackup(parseBackup(text));
+                location.reload();
+              } catch {
+                alert(t('set.importFailed'));
+              }
+            }}
+          >
+            {t('crash.snapshot')}
           </button>
           <button
             className={btn}

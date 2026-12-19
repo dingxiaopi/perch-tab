@@ -961,4 +961,14 @@ export const en: Messages = {
   'focus.minutes': '{m} min',
   'focus.hours': '{h} h',
   'focus.hoursMinutes': '{h} h {m} min',
+  'set.snapshot': 'Automatic backups',
+  'set.snapshot.auto': 'Daily automatic backup',
+  'set.snapshot.change': 'Saved before an import, restore or reset',
+  'set.snapshot.restore': 'Restore',
+  'set.snapshot.confirm': 'Replace current data',
+  'set.snapshot.restored': 'Restored. Your previous data was saved too',
+  'set.snapshot.empty':
+    'No automatic backups yet. One is saved on this device the first time you open Perch each day',
+  'crash.snapshot': 'Restore latest automatic backup',
+  'crash.confirmSnapshot': 'Replace current data with the latest automatic backup?',
 };
