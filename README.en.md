@@ -46,7 +46,19 @@ The repo ships with a [GitHub Pages workflow](.github/workflows/pages.yml). Push
 - **Scheduled switching** Pick a group for every day, weekdays or weekends, based on local time. A new tab opens the latest rule that has already fired today; at the same time of day, a rule with a specific date range wins. A manual switch sticks until the next rule fires, and switching waits while you're editing or dragging. Delete all rules to turn it off.
 - **Per-group wallpaper and colors** Each group can use a built-in gradient, or follow the global wallpaper and its daily rotation. With adaptive colors on, the accent is sampled locally and light backgrounds get a darker overlay. Videos, cross-origin images whose pixels can't be read, and backgrounds without a clear hue use the default accent.
 
-- **Pick up where you left off**: The "Projects" sidebar keeps web pages, a next step and linked to-dos for each project. Leave a note when you start a focus session, pause or wrap up, and the most recent project appears under the search box in your next new tab. Projects live on this device, are included in JSON backups, and are not synced across devices.
+- **Today**: Click "Today" in the sidebar to see overdue and current to-dos, the next 7 days, countdowns, your latest project, focus history and a random unread article on one screen. Move everything overdue to today at once, or push a single task to tomorrow.
+- **Calendar subscriptions**: Open "Calendar subscriptions" from Today or the month view, then paste an ICS address from Google, iCloud or Outlook, or import an `.ics` file. Events show up in Today and the month view and refresh hourly. Addresses and events stay on this device. The extension asks for access only to the site you enter; most calendars block web pages, so the web app usually needs a file.
+- **Custom data widget**: Enter an https address that returns JSON, pick the number, text or list to show, and it appears on your desktop, refreshed every 10 minutes. Content is shown as plain text and no outside code runs. The web app can only read APIs that allow cross-origin requests.
+- **To-dos in plain language**: Type `report Friday`, `call mom tomorrow 3pm` or `water plants every Monday` in any to-do field or the command palette. Dates, times and repeats are recognized at the start or end of the text; click "Keep as text" if it guessed wrong. Completing a repeating task creates the next one.
+- **Reminders**: Get a system notification when a timer ends or a timed to-do is due. Turn it on in Settings → General, or from the prompt the first time you need it. The extension reminds you even with every new tab closed; the web app needs an open tab.
+- **Extension: useful outside the new tab**
+  - Right-click a page, link or selected text to save it to Read later, the current project or your to-dos. `Alt+Shift+S` saves the current page
+  - Click the toolbar icon (`Alt+Shift+P`) to save the page, add a to-do, check today and start focusing
+  - Type `p` and a space in the address bar to open your sites, reading list and project pages, or enter `todo report Friday`
+- **Pinyin search**: `weibo` and `wb` both find 微博, in the search box, the command palette and the address bar. Matching happens on your device.
+- **Focus history**: The Pomodoro detail shows a 16-week heatmap, this week against last week, and time per project. Stored on this device only.
+- **Switch workspaces** (extension): "Switch to this" in a project saves the pages in the current window to a project you choose, closes their tabs, then opens the target project. Pages are saved before anything closes, tabs stay if a page fails to open, and pinned tabs are left alone. Unsubmitted content in those pages is lost.
+- **Pick up where you left off**: The "Projects" sidebar keeps web pages, a next step, notes and to-dos for each project, and archives each wrap-up note in a progress log. Leave a note when you start a focus session, pause or wrap up, and the most recent project appears under the search box in your next new tab. Projects live on this device, are included in JSON backups, and are not synced across devices.
 - **Tab stash**: Both the web app and the extension accept a paste of several URLs. In the extension, "Collect tabs from this window" asks for tab permission only when you click it, lets you review and tick tabs before saving, and never closes the originals. Only HTTP(S) pages are stashed, and paths, query strings and anchors are kept when deduplicating. With permission granted, the extension skips pages already open in the current window; in the web app, opening many links at once may be limited by the browser's pop-up settings. Backups contain full URLs, so watch for private information in links.
 - **Local search**: Press `/`, or start your query with `/` in the search box. Nothing is sent for suggestions and nothing is saved to search history. It finds sites, groups, desktop widgets, to-dos, note text, read-later links, countdowns and projects (including next steps, page titles and URLs). In the command palette or local search, type `todo Send draft Friday` to jot a to-do, `25 min` to start a focus session, or `(128+32)*3` to calculate and press Enter to copy.
 - **Start-up group**: Settings → General → New tab can remember the last group. Off by default.
@@ -77,7 +89,8 @@ The repo ships with a [GitHub Pages workflow](.github/workflows/pages.yml). Push
 - **Site library**: 80+ popular sites one click away, with brand logos bundled locally — no network requests
 - **Chinese and English**: Follows your browser language, or switch in Settings. English users get their own default layout (YouTube, Reddit, Gmail…) and holidays,
   and the lunar calendar library isn't loaded by default
-- **Cross-device sync** (extension, optional): Uses your browser's built-in sync and never touches a Perch server; search history and local images stay on the device
+- **Cross-device sync** (extension, optional): Uses your browser's built-in sync and never touches a Perch server; search history, focus history and local images stay on the device. Changes from two devices are merged item by item, and if both edit the same note, both versions are kept
+- **Automatic backups**: One copy a day is saved on this device (the latest 7 are kept), plus one before each import, restore, layout reset or when sync is turned on. Restore them in Settings → Data. Clearing browser data removes them too, so still export important data now and then
 - **Your data**: Import and export JSON backups (fully validated before import, so a bad file never overwrites what you have); changes sync live between open new tabs
 - **Resilience**: Everything read from storage is validated and repaired, and a failing widget only affects itself. If the whole page ever crashes, a fallback screen lets you export a backup or reset to defaults in one click
 
@@ -111,7 +124,9 @@ npm run test:e2e
 src/
   store/        zustand state: desktop (groups and icons), settings, data (widget data), ui (transient state)
                 storage.ts: persistence (writes batched every 200ms; tells the user when storage is full instead of silently dropping data)
-                cloud.ts: optional cross-device sync (chrome.storage.sync, compressed and chunked)
+                cloud.ts: optional cross-device sync (chrome.storage.sync, compressed and chunked, three-way merge in lib/merge3.ts)
+                bridge.ts: takes in the background inbox and mirrors searchable items
+  entrypoints/  background.ts (context menus, address bar, reminders), popup, newtab
   i18n/         translations: zh.ts is the single source of keys; en.ts fails to compile if a key is missing
   lib/layout.ts pure layout functions: move, merge, folder cleanup (unit tested)
   lib/schema.ts validation and repair of persisted data (unit tested)
@@ -127,6 +142,7 @@ src/
   The default layout is arranged automatically with CSS Grid.
 - **Drag and drop**: A custom Pointer Events engine rather than HTML5 DnD, for a ghost that tracks the pointer, make-way animations and hover-to-merge.
 - **First paint**: `public/boot.js` paints a snapshot of the last wallpaper before any scripts load, so a new tab never flashes white.
+- **Background and pages**: The background script cannot read localStorage, so the two sides exchange an inbox, a reminder list and a search mirror through `chrome.storage.local`. See `lib/bridge.ts`.
 - **Bundle size**: Dialogs, widgets, the lunar library and the animation engine are all loaded on demand; the lunar library loads only when lunar dates are on or a lunar countdown exists.
 - **Fault tolerance**: The root, every widget and every dialog have their own error boundary. If an extension update leaves an old page unable to load a chunk, it asks you to refresh instead of going blank.
 - **Security**: Executable schemes such as `javascript:` and `data:` are blocked at input, on load and when opening links.
@@ -139,7 +155,9 @@ Don't call `t()` directly in module-level constants (it's evaluated only once at
 ## Data and privacy
 
 - Perch needs no account. Your layout, notes, projects and the rest are stored in your browser by default. The web app, the extension and different domains each keep separate data. Export a JSON backup and keep it somewhere safe before moving between them.
-- In the extension, you can turn on browser sync manually; it uses `chrome.storage.sync`. Projects, search history and local images are not synced. Permissions are requested only when you read bookmarks or stash tabs.
+- In the extension, you can turn on browser sync manually; it uses `chrome.storage.sync`. Projects, search history, focus history, calendar subscriptions, custom data addresses and local images are not synced. JSON backups include calendar and custom data addresses, which may contain private tokens, so do not share them publicly.
+- The extension reads the current page's title and URL only when you click its icon, use its context menu or press its shortcut. It injects no scripts and keeps no browsing history. Permissions for bookmarks, tabs and notifications are requested only when you use those features.
+- For address bar search, the extension keeps a local copy of the titles and URLs of your sites, reading list and projects for the background script. It is never uploaded.
 - Searches and search suggestions may send what you type to the corresponding service. Use `/` local search to look things up on your device. When the web app fetches an icon for a site that isn't built in, it sends the site's origin to Google.
 - Online features call third-party services on demand, including Open-Meteo, Frankfurter, Bing, Baidu, Hitokoto, Unsplash, the App Store and trending-list providers. Weather requests send the location you chose. Availability and update frequency of these services may change.
 - In the web app, the Chinese trending lists use [UAPI](https://uapis.cn/docs/api-reference/get-misc-hotboard?type=weibo); you can also point it at your own DailyHotApi instance. GitHub Trending uses snapshots from [github-trending-data](https://github.com/chenrongjian/github-trending-data), and the detail view shows when the snapshot was taken.
