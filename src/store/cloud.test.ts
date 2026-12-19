@@ -61,6 +61,8 @@ const flushAsync = () => new Promise((r) => setTimeout(r, 0));
 beforeEach(() => {
   useDesktop.setState({ groups: groups(site('a'), site('b')), activeGroupId: 'g1', undoStack: [] });
   useCloud.setState({ device: 'this-device', syncedAt: {}, error: null });
+  for (const ns of ['desktop', 'settings', 'data'])
+    localStorage.removeItem('lifetab:cloud-base:' + ns);
   discardPendingWrites();
 });
 
@@ -214,5 +216,156 @@ describe('cloud sync', () => {
     await writeAsOtherDevice(area, 'settings', { iconSize: 80, evil: true });
     await sync.pull('settings', true);
     expect(useSettings.getState().iconSize).toBe(80);
+  });
+});
+
+describe('merging edits from two devices', () => {
+  const todo = (id: string, p: object = {}) => ({ id, text: id, done: false, createdAt: 1, ...p });
+  const todos = () => useData.getState().todos.map((x) => x.id);
+
+  /** 一台设备：切换到它时载入它自己的本机数据，离开时存回去 */
+  function device(name: string, area: SyncArea) {
+    const sync = new CloudSync(area);
+    let state = { data: useData.getState(), groups: useDesktop.getState().groups, at: {} };
+    let baseline: Record<string, string> = {};
+    const keys = ['desktop', 'settings', 'data'].map((ns) => 'lifetab:cloud-base:' + ns);
+    return async <T>(fn: (sync: CloudSync) => T | Promise<T>): Promise<T> => {
+      useData.setState(state.data);
+      useDesktop.setState({ groups: state.groups });
+      useCloud.setState({ device: name, syncedAt: state.at });
+      for (const k of keys)
+        if (baseline[k]) localStorage.setItem(k, baseline[k]);
+        else localStorage.removeItem(k);
+      const result = await fn(sync);
+      state = {
+        data: useData.getState(),
+        groups: useDesktop.getState().groups,
+        at: useCloud.getState().syncedAt,
+      };
+      baseline = Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k) ?? '']));
+      sync.stop();
+      return result;
+    };
+  }
+
+  async function pair(area = fakeArea()) {
+    useData.setState({ todos: [todo('a'), todo('b')], notes: {} });
+    const A = device('A', area);
+    const B = device('B', area);
+    await A((s) => s.reconcile());
+    await B((s) => s.reconcile({ preferRemote: true }));
+    await A((s) => s.reconcile());
+    return { area, A, B };
+  }
+
+  it('keeps additions, edits and deletions made on both devices while apart', async () => {
+    const { A, B } = await pair();
+    await A(() =>
+      useData.setState({ todos: [todo('from-a'), todo('a', { done: true }), todo('b')] }),
+    );
+    await B(() => useData.setState({ todos: [todo('from-b'), todo('a')] })); // 删除 b
+    await A((s) => s.reconcile());
+    await B((s) => s.reconcile());
+    await A((s) => s.reconcile());
+    const a = await A(() => useData.getState().todos);
+    const b = await B(() => useData.getState().todos);
+    expect(a.map((x) => x.id).sort()).toEqual(['a', 'from-a', 'from-b']);
+    expect(a.find((x) => x.id === 'a')!.done).toBe(true);
+    expect(b).toEqual(a);
+  });
+
+  it('survives Chrome replacing an offline upload with the other device’s version', async () => {
+    const { area, A, B } = await pair();
+    const before = new Map(area.m);
+    // A 离线：上传只进了本地缓存，没有到服务器
+    await A((s) => {
+      useData.setState({ todos: [todo('offline'), todo('a'), todo('b')] });
+      return s.push('data');
+    });
+    area.m.clear();
+    for (const [k, v] of before) area.m.set(k, v);
+    await B((s) => {
+      useData.setState({ todos: [todo('online'), todo('a'), todo('b')] });
+      return s.push('data');
+    });
+    // A 联网，缓存被换成 B 的版本
+    await A((s) => s.reconcile());
+    expect((await A(todos)).sort()).toEqual(['a', 'b', 'offline', 'online']);
+    await B((s) => s.reconcile());
+    expect((await B(todos)).sort()).toEqual(['a', 'b', 'offline', 'online']);
+  });
+
+  it('does not bring back a task the other device deleted after seeing it', async () => {
+    const { A, B } = await pair();
+    await A((s) => {
+      useData.setState({ todos: [todo('x'), todo('a'), todo('b')] });
+      return s.push('data');
+    });
+    await B(async (s) => {
+      await s.reconcile();
+      useData.setState({ todos: useData.getState().todos.filter((t) => t.id !== 'x') });
+      await s.push('data');
+    });
+    await A((s) => s.reconcile());
+    expect(await A(todos)).toEqual(['a', 'b']);
+  });
+
+  it('merges before uploading when the other device wrote in the meantime', async () => {
+    const { A, B } = await pair();
+    await B((s) => {
+      useData.setState({ todos: [todo('b1'), ...useData.getState().todos] });
+      return s.push('data');
+    });
+    await A((s) => {
+      useData.setState({ todos: [todo('a1'), ...useData.getState().todos] });
+      return s.push('data');
+    });
+    await B((s) => s.reconcile());
+    expect((await B(todos)).sort()).toEqual(['a', 'a1', 'b', 'b1']);
+  });
+
+  it('keeps both versions of a note edited on both devices', async () => {
+    const { A, B } = await pair();
+    const note = (text: string) => useData.setState({ notes: { n: { text, color: 'pink' } } });
+    await A((s) => (note('甲写的'), s.reconcile()));
+    await B((s) => (note('乙写的'), s.reconcile()));
+    expect(await B(() => useData.getState().notes.n!.text)).toBe('甲写的\n\n———\n\n乙写的');
+  });
+
+  it('merges desktops without duplicating an icon moved on both devices', async () => {
+    const area = fakeArea();
+    const two = (g1: SiteItem[], g2: SiteItem[]): Group[] => [
+      { id: 'g1', name: 'A', icon: 'home', items: g1 },
+      { id: 'g2', name: 'B', icon: 'home', items: g2 },
+      { id: 'g3', name: 'C', icon: 'home', items: [] },
+    ];
+    useDesktop.setState({ groups: two([site('a'), site('b')], []) });
+    const { A, B } = await pair(area);
+    await A((s) => {
+      useDesktop.setState({ groups: two([site('b'), site('new')], [site('a')]) });
+      return s.reconcile();
+    });
+    await B((s) => {
+      const next = two([site('b')], []);
+      next[2]!.items = [site('a')];
+      useDesktop.setState({ groups: next });
+      return s.reconcile();
+    });
+    const all = await B(() => useDesktop.getState().groups.map((g) => g.items.map((x) => x.id)));
+    expect(all).toEqual([['b', 'new'], ['a'], []]);
+  });
+
+  it('settles: nothing left to upload after both devices agree', async () => {
+    const { area, A, B } = await pair();
+    await A(() => useData.setState({ todos: [todo('1'), ...useData.getState().todos] }));
+    await B(() => useData.setState({ todos: [todo('2'), ...useData.getState().todos] }));
+    for (let i = 0; i < 3; i++) {
+      await A((s) => s.reconcile());
+      await B((s) => s.reconcile());
+    }
+    const sets = area.sets;
+    await A((s) => s.reconcile());
+    await B((s) => s.reconcile());
+    expect(area.sets).toBe(sets);
   });
 });
