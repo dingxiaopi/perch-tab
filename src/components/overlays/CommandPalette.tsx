@@ -7,6 +7,7 @@ import { m as motion } from 'motion/react';
 import {
   ArrowRightLeft,
   BookOpen,
+  CalendarCheck,
   Calculator,
   ListTodo,
   PanelsTopLeft,
@@ -128,6 +129,15 @@ function useCommands(): { sites: Command[]; groups: Command[]; actions: Command[
         keywords: ['收纳', '项目', '标签页', 'projects', 'tabs', 'resume'],
         icon: icon(PanelsTopLeft),
         run: () => ui().openModal({ type: 'projects' }),
+      },
+      {
+        id: 'a:today',
+        section: 'actions',
+        title: t('today.title'),
+        subtitle: t('today.sub'),
+        keywords: ['today', 'agenda', 'review', '今天', '日程', '安排', '回顾'],
+        icon: icon(CalendarCheck),
+        run: () => ui().openModal({ type: 'today' }),
       },
       {
         id: 'a:add',
