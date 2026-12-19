@@ -3,6 +3,7 @@ import { useData } from '@/store/data';
 import { useProjects } from '@/store/projects';
 import { useUI } from '@/store/ui';
 import { t } from '@/i18n';
+import { FocusHistory } from '@/components/ui/FocusHistory';
 
 export default function PomodoroPanel() {
   const id = useData((s) => s.pomodoro.projectId);
@@ -20,6 +21,7 @@ export default function PomodoroPanel() {
       <div className="h-48 rounded-[22px] bg-gradient-to-br from-indigo-500 to-sky-600">
         <Pomodoro id="timer" size="2x2" rows={2} cols={2} />
       </div>
+      <FocusHistory />
     </div>
   );
 }

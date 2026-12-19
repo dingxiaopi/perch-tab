@@ -15,8 +15,8 @@ export default defineConfig({
     default_locale: 'en',
     // declarativeNetRequestWithHostAccess：只为热搜榜补微博接口要求的 Referer（规则见 public/rules.json）
     permissions: ['storage', 'favicon', 'declarativeNetRequestWithHostAccess'],
-    // 导入书签时才申请
-    optional_permissions: ['bookmarks', 'tabs'],
+    // 用到时才申请：导入书签、收纳标签页、到点提醒
+    optional_permissions: ['bookmarks', 'tabs', 'notifications'],
     host_permissions: [
       'https://api.open-meteo.com/*',
       'https://geocoding-api.open-meteo.com/*',

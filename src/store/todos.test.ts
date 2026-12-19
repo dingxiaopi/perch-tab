@@ -1,0 +1,109 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { collectReminders } from '@/lib/reminders';
+import { focusSummary } from '@/lib/focusStats';
+import { sanitizeData, toggleTodoIn, useData, type Todo } from './data';
+import { addQuickTodo } from './widgetActions';
+import { useUI } from './ui';
+
+const now = new Date(2026, 11, 16, 10, 0);
+const todo = (p: Partial<Todo>): Todo => ({
+  id: 'a',
+  text: 'a',
+  done: false,
+  createdAt: 0,
+  ...p,
+});
+
+describe('repeating todos', () => {
+  const daily = todo({ due: '2026-12-16', time: '09:00', repeat: 'daily' });
+
+  it('completing one leaves it done and adds the next', () => {
+    const list = toggleTodoIn([daily, todo({ id: 'b' })], 'a', now);
+    expect(list).toHaveLength(3);
+    expect(list[0]).toMatchObject({
+      due: '2026-12-17',
+      time: '09:00',
+      repeat: 'daily',
+      done: false,
+    });
+    expect(list[1]).toMatchObject({ id: 'a', done: true, nextId: list[0]!.id });
+  });
+
+  it('undoing a mistaken tap removes the generated task', () => {
+    const list = toggleTodoIn(toggleTodoIn([daily], 'a', now), 'a', now);
+    expect(list).toEqual([{ ...daily, nextId: undefined }]);
+  });
+
+  it('keeps a single series when the next one is already done', () => {
+    let list = toggleTodoIn([daily], 'a', now);
+    list = toggleTodoIn(list, list[0]!.id, now);
+    list = toggleTodoIn(list, 'a', now);
+    expect(list.filter((x) => !x.done && x.repeat)).toHaveLength(1);
+  });
+
+  it('drops invalid times and repeats when reading stored data', () => {
+    const { todos } = sanitizeData(
+      {
+        todos: [
+          { ...daily, time: '25:00', repeat: 'hourly' },
+          { ...daily, due: '2026-02-30' },
+        ],
+      },
+      useData.getState(),
+    );
+    expect(todos![0]).toMatchObject({ due: '2026-12-16', time: undefined, repeat: undefined });
+    expect(todos![1]).toMatchObject({ due: undefined, time: undefined, repeat: undefined });
+  });
+});
+
+describe('quick add', () => {
+  beforeEach(() => {
+    useData.setState({ todos: [] });
+    useUI.setState({ toasts: [] });
+  });
+  it('can be turned back into plain text', () => {
+    addQuickTodo('明天你好');
+    expect(useData.getState().todos[0]).toMatchObject({ text: '你好' });
+    useUI.getState().toasts[0]!.action!.run();
+    expect(useData.getState().todos[0]).toMatchObject({ text: '明天你好', due: undefined });
+  });
+});
+
+describe('reminders', () => {
+  it('lists upcoming timers and unfinished timed todos in order', () => {
+    const at = (h: number) => new Date(2026, 11, 16, h).getTime();
+    const list = collectReminders(
+      [
+        todo({ id: 'late', due: '2026-12-16', time: '18:00' }),
+        todo({ id: 'past', due: '2026-12-16', time: '08:00' }),
+        todo({ id: 'done', due: '2026-12-16', time: '12:00', done: true }),
+        todo({ id: 'day', due: '2026-12-16' }),
+      ],
+      { ...useData.getState().pomodoro, endAt: at(11) },
+      now.getTime(),
+    );
+    expect(list.map((r) => [r.id, r.at])).toEqual([
+      ['pomodoro', at(11)],
+      ['todo:late', at(18)],
+    ]);
+  });
+});
+
+describe('focus log', () => {
+  it('adds up sessions by day and project', () => {
+    useData.setState({ focusLog: {} });
+    const { logFocus } = useData.getState();
+    logFocus('2026-12-16', 25, 'p');
+    logFocus('2026-12-16', 50);
+    logFocus('2026-12-13', 10, 'p');
+    expect(useData.getState().focusLog['2026-12-16']).toEqual({
+      count: 2,
+      minutes: 75,
+      projects: { p: 25 },
+    });
+    // 周三：周一开头时 13 日（周日）属于上周，周日开头时属于本周
+    const log = useData.getState().focusLog;
+    expect(focusSummary(log, now, true)).toEqual({ week: 75, lastWeek: 10, projects: [['p', 25]] });
+    expect(focusSummary(log, now, false)).toEqual({ week: 85, lastWeek: 0, projects: [['p', 35]] });
+  });
+});

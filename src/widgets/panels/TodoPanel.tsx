@@ -1,17 +1,25 @@
 /** 待办详情：大列表，可编辑文字、清除已完成。 */
-import { deleteTodos, sortedTodos } from '@/store/widgetActions';
+import { dueLabel, RepeatIcon } from '@/components/ui/TodoDue';
+import { suggestNotify } from '@/lib/notify';
+import { TODO_REPEATS, type TodoRepeat } from '@/lib/todoInput';
+import { addQuickTodo, deleteTodos, sortedTodos } from '@/store/widgetActions';
 import { useState } from 'react';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { Button } from '@/components/ui/controls';
-import { fmtMonthDayShort, parseYmd, ymd } from '@/lib/date';
+import { ymd } from '@/lib/date';
 import { CalendarDays, Star, Check, Trash2 } from 'lucide-react';
-import { t } from '@/i18n';
+import { t, type MessageKey } from '@/i18n';
 import { cn } from '@/lib/utils';
 import { useData, type Todo } from '@/store/data';
 
 export default function TodoPanel({ id }: { id: string }) {
   const todos = useData((s) => s.todos);
-  const [scheduling, setScheduling] = useState<{ id: string; date: string }>();
+  const [scheduling, setScheduling] = useState<{
+    id: string;
+    date: string;
+    time: string;
+    repeat?: TodoRepeat;
+  }>();
   const [draft, setDraft] = useState('');
   const open = sortedTodos(todos.filter((x) => !x.done));
   const done = todos.filter((x) => x.done);
@@ -20,16 +28,25 @@ export default function TodoPanel({ id }: { id: string }) {
   const add = () => {
     const text = draft.trim();
     if (!text) return;
-    useData.getState().addTodo(text);
+    addQuickTodo(text);
     setDraft('');
   };
 
   const schedule = (todo: Todo) =>
-    setScheduling({ id: todo.id, date: todo.due ?? ymd(new Date()) });
+    setScheduling({
+      id: todo.id,
+      date: todo.due ?? ymd(new Date()),
+      time: todo.time ?? '',
+      repeat: todo.repeat,
+    });
   const task = todos.find((x) => x.id === scheduling?.id);
   if (scheduling && task) {
     const apply = (date?: string) => {
-      useData.getState().scheduleTodo(task.id, date);
+      useData.getState().scheduleTodo(task.id, date, {
+        time: scheduling.time || undefined,
+        repeat: scheduling.repeat,
+      });
+      if (date && scheduling.time) suggestNotify();
       setScheduling(undefined);
     };
     return (
@@ -40,6 +57,37 @@ export default function TodoPanel({ id }: { id: string }) {
           calendar="solar"
           onChange={(date) => setScheduling({ ...scheduling, date })}
         />
+        <div className="mt-3 grid grid-cols-2 gap-2 text-[13px]">
+          <label className="flex h-10 items-center justify-between gap-2 rounded-[11px] bg-field px-3">
+            <span className="text-muted">{t('todo.time')}</span>
+            <input
+              type="time"
+              value={scheduling.time}
+              onChange={(e) => setScheduling({ ...scheduling, time: e.target.value })}
+              className="bg-transparent outline-none"
+            />
+          </label>
+          <label className="flex h-10 items-center justify-between gap-2 rounded-[11px] bg-field px-3">
+            <span className="text-muted">{t('todo.repeat')}</span>
+            <select
+              value={scheduling.repeat ?? ''}
+              onChange={(e) =>
+                setScheduling({
+                  ...scheduling,
+                  repeat: (e.target.value || undefined) as TodoRepeat | undefined,
+                })
+              }
+              className="min-w-0 bg-transparent outline-none"
+            >
+              <option value="">{t('todo.repeat.none')}</option>
+              {TODO_REPEATS.map((r) => (
+                <option key={r} value={r}>
+                  {t(`todo.repeat.${r}` as MessageKey)}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <div className="mt-3 flex flex-wrap gap-2">
           {task.due && (
             <Button variant="ghost" onClick={() => apply()}>
@@ -152,8 +200,8 @@ function Row({ todo, onSchedule }: { todo: Todo; onSchedule: (todo: Todo) => voi
         )}
       >
         <CalendarDays size={14} />
-        {todo.due &&
-          (todo.due === ymd(new Date()) ? t('cal.today') : fmtMonthDayShort(parseYmd(todo.due)))}
+        {dueLabel(todo, ymd(new Date()))}
+        <RepeatIcon todo={todo} />
       </button>
       {!todo.done && (
         <button

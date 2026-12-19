@@ -1,5 +1,8 @@
 import { t } from '@/i18n';
-import type { CountdownEvent } from '@/lib/date';
+import { dueLabel, repeatLabel } from '@/components/ui/TodoDue';
+import { ymd, type CountdownEvent } from '@/lib/date';
+import { suggestNotify } from '@/lib/notify';
+import { parseTodoInput } from '@/lib/todoInput';
 import { useData, type Todo } from './data';
 import { useUI } from './ui';
 
@@ -7,6 +10,35 @@ export function sortedTodos<T extends Pick<Todo, 'done' | 'important'>>(items: T
   return [...items].sort(
     (a, b) => Number(a.done) - Number(b.done) || Number(!!b.important) - Number(!!a.important),
   );
+}
+
+/**
+ * 从输入框添加待办，并识别其中的日期。识别结果会提示出来，
+ * 识别错了可以一键改回原文（例如歌名叫「明天」）。
+ */
+export function addQuickTodo(raw: string): string | undefined {
+  const input = raw.trim();
+  if (!input) return;
+  const { text, due, time, repeat } = parseTodoInput(input);
+  const { addTodo } = useData.getState();
+  if (!due) return addTodo(input);
+  const id = addTodo(text, due, { time, repeat });
+  const when = [repeatLabel({ repeat }), dueLabel({ due, time }, ymd(new Date()))]
+    .filter(Boolean)
+    .join(' · ');
+  useUI.getState().toast(t('todo.scheduled', { when }), {
+    label: t('todo.keepText'),
+    run: () =>
+      useData.setState((s) => ({
+        todos: s.todos.map((x) =>
+          x.id === id
+            ? { ...x, text: input, due: undefined, time: undefined, repeat: undefined }
+            : x,
+        ),
+      })),
+  });
+  if (time) suggestNotify();
+  return id;
 }
 
 /** 只恢复本次移除的项，不覆盖之后的编辑、勾选和新增。 */

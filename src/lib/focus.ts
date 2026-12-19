@@ -3,6 +3,7 @@ import { t } from '@/i18n';
 import { useData, type PomodoroMode } from '@/store/data';
 import { useUI } from '@/store/ui';
 import { pad, ymd } from './date';
+import { notifyFromPage, suggestNotify } from './notify';
 
 export function timeLeft(ms: number) {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
@@ -14,6 +15,7 @@ export function startFocus(minutes: number, projectId?: string) {
   if (p.endAt !== null || !Number.isInteger(minutes) || minutes < 1 || minutes > 180) return false;
   const ms = minutes * 60000;
   setPomodoro({ mode: 'focus', projectId, sessionMs: ms, endAt: Date.now() + ms, remaining: ms });
+  suggestNotify();
   return true;
 }
 
@@ -53,7 +55,8 @@ function complete(endAt: number) {
   const st = useData.getState();
   const p = st.pomodoro;
   if (p.endAt !== endAt) return;
-  const today = ymd(new Date());
+  // 页面可能在计时结束很久之后才打开，按实际结束的那天记录
+  const today = ymd(new Date(endAt));
   const doneToday = (p.doneDay === today ? p.doneToday : 0) + (p.mode === 'focus' ? 1 : 0);
   const next: PomodoroMode =
     p.mode === 'focus' ? (doneToday % 4 === 0 ? 'long' : 'short') : 'focus';
@@ -66,11 +69,16 @@ function complete(endAt: number) {
     doneToday,
     doneDay: today,
   });
-  chime();
+  if (p.mode === 'focus')
+    st.logFocus(
+      today,
+      Math.round((p.sessionMs ?? p.durations.focus * 60_000) / 60_000),
+      p.projectId,
+    );
+  if (Date.now() - endAt < 60_000) chime();
   const msg = t(p.mode === 'focus' ? 'pomo.focusDone' : 'pomo.breakDone');
   useUI.getState().toast(msg);
-  if ('Notification' in window && Notification.permission === 'granted')
-    new Notification(t('pomo.notifyTitle'), { body: msg });
+  void notifyFromPage(t('pomo.notifyTitle'), msg);
 }
 
 /** 柔和的两声提示音（WebAudio 合成，无需音频文件） */

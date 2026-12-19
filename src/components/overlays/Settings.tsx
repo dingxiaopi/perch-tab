@@ -36,7 +36,8 @@ import { WallpaperGallery } from './WallpaperGallery';
 import { idbSet } from '@/lib/idb';
 import { normalizeUrl } from '@/lib/url';
 import { BackupError, clearAllData, exportBackup, parseBackup, writeBackup } from '@/lib/backup';
-import { cn, uid } from '@/lib/utils';
+import { enableNotify, notifySupported } from '@/lib/notify';
+import { cn, isExtension, uid } from '@/lib/utils';
 import { useProjects } from '@/store/projects';
 import { useData } from '@/store/data';
 import { useDesktop } from '@/store/desktop';
@@ -609,6 +610,7 @@ function GeneralTab() {
           />
         </Row>
         <ToggleRow k="openInNewTab" label={t('set.openNewTab')} desc={t('set.openNewTab.desc')} />
+        {notifySupported() && <NotifyRow />}
         <ToggleRow k="rememberGroup" label={t('set.rememberGroup')} />
         <ToggleRow k="wheelSwitch" label={t('set.wheel')} desc={t('set.wheel.desc')} />
         <ToggleRow k="weekStartsMonday" label={t('set.monday')} />
@@ -655,6 +657,19 @@ function GeneralTab() {
         ))}
       </Section>
     </>
+  );
+}
+
+function NotifyRow() {
+  const [on, set] = useSetting('notify');
+  return (
+    <Row label={t('set.notify')} desc={t(isExtension ? 'set.notify.desc' : 'set.notify.descWeb')}>
+      <Switch
+        checked={on}
+        label={t('set.notify')}
+        onChange={(v) => (v ? void enableNotify() : set(false))}
+      />
+    </Row>
   );
 }
 

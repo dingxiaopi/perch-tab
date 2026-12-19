@@ -32,6 +32,10 @@ import {
   Undo2,
 } from 'lucide-react';
 import { countdownsFor, useData } from '@/store/data';
+import { addQuickTodo } from '@/store/widgetActions';
+import { dueLabel, repeatLabel } from '@/components/ui/TodoDue';
+import { ymd } from '@/lib/date';
+import { parseTodoInput } from '@/lib/todoInput';
 import { useProjects } from '@/store/projects';
 import { WIDGETS, openWidget, hasDetail } from '@/widgets/registry';
 import { startFocus } from '@/lib/focus';
@@ -436,16 +440,20 @@ export function CommandPalette({ query: initial }: { query?: string }) {
       /^(?:专注\s*|focus\s+)?(\d{1,3})\s*(?:分钟|分|m|min|minutes?)$/i.exec(query)?.[1],
     );
     const answer = calculate(query);
-    if (task)
+    const parsed = task ? parseTodoInput(task) : undefined;
+    if (task && parsed)
       out.push({
         id: 'task:new',
         section: 'actions',
-        title: t('palette.addTodo', { text: task }),
+        title: t('palette.addTodo', { text: parsed.text }),
+        subtitle: [repeatLabel(parsed), dueLabel(parsed, ymd(new Date()))]
+          .filter(Boolean)
+          .join(' · '),
         icon: <ListTodo size={16} />,
         run: () => {
-          useData.getState().addTodo(task);
+          addQuickTodo(task);
           close();
-          useUI.getState().toast(t('common.saved'));
+          if (!parsed.due) useUI.getState().toast(t('common.saved'));
         },
       });
     if (minutes >= 1 && minutes <= 180)

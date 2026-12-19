@@ -4,6 +4,7 @@ import { ymd } from '@/lib/date';
 import { cn } from '@/lib/utils';
 import { useData, type PomodoroMode } from '@/store/data';
 import { timeLeft } from '@/lib/focus';
+import { suggestNotify } from '@/lib/notify';
 import type { WidgetProps } from './registry';
 import { WidgetShell } from './shell';
 import { t } from '@/i18n';
@@ -43,7 +44,10 @@ export default function Pomodoro({ cols }: WidgetProps) {
   const toggle = () => {
     const set = useData.getState().setPomodoro;
     if (running) set({ endAt: null, remaining });
-    else set({ endAt: Date.now() + (remaining || total) });
+    else {
+      set({ endAt: Date.now() + (remaining || total) });
+      suggestNotify();
+    }
   };
   const reset = () =>
     useData.getState().setPomodoro({

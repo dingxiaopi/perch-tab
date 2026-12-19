@@ -45,10 +45,11 @@ test('local actions and search work without installed widgets or suggestions', a
   await combo.press('Enter');
   await expect(combo).toHaveCount(0);
   await page.keyboard.press('ControlOrMeta+k');
-  await combo.fill('周五验收');
+  // 「周五」识别为日期，剩下的是任务名
+  await combo.fill('验收');
   await combo.press('Enter');
   await expect(
-    page.getByRole('dialog', { name: '待办' }).locator('input[value="周五验收"]'),
+    page.getByRole('dialog', { name: '待办' }).locator('input[value="验收"]'),
   ).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);

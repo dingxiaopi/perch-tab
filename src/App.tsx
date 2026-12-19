@@ -1,6 +1,7 @@
 import { SceneSchedule } from '@/components/shell/SceneSchedule';
 import { ResumeProject } from '@/components/shell/ResumeProject';
 import { useFocusClock } from '@/lib/focus';
+import { startReminders } from '@/store/reminders';
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
 import { ContextMenuHost } from '@/components/overlays/ContextMenu';
@@ -37,6 +38,7 @@ export function App() {
   const clockShow = useSettings((s) => s.clockShow);
   const searchShow = useSettings((s) => s.searchShow);
 
+  useEffect(() => startReminders(), []);
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 600));
     idle(() => {
