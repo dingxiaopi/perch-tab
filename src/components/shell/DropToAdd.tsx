@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
 import { Plus } from 'lucide-react';
 import { t } from '@/i18n';
+import { htmlToText } from '@/lib/htmlText';
 import { normalizeUrl } from '@/lib/url';
 import { addLinkToDesktop } from '@/store/addLink';
 import { activeGroup, useDesktop } from '@/store/desktop';
@@ -32,10 +33,7 @@ export function readDrop(
   const url = normalizeUrl(list || plain);
   if (!url || !/^https?:/.test(url)) return null;
   // 拖网页里的链接时，text/html 里带着链接文字
-  const html = dt.getData('text/html');
-  const text = html
-    ? new DOMParser().parseFromString(html, 'text/html').body.textContent?.trim()
-    : '';
+  const text = htmlToText(dt.getData('text/html'));
   const title = text && text !== url && text.length <= 40 ? text : undefined;
   return { url, title };
 }

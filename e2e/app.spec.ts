@@ -183,6 +183,26 @@ test('focusing search does not blur the wallpaper', async ({ page }) => {
   expect(filter).toBe('none');
 });
 
+test('拖入的网页内容只取文字，不加载也不执行', async ({ page }) => {
+  await ready(page);
+  const requests: string[] = [];
+  page.on('request', (r) => requests.push(r.url()));
+  const dt = await page.evaluateHandle(() => {
+    const d = new DataTransfer();
+    d.setData('text/uri-list', 'https://safe.example.org/');
+    d.setData(
+      'text/html',
+      `<meta charset='utf-8'><img src="https://evil.test/x" onerror="window.hacked = 1"><b>研发&amp;测试</b>`,
+    );
+    return d;
+  });
+  await page.dispatchEvent('main', 'dragenter', { dataTransfer: dt });
+  await page.dispatchEvent('main', 'drop', { dataTransfer: dt });
+  await expect(page.getByTitle('研发&测试')).toBeVisible();
+  expect(requests.filter((u) => u.includes('evil.test'))).toEqual([]);
+  expect(await page.evaluate(() => 'hacked' in window)).toBe(false);
+});
+
 test('drag a link onto the desktop to add it', async ({ page }) => {
   await ready(page);
   const dt = await page.evaluateHandle(() => {

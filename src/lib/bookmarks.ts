@@ -2,6 +2,7 @@
  * 书签导入：解析浏览器导出的书签 HTML（Netscape Bookmark File 格式），
  * 或插件环境下的 chrome.bookmarks 树，统一成 BmFolder 结构。
  */
+import { decodeEntities, htmlToText } from './htmlText';
 import { uid } from './utils';
 import { normalizeUrl, urlKey } from './url';
 import type { DesktopItem, FolderItem, SiteItem } from '@/store/types';
@@ -17,28 +18,6 @@ export interface BmFolder {
   folders: BmFolder[];
 }
 
-const ENTITIES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-};
-
-function decode(s: string): string {
-  return s
-    .replace(/<[^>]+>/g, '')
-    .replace(/&(#x[0-9a-f]+|#\d+|\w+);/gi, (m, e: string) => {
-      if (e[0] === '#') {
-        const code = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1));
-        return Number.isFinite(code) ? String.fromCodePoint(code) : m;
-      }
-      return ENTITIES[e.toLowerCase()] ?? m;
-    })
-    .trim();
-}
-
 /** 解析书签 HTML。用正则分词而非 DOMParser，书签文件常常不是合法 HTML。 */
 export function parseBookmarkHtml(html: string): BmFolder {
   const root: BmFolder = { name: t('defaults.bookmarks'), links: [], folders: [] };
@@ -49,11 +28,11 @@ export function parseBookmarkHtml(html: string): BmFolder {
   for (let m = re.exec(html); m; m = re.exec(html)) {
     const top = stack[stack.length - 1]!;
     if (m[1] !== undefined) {
-      pending = { name: decode(m[1]) || t('defaults.untitled'), links: [], folders: [] };
+      pending = { name: htmlToText(m[1]) || t('defaults.untitled'), links: [], folders: [] };
       top.folders.push(pending);
     } else if (m[2] !== undefined) {
       const href = /HREF\s*=\s*"([^"]*)"/i.exec(m[2])?.[1];
-      if (href) top.links.push({ name: decode(m[3] ?? ''), url: decode(href) });
+      if (href) top.links.push({ name: htmlToText(m[3] ?? ''), url: decodeEntities(href).trim() });
     } else if (m[0][1] === '/') {
       if (stack.length > 1) stack.pop();
     } else {
