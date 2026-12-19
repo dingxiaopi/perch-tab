@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { parseYmd, ymd, type CountdownEvent } from '@/lib/date';
 import { sanitizeByDefaults } from '@/lib/schema';
+import { nextDue, TODO_REPEATS, type ParsedTodo, type TodoRepeat } from '@/lib/todoInput';
 import { readReadingList, type ReadingItem } from '@/lib/reading';
 import { uid } from '@/lib/utils';
 import { persistStorage, reportHydration } from './storage';
@@ -15,7 +16,20 @@ export interface Todo {
   done: boolean;
   important?: boolean;
   due?: string;
+  /** 提醒时间 HH:MM，只在有 due 时有效 */
+  time?: string;
+  repeat?: TodoRepeat;
+  /** 重复任务完成后生成的下一条；取消完成时据此收回 */
+  nextId?: string;
   createdAt: number;
+}
+
+/** 某一天的专注记录 */
+export interface FocusDay {
+  count: number;
+  minutes: number;
+  /** 项目 id → 分钟 */
+  projects?: Record<string, number>;
 }
 
 export interface Note {
@@ -77,6 +91,8 @@ export interface DataStore {
   countdownsByWidget: Record<string, CountdownEvent[]>;
   city: City;
   pomodoro: PomodoroState;
+  /** YYYY-MM-DD → 当天专注记录，保留最近一年，只存本机 */
+  focusLog: Record<string, FocusDay>;
   history: string[];
   offWork: OffWork;
   /** 世界时钟：IANA 时区 */
@@ -93,8 +109,8 @@ export interface DataStore {
   setZones: (zones: string[]) => void;
   setFx: (p: Partial<Fx>) => void;
 
-  addTodo: (text: string, due?: string) => void;
-  scheduleTodo: (id: string, due?: string) => void;
+  addTodo: (text: string, due?: string, extra?: Pick<ParsedTodo, 'time' | 'repeat'>) => string;
+  scheduleTodo: (id: string, due?: string, extra?: Pick<ParsedTodo, 'time' | 'repeat'>) => void;
   toggleTodo: (id: string) => void;
   starTodo: (id: string) => void;
   editTodo: (id: string, text: string) => void;
@@ -110,6 +126,7 @@ export interface DataStore {
 
   setCity: (c: City) => void;
   setPomodoro: (p: Partial<PomodoroState>) => void;
+  logFocus: (day: string, minutes: number, projectId?: string) => void;
 
   pushHistory: (q: string) => void;
   removeHistory: (q: string) => void;
@@ -128,6 +145,8 @@ export function countdownsFor(
     ? s.countdownsByWidget[widgetId]!
     : s.countdowns;
 }
+
+const FOCUS_LOG_DAYS = 366;
 
 const DEFAULT_CITY: Record<'zh' | 'en', City> = {
   zh: { name: '北京', lat: 39.9042, lon: 116.4074, admin: '北京市' },
@@ -154,6 +173,7 @@ export const useData = create<DataStore>()(
         doneToday: 0,
         doneDay: '',
       },
+      focusLog: {},
       history: [],
       offWork: { start: '09:00', end: '18:00', payday: 15, workdays: [1, 2, 3, 4, 5] },
       zones:
@@ -179,18 +199,32 @@ export const useData = create<DataStore>()(
       setZones: (zones) => set({ zones }),
       setFx: (p) => set((s) => ({ fx: { ...s.fx, ...p } })),
 
-      scheduleTodo: (id, due) =>
-        set((s) => ({ todos: s.todos.map((x) => (x.id === id ? { ...x, due } : x)) })),
-      addTodo: (text, due) =>
+      // 移除日期时，时间和重复规则随之失效
+      scheduleTodo: (id, due, extra) =>
         set((s) => ({
-          todos: [{ id: uid('t'), text, due, done: false, createdAt: Date.now() }, ...s.todos],
+          todos: s.todos.map((x) =>
+            x.id === id
+              ? {
+                  ...x,
+                  due,
+                  time: due && (extra ? extra.time : x.time),
+                  repeat: due ? (extra ? extra.repeat : x.repeat) : undefined,
+                }
+              : x,
+          ),
         })),
+      addTodo: (text, due, extra) => {
+        const id = uid('t');
+        set((s) => ({
+          todos: [{ id, text, due, ...extra, done: false, createdAt: Date.now() }, ...s.todos],
+        }));
+        return id;
+      },
       starTodo: (id) =>
         set((s) => ({
           todos: s.todos.map((x) => (x.id === id ? { ...x, important: !x.important } : x)),
         })),
-      toggleTodo: (id) =>
-        set((s) => ({ todos: s.todos.map((t) => (t.id === id ? { ...t, done: !t.done } : t)) })),
+      toggleTodo: (id) => set((s) => ({ todos: toggleTodoIn(s.todos, id) })),
       editTodo: (id, text) =>
         set((s) => ({ todos: s.todos.map((x) => (x.id === id ? { ...x, text } : x)) })),
       removeTodo: (id) => set((s) => ({ todos: s.todos.filter((t) => t.id !== id) })),
@@ -214,6 +248,24 @@ export const useData = create<DataStore>()(
 
       setCity: (city) => set({ city }),
       setPomodoro: (p) => set((s) => ({ pomodoro: { ...s.pomodoro, ...p } })),
+      logFocus: (day, minutes, projectId) =>
+        set((s) => {
+          const prev = s.focusLog[day];
+          const next: FocusDay = {
+            ...prev,
+            count: (prev?.count ?? 0) + 1,
+            minutes: (prev?.minutes ?? 0) + minutes,
+          };
+          if (projectId)
+            next.projects = {
+              ...prev?.projects,
+              [projectId]: (prev?.projects?.[projectId] ?? 0) + minutes,
+            };
+          const days = Object.entries({ ...s.focusLog, [day]: next }).sort(([a], [b]) =>
+            a < b ? -1 : 1,
+          );
+          return { focusLog: Object.fromEntries(days.slice(-FOCUS_LOG_DAYS)) };
+        }),
 
       pushHistory: (q) =>
         set((s) => ({ history: [q, ...s.history.filter((h) => h !== q)].slice(0, 12) })),
@@ -244,18 +296,31 @@ export function sanitizeData(input: unknown, current: DataStore): Partial<DataSt
   if (p.todos)
     p.todos = p.todos
       .filter((t) => t && typeof t.id === 'string' && typeof t.text === 'string')
-      .map((t) =>
-        t.due === undefined ||
-        (typeof t.due === 'string' &&
-          /^[1-9]\d{3}-\d{2}-\d{2}$/.test(t.due) &&
-          ymd(parseYmd(t.due)) === t.due)
-          ? t
-          : { ...t, due: undefined },
-      );
+      .map(readTodo);
   if (p.countdowns) p.countdowns = readCountdowns(p.countdowns);
   if (p.countdownsByWidget)
     p.countdownsByWidget = Object.fromEntries(
       Object.entries(p.countdownsByWidget).map(([id, events]) => [id, readCountdowns(events)]),
+    );
+  if (p.focusLog)
+    p.focusLog = Object.fromEntries(
+      Object.entries(p.focusLog)
+        .filter(
+          ([day, v]) => isDay(day) && Number.isFinite(v?.count) && Number.isFinite(v?.minutes),
+        )
+        .map(([day, v]) => [
+          day,
+          {
+            count: v.count,
+            minutes: v.minutes,
+            ...(v.projects &&
+              typeof v.projects === 'object' && {
+                projects: Object.fromEntries(
+                  Object.entries(v.projects).filter(([, n]) => Number.isFinite(n)),
+                ),
+              }),
+          },
+        ]),
     );
   if (p.history) p.history = p.history.filter((h) => typeof h === 'string');
   if (p.zones) p.zones = p.zones.filter((z) => typeof z === 'string').slice(0, 8);
@@ -299,6 +364,53 @@ export function sanitizeData(input: unknown, current: DataStore): Partial<DataSt
     };
   }
   return p;
+}
+
+// 函数声明会提升：store 创建时就会同步读入数据，此时后面的 const 还没有初始化
+function isDay(v: unknown): v is string {
+  return typeof v === 'string' && /^[1-9]\d{3}-\d{2}-\d{2}$/.test(v) && ymd(parseYmd(v)) === v;
+}
+
+function readTodo(t: Todo): Todo {
+  const due = isDay(t.due) ? t.due : undefined;
+  const time =
+    due && typeof t.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(t.time)
+      ? t.time
+      : undefined;
+  const repeat = due && TODO_REPEATS.includes(t.repeat!) ? t.repeat : undefined;
+  const nextId = typeof t.nextId === 'string' ? t.nextId : undefined;
+  return due === t.due && time === t.time && repeat === t.repeat && nextId === t.nextId
+    ? t
+    : { ...t, due, time, repeat, nextId };
+}
+
+/**
+ * 勾选 / 取消勾选。完成重复任务时，原任务留在「已完成」里，同时生成下一条；
+ * 误点后取消完成，会收回那条还没动过的下一条，不留重复项。
+ */
+export function toggleTodoIn(todos: Todo[], id: string, now = new Date()): Todo[] {
+  const i = todos.findIndex((x) => x.id === id);
+  const todo = todos[i];
+  if (!todo) return todos;
+  if (todo.done) {
+    const next = todos.find((x) => x.id === todo.nextId && !x.done);
+    return todos
+      .filter((x) => x !== next)
+      .map((x) =>
+        // 下一条已经完成或删除时，这条只恢复为普通任务，避免同一规则生成两份
+        x === todo ? { ...x, done: false, nextId: undefined, repeat: next && x.repeat } : x,
+      );
+  }
+  if (!todo.due || !todo.repeat) return todos.map((x) => (x === todo ? { ...x, done: true } : x));
+  const next: Todo = {
+    ...todo,
+    id: uid('t'),
+    due: nextDue(todo.due, todo.repeat, now),
+    createdAt: now.getTime(),
+  };
+  const out = [...todos];
+  out.splice(i, 1, next, { ...todo, done: true, nextId: next.id });
+  return out;
 }
 
 function readCountdowns(events: CountdownEvent[]) {

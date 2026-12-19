@@ -1,6 +1,7 @@
-import { deleteTodos, sortedTodos } from '@/store/widgetActions';
+import { dueLabel, RepeatIcon } from '@/components/ui/TodoDue';
+import { addQuickTodo, deleteTodos, sortedTodos } from '@/store/widgetActions';
 import { useNow } from '@/lib/hooks';
-import { ymd, parseYmd, fmtMonthDayShort } from '@/lib/date';
+import { ymd } from '@/lib/date';
 import { useState } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
 import { Star, Check, Plus, X, ListChecks } from 'lucide-react';
@@ -21,6 +22,8 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
         important: i === 0,
         createdAt: i,
         due: undefined,
+        time: undefined,
+        repeat: undefined,
       }))
     : actual;
   const [text, setText] = useState('');
@@ -31,7 +34,7 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
   const add = () => {
     const v = text.trim();
     if (!v) return;
-    useData.getState().addTodo(v);
+    addQuickTodo(v);
     setText('');
   };
 
@@ -104,15 +107,10 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
                     cols === 2 && 'group-hover:hidden',
                     item.due < today ? 'bg-red-500/85 text-white' : 'bg-[var(--w-field)]',
                   )}
-                  title={item.due}
+                  title={[item.due, item.time].filter(Boolean).join(' ')}
                 >
-                  {item.due < today
-                    ? t('todo.overdue')
-                    : item.due === today
-                      ? t('cal.today')
-                      : cols === 2
-                        ? item.due.slice(5).replace('-', '/')
-                        : fmtMonthDayShort(parseYmd(item.due))}
+                  <RepeatIcon todo={item} size={9} />{' '}
+                  {item.due < today ? t('todo.overdue') : dueLabel(item, today, cols === 2)}
                 </span>
               )}
               {item.important && !item.done && (

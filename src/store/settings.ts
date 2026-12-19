@@ -56,6 +56,8 @@ export interface Settings {
   openInNewTab: boolean;
   sidebarAutoHide: boolean;
   sidebarSide: 'left' | 'right';
+  /** 到点发系统通知。权限属于这台设备，所以不参与云同步 */
+  notify: boolean;
   rememberGroup: boolean;
   wheelSwitch: boolean;
   minimal: boolean;
@@ -112,6 +114,7 @@ export const DEFAULT_SETTINGS: Settings = {
   openInNewTab: false,
   sidebarAutoHide: false,
   sidebarSide: 'left',
+  notify: false,
   rememberGroup: false,
   wheelSwitch: true,
   minimal: false,

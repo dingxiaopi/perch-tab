@@ -1,5 +1,35 @@
 import { expect, ready, test } from './fixtures';
 
+test('待办识别日期，可改回原文，重复任务完成后生成下一条', async ({ page, errors }) => {
+  await page.clock.setFixedTime(new Date('2026-12-16T10:00:00+08:00'));
+  await ready(page);
+  await page.keyboard.press('/');
+  const input = page.getByRole('combobox');
+  await input.fill('待办 周五交稿');
+  await expect(page.getByRole('option').first()).toContainText('新建待办「交稿」');
+  await expect(page.getByRole('option').first()).toContainText('12月18日');
+  await input.press('Enter');
+  await expect(page.getByRole('status')).toContainText('已安排：12月18日');
+  await page.getByRole('status').getByRole('button', { name: '保留原文' }).click();
+
+  await page.keyboard.press('/');
+  await input.fill('交稿');
+  await page
+    .getByRole('option', { name: /周五交稿/ })
+    .first()
+    .click();
+  const d = page.getByRole('dialog', { name: '待办' });
+  await d.getByPlaceholder('添加待办，回车确认').fill('每天 9:30 站会');
+  await d.getByPlaceholder('添加待办，回车确认').press('Enter');
+  const rows = d.getByRole('listitem').filter({ has: page.locator('input[value="站会"]') });
+  await expect(rows).toHaveCount(1);
+  await expect(rows).toContainText('今天 09:30');
+  await rows.getByLabel('完成', { exact: true }).click();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first()).toContainText('12月17日 09:30');
+  expect(errors).toEqual([]);
+});
+
 test('拼音能找到中文站名', async ({ page }) => {
   await ready(page);
   await page.evaluate(() => {
@@ -11,4 +41,17 @@ test('拼音能找到中文站名', async ({ page }) => {
   await page.keyboard.press('ControlOrMeta+k');
   await page.getByRole('combobox').fill('wb');
   await expect(page.getByRole('option').first()).toContainText('微博');
+});
+
+test('专注完成后写入记录，并显示本周合计', async ({ page, errors }) => {
+  await page.clock.install({ time: new Date('2026-12-16T10:00:00+08:00') });
+  await ready(page);
+  await page.keyboard.press('/');
+  await page.getByRole('combobox').fill('25分钟');
+  await page.getByRole('combobox').press('Enter');
+  const d = page.getByRole('dialog', { name: '番茄钟' });
+  await expect(d).toContainText('0 分钟');
+  await page.clock.runFor('25:02');
+  await expect(d.getByRole('region', { name: '专注记录' })).toContainText('本周专注25 分钟');
+  expect(errors).toEqual([]);
 });

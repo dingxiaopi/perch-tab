@@ -1,6 +1,9 @@
 /** 日期、农历、倒数日计算。 */
 import type * as LunarLib from 'lunar-javascript';
 import { getLang, locale, t, type MessageKey } from '@/i18n';
+import { daysBetween, startOfDay, ymd } from './day';
+
+export { daysBetween, pad, parseYmd, startOfDay, ymd } from './day';
 
 /*
  * 农历库体积较大（约 300KB，含节假日数据），只在真正需要时才加载：
@@ -67,27 +70,6 @@ export function weekdayHeads(mondayFirst: boolean): Array<{ label: string; weeke
     label: fmt(d, { weekday: 'narrow' }),
     weekend: d.getDay() === 0 || d.getDay() === 6,
   }));
-}
-
-export function pad(n: number) {
-  return String(n).padStart(2, '0');
-}
-
-export function ymd(d: Date): string {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-}
-
-export function parseYmd(s: string): Date {
-  const [y, m, d] = s.split('-').map(Number);
-  return new Date(y ?? 1970, (m ?? 1) - 1, d ?? 1);
-}
-
-export function startOfDay(d: Date) {
-  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
-}
-
-export function daysBetween(a: Date, b: Date): number {
-  return Math.round((startOfDay(b).getTime() - startOfDay(a).getTime()) / 86400000);
 }
 
 export interface LunarInfo {
