@@ -1,7 +1,7 @@
 /** 界面瞬时状态（不持久化）：编辑模式、弹窗、右键菜单、拖拽、提示。 */
 import type { ReactNode } from 'react';
 import { create } from 'zustand';
-import type { TileSize, WidgetKind } from './types';
+import type { Cell, TileSize, WidgetItem, WidgetKind } from './types';
 
 export type MenuEntry =
   | {
@@ -48,7 +48,16 @@ export interface Toast {
   action?: { label: string; run: () => void };
 }
 
+export interface WidgetDrop {
+  groupId: string;
+  item: WidgetItem;
+  index: number;
+  positions?: Record<string, Cell>;
+}
+
 interface UIStore {
+  widgetDrop?: WidgetDrop;
+  addDrop?: { groupId: string; index?: number; cell?: Cell; positions?: Record<string, Cell> };
   editing: boolean;
   menu: { x: number; y: number; entries: MenuEntry[] } | null;
   modal: ModalState | null;

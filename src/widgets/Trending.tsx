@@ -1,6 +1,7 @@
+import { SaveForLater } from './SaveForLater';
 import { Star } from 'lucide-react';
 import { BRAND_PATHS } from '@/data/brandIcons';
-import { t } from '@/i18n';
+import { t, getLang } from '@/i18n';
 import { cn } from '@/lib/utils';
 import { periods, usePeriod, useTrending, type Period, type Repository } from '@/lib/trending';
 import { useSettings } from '@/store/settings';
@@ -56,44 +57,41 @@ function Card({
   return (
     <WidgetShell className="trending-card flex flex-col gap-1.5 px-3 py-3">
       <div className="flex h-6 shrink-0 items-center gap-1.5">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-label="GitHub">
-          <path d={BRAND_PATHS.github} />
-        </svg>
-        {wide ? (
+        {wide && (
           <>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-label="GitHub">
+              <path d={BRAND_PATHS.github} />
+            </svg>
             <span className="mr-auto text-[13px] font-semibold tracking-tight">Trending</span>
-            <div className="flex rounded-lg bg-[var(--w-soft)] p-0.5">
-              {periods.map((p) => (
-                <button
-                  key={p}
-                  aria-pressed={period === p}
-                  onClick={() => pick(p)}
-                  className={cn(
-                    'rounded-md px-2 py-0.5 text-[11px]',
-                    period === p
-                      ? 'bg-[var(--w-field)] font-semibold'
-                      : 'text-[var(--w-muted)] hover:bg-[var(--w-soft)]',
-                  )}
-                >
-                  {t(`trending.${p}`)}
-                </button>
-              ))}
-            </div>
           </>
-        ) : (
-          <select
-            aria-label={t('trending.period')}
-            value={period}
-            onChange={(e) => pick(e.target.value as Period)}
-            className="min-w-0 flex-1 truncate rounded-lg bg-transparent px-1 py-0.5 text-xs font-semibold hover:bg-[var(--w-soft)]"
-          >
-            {periods.map((p) => (
-              <option key={p} value={p}>
-                {t(`trending.${p}`)}
-              </option>
-            ))}
-          </select>
         )}
+        <div
+          role="group"
+          aria-label={t('trending.period')}
+          className={cn('flex rounded-lg bg-[var(--w-soft)] p-0.5', !wide && 'min-w-0 flex-1')}
+        >
+          {periods.map((p, i) => (
+            <button
+              key={p}
+              data-no-drag
+              title={t(`trending.${p}`)}
+              aria-label={t(`trending.${p}`)}
+              aria-pressed={period === p}
+              onClick={() => pick(p)}
+              className={cn(
+                'rounded-md py-0.5 text-[11px] transition-colors',
+                wide ? 'px-2' : 'flex-1',
+                period === p
+                  ? 'bg-[var(--w-field)] font-semibold'
+                  : 'text-[var(--w-muted)] hover:bg-[var(--w-soft)]',
+              )}
+            >
+              {wide
+                ? t(`trending.${p}`)
+                : (getLang() === 'zh' ? ['日', '周', '月'] : ['D', 'W', 'M'])[i]}
+            </button>
+          ))}
+        </div>
         <FeedActions kind="trending" id={id} loading={loading} reload={reload} />
       </div>
       {!repos ? (
@@ -113,14 +111,18 @@ function Card({
             {repos.map((repo) => {
               const [owner, name] = repo.full_name.split('/');
               return (
-                <li key={repo.full_name} className="min-w-0" style={{ height: 100 / count + '%' }}>
+                <li
+                  key={repo.full_name}
+                  className="flex min-w-0 items-center"
+                  style={{ height: 100 / count + '%' }}
+                >
                   <a
                     href={preview ? undefined : 'https://github.com/' + repo.full_name}
                     rel="noopener noreferrer"
                     target={newTab ? '_blank' : undefined}
                     draggable={false}
                     title={repo.full_name + ' · ' + repo.description}
-                    className="flex h-full flex-col justify-center rounded-lg px-0.5 hover:bg-[var(--w-field)]"
+                    className="flex h-full min-w-0 flex-1 flex-col justify-center rounded-lg px-0.5 hover:bg-[var(--w-field)]"
                   >
                     <div className="flex items-center gap-1.5">
                       {wide && (
@@ -147,6 +149,15 @@ function Card({
                       </div>
                     )}
                   </a>
+                  {wide && !preview && (
+                    <div className="ml-0.5">
+                      <SaveForLater
+                        compact
+                        url={'https://github.com/' + repo.full_name}
+                        title={repo.full_name}
+                      />
+                    </div>
+                  )}
                 </li>
               );
             })}

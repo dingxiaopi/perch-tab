@@ -1,10 +1,10 @@
 /** 自定义数据设置：填地址 → 读取 → 点选字段。选中即保存，标题和单位随改随存。 */
+import { allowSite } from '@/lib/siteAccess';
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { Button, TextInput } from '@/components/ui/controls';
 import { t } from '@/i18n';
 import {
-  allowSite,
   dataUrl,
   fetchJson,
   formatValue,

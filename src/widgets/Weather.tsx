@@ -1,3 +1,4 @@
+import { onlineWeather, metWeather } from '@/lib/weatherApi';
 import { ChevronRight, Cloud, MapPin, RefreshCw } from 'lucide-react';
 import { t } from '@/i18n';
 import { ymd, fmtWeekdayShort, parseYmd } from '@/lib/date';
@@ -10,6 +11,16 @@ import type { WidgetProps } from './registry';
 import { WidgetShell } from './shell';
 
 export default function Weather({ cols, preview }: WidgetProps) {
+  if (!onlineWeather)
+    return (
+      <WidgetShell plain className="text-white">
+        <WeatherScene kind="cloudy" day wide={cols >= 4} />
+        <div className="relative flex size-full flex-col items-center justify-center gap-2 bg-[#0c2448]/35">
+          <Cloud size={28} />
+          <span className="text-sm">{t('weather.external')}</span>
+        </div>
+      </WidgetShell>
+    );
   if (preview) {
     const now = Date.now();
     const sample: Forecast = {
@@ -133,7 +144,7 @@ function WeatherFace({ cols, data, loading }: { cols: number; data: Forecast; lo
             )}
           </div>
           <div className="text-[11.5px] font-medium text-white/90 tabular-nums whitespace-nowrap">
-            {t('weather.hiLo', { hi, lo })}
+            {t(metWeather ? 'weather.range' : 'weather.hiLo', { hi, lo })}
           </div>
         </div>
         {wide && <WideForecast data={data} />}

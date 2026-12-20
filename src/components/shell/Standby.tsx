@@ -1,3 +1,4 @@
+import { onlineWeather } from '@/lib/weatherApi';
 /**
  * 待机模式：全屏大时钟。新标签页常常一开就是一整天，闲置时变成一块安静的桌面时钟。
  * - 任意按键 / 点击 / 滚轮 / 明显移动鼠标即退出；
@@ -92,7 +93,7 @@ function StandbyScreen() {
           <span>{fmtMonthDay(now)}</span>
           <span>{fmtWeekday(now)}</span>
           {lunar?.monthDay && <span className="text-white/60">{lunar.monthDay}</span>}
-          <WeatherLine />
+          {onlineWeather && <WeatherLine />}
         </div>
       </div>
       <p className="absolute bottom-8 text-[12px] text-white/35">{t('standby.hint')}</p>

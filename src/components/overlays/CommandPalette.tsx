@@ -45,14 +45,13 @@ import { calculate } from '@/lib/quickActions';
 import { GRADIENTS, rotateWallpaper, dayNumber } from '@/data/wallpapers';
 import { bestScore } from '@/lib/fuzzy';
 import { usePinyinReady } from '@/lib/usePinyin';
-import { buildSearchUrl } from '@/lib/search';
 import { hostOf, looksLikeUrl, normalizeUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { activeGroup, useDesktop } from '@/store/desktop';
 import { useSettings } from '@/store/settings';
 import type { SiteItem } from '@/store/types';
 import { useUI } from '@/store/ui';
-import { openUrl, setMinimal } from '../shell/actions';
+import { openSearch, openUrl, setMinimal } from '../shell/actions';
 import { GroupIcon } from '../shell/Sidebar';
 import { SiteIcon } from '../shell/SiteIcon';
 import { EngineIcon, useEngines } from '../shell/SearchBox';
@@ -529,7 +528,7 @@ export function CommandPalette({ query: initial }: { query?: string }) {
             <EngineIcon engine={engine} size={24} />
           </span>
         ),
-        run: (newTab) => openUrl(buildSearchUrl(engine, query), newTab || undefined),
+        run: (newTab) => openSearch(engine, query, newTab || undefined),
       });
     return out;
   }, [q, sites, groups, actions, engine, local, initial, pinyinReady]);

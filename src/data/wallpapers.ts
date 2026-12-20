@@ -4,18 +4,17 @@ import { t, type MessageKey } from '@/i18n';
  * 壁纸。
  * - gradient：内置网格渐变，纯 CSS，零网络、首帧即出，是默认壁纸。
  * - photo：精选风景图（Unsplash CDN，支持 CORS，可提取缩略图做首帧快照）。
- * - bing：每日必应。
  * - color：纯色。
  * - upload：用户上传，存 IndexedDB。
  * - url：用户填写的图片地址。
  */
-export type WallpaperType = 'gradient' | 'photo' | 'bing' | 'color' | 'upload' | 'url' | 'live';
+export type WallpaperType = 'gradient' | 'photo' | 'color' | 'upload' | 'url' | 'live';
 
 export interface Wallpaper {
   type: WallpaperType;
   /**
    * gradient: 预设 id；photo/url: 图片或视频地址；color: 颜色；upload: idb key（图片或视频）；
-   * bing: 'today'；live: 动态壁纸 id
+   * live: 动态壁纸 id
    */
   value: string;
 }
@@ -281,12 +280,6 @@ export function wallpaperPresets(): WallpaperPreset[] {
       background: l.base,
       live: l.id,
     })),
-    {
-      key: 'wall:bing:today',
-      wallpaper: { type: 'bing', value: 'today' },
-      label: t('set.bing'),
-      background: 'linear-gradient(135deg,#0c8484,#22b3a5)',
-    },
     ...PHOTOS.map((p) => ({
       key: 'wall:photo:' + p.id,
       wallpaper: { type: 'photo' as const, value: p.url },
@@ -306,7 +299,7 @@ export function dayNumber(d = new Date()): number {
 /**
  * 每日轮换：在收藏或当前壁纸所属的类别里按日期选一张。
  * 纯函数、按日期确定——同一天所有标签页一致，也不需要改写设置（不会触发同步）。
- * 必应本来就每天更新；纯色、上传、自定义地址不轮换。
+ * 纯色、上传、自定义地址不轮换。
  */
 export function rotateWallpaper(wp: Wallpaper, day: number, favorites?: string[]): Wallpaper {
   const pick = <T>(list: T[]) => list[((day % list.length) + list.length) % list.length]!;

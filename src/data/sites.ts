@@ -2,8 +2,8 @@ import { getLang } from '@/i18n';
 import { APP_ICONS } from './appIcons';
 /**
  * 网站库：添加图标时的「网站库」页签，同时充当品牌色表。
- * slug 对应 simple-icons（开源品牌 SVG），渲染为「品牌色底 + 白色矢量 logo」的 App 图标。
- * slug 缺失或加载失败时会自动降级到 favicon，再降级到文字图标。
+ * 微光绘图规格见 perchMarks.ts，slug 对应随包的 simple-icons 品牌路径。
+ * 有自定义底色、或选择简约图标时走单色标志与文字回退。
  */
 export interface LibrarySite {
   name: string;

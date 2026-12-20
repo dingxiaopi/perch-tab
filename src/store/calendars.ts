@@ -6,7 +6,8 @@ import { useEffect, useMemo } from 'react';
 import { create } from 'zustand';
 import { calendarUrl, expandIcs, parseIcs, type IcsEvent, type IcsOccurrence } from '@/lib/ics';
 import { idbDelete, idbGet, idbSet } from '@/lib/idb';
-import { isExtension, uid } from '@/lib/utils';
+import { allowSite } from '@/lib/siteAccess';
+import { uid } from '@/lib/utils';
 import { useData, type CalendarSource } from './data';
 
 const REFRESH = 3600_000;
@@ -81,9 +82,8 @@ export async function subscribeCalendar(input: string): Promise<AddResult> {
   if (!url) return 'invalid';
   if (useData.getState().calendars.some((x) => x.url === url)) return 'exists';
   try {
-    const { origin, hostname } = new URL(url);
-    if (isExtension && !(await chrome.permissions.request({ origins: [origin + '/*'] })))
-      return 'denied';
+    const { hostname } = new URL(url);
+    if (!(await allowSite(url))) return 'denied';
     await add(await download(url), hostname, url);
     return 'ok';
   } catch (e) {

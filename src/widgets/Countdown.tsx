@@ -1,4 +1,5 @@
-import { CalendarPlus } from 'lucide-react';
+import { toggleCountdownPin } from '@/store/widgetActions';
+import { CalendarPlus, Pin } from 'lucide-react';
 import { getLang, t } from '@/i18n';
 import {
   fmtMonthDayShort,
@@ -69,9 +70,10 @@ export default function Countdown({ id, cols, preview }: WidgetProps) {
             rows.length ? 'w-[46%] shrink-0' : 'flex-1',
           )}
         >
-          <span className="text-xs font-medium text-white/75">
+          <div className="flex items-center justify-between text-xs font-medium text-white/75">
             {t(main.days < 0 ? 'countdown.since' : 'countdown.until')}
-          </span>
+            {rows.length > 0 && <PinButton ev={main.ev} id={id} featured />}
+          </div>
           <span className="truncate text-base font-semibold" title={main.ev.title}>
             {main.ev.title}
           </span>
@@ -102,7 +104,8 @@ export default function Countdown({ id, cols, preview }: WidgetProps) {
       {!!rows.length && (
         <div
           className={cn(
-            'relative min-w-0 flex-1 px-3.5 py-2',
+            'relative min-w-0 flex-1 py-2',
+            wide ? 'px-3.5' : 'px-2.5',
             featured && 'border-l border-white/15',
           )}
         >
@@ -111,15 +114,16 @@ export default function Countdown({ id, cols, preview }: WidgetProps) {
               <li
                 key={ev.id}
                 style={{ height: 100 / Math.min(rows.length, 3) + '%' }}
-                className="flex items-center justify-between gap-1.5 border-b border-white/10 last:border-0"
+                className="group/event flex items-center justify-between gap-1 border-b border-white/10 last:border-0"
                 title={ev.title + ' · ' + fmtMonthDayShort(date)}
               >
-                <span className="size-1.5 shrink-0 rounded-full" style={{ background: ev.color }} />
+                <PinButton ev={ev} id={id} />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-[13px] font-medium">{ev.title}</div>
-                  {days < 0 && (
-                    <div className="text-[10px] text-white/75">{t('countdown.elapsed')}</div>
-                  )}
+                  <div className="truncate text-[12.5px] font-medium">{ev.title}</div>
+                  <div className="truncate text-[10.5px] text-white/70 tabular-nums">
+                    {days < 0 ? t('countdown.elapsed') + ' · ' : ''}
+                    {fmtMonthDayShort(date)}
+                  </div>
                 </div>
                 {days === 0 ? (
                   <span className="shrink-0 text-sm font-semibold">{t('cal.today')}</span>
@@ -127,12 +131,12 @@ export default function Countdown({ id, cols, preview }: WidgetProps) {
                   <span
                     className={cn(
                       'shrink-0 font-display font-bold tracking-tight tabular-nums',
-                      Math.abs(days) >= 1000 ? 'text-[17px]' : 'text-[22px]',
+                      Math.abs(days) >= 1000 ? 'text-[17px]' : wide ? 'text-[22px]' : 'text-[20px]',
                     )}
                   >
                     {days > 0 && <span className="sr-only">{t('countdown.left')}</span>}
                     {Math.abs(days)}
-                    <span className="ml-1 text-[11px] font-normal text-white/85">
+                    <span className="ml-0.5 text-[11px] font-normal text-white/85">
                       {t(
                         !wide && getLang() === 'en'
                           ? 'countdown.daysShort'
@@ -152,6 +156,48 @@ export default function Countdown({ id, cols, preview }: WidgetProps) {
   );
 }
 
+function PinButton({
+  id,
+  ev,
+  featured = false,
+}: {
+  id: string;
+  ev: CountdownEvent;
+  featured?: boolean;
+}) {
+  const label = t(ev.pinned ? 'countdown.unpin' : 'countdown.pin');
+  return (
+    <button
+      data-no-drag
+      title={label}
+      aria-label={label}
+      aria-pressed={!!ev.pinned}
+      onClick={() => toggleCountdownPin(id, ev.id)}
+      className={cn(
+        'relative grid size-5 shrink-0 place-items-center rounded-full hover:bg-white/15',
+        featured ? '-my-0.5 -mr-1' : '-mx-1',
+      )}
+    >
+      {!featured && !ev.pinned && (
+        <span
+          className="size-[7px] rounded-full group-hover/event:hidden"
+          style={{ background: ev.color }}
+        />
+      )}
+      <Pin
+        size={12}
+        fill={ev.pinned ? 'currentColor' : 'none'}
+        className={cn(
+          'absolute',
+          !featured &&
+            !ev.pinned &&
+            'opacity-0 group-hover/event:opacity-100 [button:focus-visible_&]:opacity-100',
+        )}
+      />
+    </button>
+  );
+}
+
 function Horizon() {
   return (
     <>
@@ -159,6 +205,29 @@ function Horizon() {
         aria-hidden
         className="pointer-events-none absolute top-[38%] -left-[24%] size-[148%] -rotate-25 rounded-[50%] border-t border-white/35 bg-linear-to-b from-[#14152d]/60 to-transparent shadow-[0_-6px_25px_-3px_#ffcbc859,inset_0_4px_12px_-6px_#ffdfccaa] [[data-skin]_&]:hidden"
       />
+      <svg
+        aria-hidden
+        viewBox="0 0 154 154"
+        className="pointer-events-none absolute right-0 top-0 h-full text-white/55 [[data-skin]_&]:hidden"
+      >
+        <path fill="currentColor" d="M115 9l.6 2.5 2.4.5-2.4.5-.6 2.5-.6-2.5-2.4-.5 2.4-.5z" />
+        {[
+          [13, 15],
+          [85, 35],
+          [81, 9],
+          [137, 33],
+          [122, 27],
+          [98, 18],
+          [77, 25],
+          [142, 16],
+          [23, 42],
+          [33, 24],
+          [102, 39],
+          [62, 17],
+        ].map(([x, y], i) => (
+          <circle key={i} cx={x} cy={y} r={i % 3 ? 0.6 : 0.95} opacity={i % 3 ? 0.55 : 0.9} />
+        ))}
+      </svg>
       <div className="grain pointer-events-none absolute inset-0" />
     </>
   );

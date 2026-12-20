@@ -1,5 +1,7 @@
+import { useMetForecast } from './metNorway';
+import { metWeather, weatherCachePrefix, weatherEndpoint } from './weatherApi';
 /**
- * 天气数据（Open-Meteo，免费、无需 key、支持 CORS）。
+ * 天气数据（默认使用 MET Norway）。
  * 组件和详情页共用同一份缓存：打开详情页不会重复请求。
  */
 import { useFeed } from './feed';
@@ -24,7 +26,8 @@ export interface Forecast {
   current: {
     time?: string;
     temperature_2m: number;
-    apparent_temperature: number;
+    apparent_temperature?: number;
+    sea_level_pressure?: number;
     relative_humidity_2m: number;
     weather_code: number;
     is_day: number;
@@ -38,6 +41,7 @@ export interface Forecast {
     temperature_2m: number[];
     weather_code: number[];
     precipitation_probability?: number[];
+    precipitation?: number[];
   };
   daily: {
     time: string[];
@@ -98,6 +102,7 @@ export function forecastHours(data: Forecast, count: number) {
       day,
       temp: Math.round(hourly.temperature_2m[start + i] ?? 0),
       code: hourly.weather_code[start + i] ?? 0,
+      rain: hourly.precipitation?.[start + i],
       pop: hourly.precipitation_probability?.[start + i] ?? 0,
     };
   });
@@ -150,14 +155,15 @@ export function backdrop(kind: Kind, day: boolean): string {
 
 const TTL = 20 * 60_000;
 
-export function useForecast(city: City) {
+export const useForecast = metWeather ? useMetForecast : useGatewayForecast;
+function useGatewayForecast(city: City) {
   const unit = useSettings((s) => s.tempUnit);
-  const key = `lifetab:weather2:${unit}:${cityKey(city)}`;
+  const key = `${weatherCachePrefix}weather2:${unit}:${cityKey(city)}`;
   return useFeed<Forecast>(
     key,
     async (signal) => {
       const url =
-        `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}` +
+        `${weatherEndpoint('forecast')}?latitude=${city.lat}&longitude=${city.lon}` +
         '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,surface_pressure,precipitation' +
         '&hourly=temperature_2m,weather_code,precipitation_probability' +
         '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max' +
@@ -173,12 +179,12 @@ export function useForecast(city: City) {
 
 export function usePastWeek(city: City, today: string) {
   const unit = useSettings((s) => s.tempUnit);
-  const key = `lifetab:weatherPast:${unit}:${cityKey(city)}:${today}`;
+  const key = `${weatherCachePrefix}weatherPast:${unit}:${cityKey(city)}:${today}`;
   return useFeed<Forecast['daily']>(
     key,
     async (signal) => {
       const url =
-        `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}` +
+        `${weatherEndpoint('forecast')}?latitude=${city.lat}&longitude=${city.lon}` +
         '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&past_days=7&forecast_days=1&timezone=auto' +
         (unit === 'f' ? '&temperature_unit=fahrenheit' : '');
       const res = await fetch(url, { signal });
@@ -188,7 +194,7 @@ export function usePastWeek(city: City, today: string) {
       // past_days 在城市当地的今天之前，最后一项是今天。
       return { ...daily, time: daily.time.slice(0, 7) };
     },
-    TTL,
+    6 * 3600_000,
   );
 }
 
@@ -209,12 +215,12 @@ export function aqiLevel(aqi: number): { label: string; color: string } {
 }
 
 export function useAirQuality(city: City): AirQuality | null {
-  const key = `lifetab:aqi:${cityKey(city)}`;
+  const key = `${weatherCachePrefix}aqi:${cityKey(city)}`;
   return useFeed<AirQuality>(
     key,
     async (signal) => {
       const r = await fetch(
-        `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${city.lat}&longitude=${city.lon}&current=us_aqi,pm2_5,pm10,ozone`,
+        `${weatherEndpoint('air-quality')}?latitude=${city.lat}&longitude=${city.lon}&current=us_aqi,pm2_5,pm10,ozone`,
         { signal },
       );
       if (!r.ok) throw new Error(String(r.status));

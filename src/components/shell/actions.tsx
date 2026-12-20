@@ -35,10 +35,29 @@ import type { DesktopItem, FolderItem, SiteItem, TileSize, WidgetItem } from '@/
 import { useUI, type MenuEntry } from '@/store/ui';
 import { hasDetail, openWidget, WIDGETS } from '@/widgets/registry';
 import { t } from '@/i18n';
+import { isExtension } from '@/lib/utils';
+import { BUILTIN_ENGINES, buildSearchUrl, type SearchEngine } from '@/lib/search';
 
 const ICON = 15;
 
 export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
+export function openSearch(engine: SearchEngine, query: string, newTab?: boolean) {
+  const text = query.trim();
+  if (!text) return;
+  if (isExtension && (engine.id === 'browser' || !BUILTIN_ENGINES.includes(engine))) {
+    if (!chrome.search?.query) {
+      useUI.getState().toast(t('search.failed'));
+      return;
+    }
+    const inNew = newTab ?? useSettings.getState().searchNewTab;
+    void chrome.search
+      .query({ text, disposition: inNew ? 'NEW_TAB' : 'CURRENT_TAB' })
+      .catch(() => useUI.getState().toast(t('search.failed')));
+    return;
+  }
+  openUrl(buildSearchUrl(engine, text), newTab);
+}
 
 export function openUrl(url: string, newTab?: boolean) {
   if (!isSafeUrl(url)) return;

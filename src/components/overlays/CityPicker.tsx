@@ -1,3 +1,4 @@
+import { weatherProvider } from '@/lib/weatherApi';
 import { useEffect, useState } from 'react';
 import { Loader2, LocateFixed, MapPin, Search, Star } from 'lucide-react';
 import { Button, TextInput } from '@/components/ui/controls';
@@ -37,43 +38,23 @@ const popular: Record<'zh' | 'en', City[]> = {
   ],
 };
 
-interface GeoResult {
-  name: string;
-  latitude: number;
-  longitude: number;
-  admin1?: string;
-  country?: string;
-}
-
 function useCitySearch(query: string) {
   const [result, setResult] = useState<{ query: string; cities: City[]; failed?: boolean }>();
+  const lang = getLang();
   useEffect(() => {
     if (!query) return;
-    const ctrl = new AbortController();
-    const timer = setTimeout(async () => {
-      try {
-        const r = await fetch(
-          `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=8&language=${getLang()}&format=json`,
-          { signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(8000)]) },
-        );
-        if (!r.ok) throw new Error(String(r.status));
-        const data = (await r.json()) as { results?: GeoResult[] };
-        const cities = (data.results ?? []).map((r) => ({
-          name: r.name,
-          lat: r.latitude,
-          lon: r.longitude,
-          admin: [r.admin1, r.country].filter(Boolean).join(' · '),
-        }));
-        if (!ctrl.signal.aborted) setResult({ query, cities });
-      } catch {
-        if (!ctrl.signal.aborted) setResult({ query, cities: [], failed: true });
-      }
-    }, 250);
+    let cancelled = false;
+    import('@/lib/cities')
+      .then(({ searchCities }) => {
+        if (!cancelled) setResult({ query, cities: searchCities(query, lang) });
+      })
+      .catch(() => {
+        if (!cancelled) setResult({ query, cities: [], failed: true });
+      });
     return () => {
-      clearTimeout(timer);
-      ctrl.abort();
+      cancelled = true;
     };
-  }, [query]);
+  }, [query, lang]);
   return result?.query === query ? result : undefined;
 }
 
@@ -91,7 +72,14 @@ export default function CityPicker({ back }: { back?: ModalState }) {
     c.name.toLowerCase().includes(query.toLowerCase()),
   );
   const matches = [...new Map(candidates.map((c) => [cityKey(c), c])).values()];
-  for (const city of result?.cities ?? []) {
+  for (const item of result?.cities ?? []) {
+    const known = [...saved, current, ...list].find(
+      (c) =>
+        c.name === item.name &&
+        Math.abs(c.lat - item.lat) < 0.1 &&
+        Math.abs(c.lon - item.lon) < 0.1,
+    );
+    const city = known ?? item;
     // 同名热门城市的中心点与地名服务经纬度可能略有不同。
     if (
       !matches.some(
@@ -116,7 +104,11 @@ export default function CityPicker({ back }: { back?: ModalState }) {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         if (useUI.getState().modal === modal)
-          pick({ name: t('city.here'), lat: pos.coords.latitude, lon: pos.coords.longitude });
+          pick({
+            name: t('city.here'),
+            lat: Number(pos.coords.latitude.toFixed(1)),
+            lon: Number(pos.coords.longitude.toFixed(1)),
+          });
       },
       () => {
         if (useUI.getState().modal !== modal) return;
@@ -203,6 +195,25 @@ export default function CityPicker({ back }: { back?: ModalState }) {
           {t('city.locate')}
         </Button>
       </div>
+      <p className="px-5 pb-3 text-xs text-muted">
+        {t('city.disclosure', { provider: weatherProvider })}{' '}
+        <a
+          href="https://www.geonames.org/"
+          target="_blank"
+          rel="noreferrer"
+          className="hover:underline"
+        >
+          GeoNames
+        </a>{' '}
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          target="_blank"
+          rel="noreferrer"
+          className="hover:underline"
+        >
+          CC BY 4.0
+        </a>
+      </p>
       <div className="scroll-thin min-h-0 overflow-y-auto px-5 pb-5">
         {query ? (
           <ul className="min-h-[180px] divide-y divide-line">

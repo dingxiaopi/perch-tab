@@ -24,31 +24,45 @@ export function useFeed<T>(key: string, request: (signal: AbortSignal) => Promis
     loading: false,
     error: false,
   }));
-  function reload() {
+  function load(manual: boolean) {
     if (pending.has(key)) return;
-    const ctrl = new AbortController();
     pending.add(key);
-    const timer = setTimeout(() => ctrl.abort(), 8000);
     const publish = (data: T | null, loading: boolean, error: boolean) =>
       updates.dispatchEvent(new CustomEvent(key, { detail: { key, data, loading, error } }));
-    const previous = readStale<T>(key);
-    publish(previous, true, false);
-    request(ctrl.signal)
-      .then((data) => {
+    const failureKey = key + ':failed';
+    const run = async () => {
+      // 拿到锁时，其他标签页可能已刷新成功或遇到限流。
+      if (!manual) {
+        const cached = readCache<T>(key, ttl);
+        if (cached !== null) return publish(cached, false, false);
+        if (readCache(failureKey, 90_000)) return publish(readStale<T>(key), false, true);
+      }
+      const previous = readStale<T>(key);
+      publish(previous, true, false);
+      try {
+        const data = await request(AbortSignal.timeout(8000));
         writeCache(key, data);
+        if (readStale(failureKey)) writeCache(failureKey, false);
         publish(data, false, false);
-      })
-      .catch(() => publish(previous, false, true))
-      .finally(() => {
-        clearTimeout(timer);
-        pending.delete(key);
-      });
+      } catch {
+        writeCache(failureKey, true);
+        publish(previous, false, true);
+      }
+    };
+    const task = navigator.locks ? navigator.locks.request(key, run) : run();
+    void task
+      .catch(() => publish(readStale<T>(key), false, true))
+      .finally(() => pending.delete(key));
   }
+  const reload = () => load(true);
   useEffect(() => {
     const update = (e: Event) => set((e as CustomEvent<Status<T>>).detail);
     updates.addEventListener(key, update);
     const check = () => {
-      if (!document.hidden && !readCache(key, ttl)) reload();
+      if (document.hidden) return;
+      const fresh = readCache<T>(key, ttl);
+      if (fresh === null) load(false);
+      else if (!pending.has(key)) set({ key, data: fresh, loading: false, error: false });
     };
     set({ key, data: readStale<T>(key), loading: pending.has(key), error: false });
     check();

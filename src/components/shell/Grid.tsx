@@ -1,5 +1,5 @@
 import { skinStyle } from '@/widgets/skins';
-import { arrange, gridColumns } from '@/lib/freeGrid';
+import { arrange, availableAddCell, gridColumns } from '@/lib/freeGrid';
 import { memo, Suspense, useLayoutEffect, useMemo, useState, useRef } from 'react';
 import { m as motion } from 'motion/react';
 import { Check, Globe, LayoutGrid, Minus, Plus, PencilRuler, ListPlus } from 'lucide-react';
@@ -27,13 +27,15 @@ import { t } from '@/i18n';
 export const LAYOUT_SPRING = { type: 'spring', stiffness: 520, damping: 42, mass: 0.9 } as const;
 
 export function Grid({
-  items,
+  items: savedItems,
   containerId,
   inFolder = false,
   showAdd = false,
+  addIndex,
+  addCell,
   cols,
   free,
-  positions,
+  positions: savedPositions,
 }: {
   free?: boolean;
   positions?: Record<string, Cell>;
@@ -41,10 +43,22 @@ export function Grid({
   containerId: string;
   inFolder?: boolean;
   showAdd?: boolean;
+  addIndex?: number;
+  addCell?: Cell;
   cols: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const drop = useUI((s) => (s.widgetDrop?.groupId === containerId ? s.widgetDrop : undefined));
+  // 预览只参与网格排版，不挂载真实组件，也不改写桌面数据。
+  const items = useMemo(() => {
+    if (!drop) return savedItems;
+    const preview = savedItems.slice();
+    preview.splice(drop.index, 0, drop.item);
+    return preview;
+  }, [drop, savedItems]);
+  const addDrop = useUI((s) => (s.addDrop?.groupId === containerId ? s.addDrop : undefined));
+  const positions = addDrop?.positions ?? drop?.positions ?? savedPositions;
   const icon = useSettings((s) => s.iconSize);
   const gap = useSettings((s) => s.iconGap);
   // 默认主页为三个四列区。小屏只临时收紧间距和图标，保留自定义尺寸和自由布局。
@@ -84,6 +98,31 @@ export function Grid({
     items[6].size === '4x2' &&
     items.slice(0, 2).every((it) => itemSize(it) === '2x2') &&
     items.slice(2, 6).every((it) => itemSize(it) === '1x1');
+  const tiles = items.map((item, index) => (
+    <Tile
+      placeholder={drop?.item === item}
+      cell={wrapFeed && index === 6 ? { col: 0, row: 2 } : cells?.[item.id]}
+      columns={cells ? columns : count}
+      key={item.id}
+      item={item}
+      containerId={containerId}
+      inFolder={inFolder}
+    />
+  ));
+  if (showAdd) {
+    const index = free ? items.length : (addDrop?.index ?? addIndex ?? items.length);
+    const cell = availableAddCell(addDrop?.cell ?? addCell, columns, items, cells);
+    tiles.splice(
+      index,
+      0,
+      <AddTile
+        key={'add:' + containerId}
+        containerId={containerId}
+        cell={cell}
+        dragging={!!addDrop}
+      />,
+    );
+  }
   return (
     <div
       ref={ref}
@@ -99,17 +138,7 @@ export function Grid({
           : undefined,
       }}
     >
-      {items.map((item, index) => (
-        <Tile
-          cell={wrapFeed && index === 6 ? { col: 0, row: 2 } : cells?.[item.id]}
-          columns={cells ? columns : count}
-          key={item.id}
-          item={item}
-          containerId={containerId}
-          inFolder={inFolder}
-        />
-      ))}
-      {showAdd && <AddTile />}
+      {tiles}
     </div>
   );
 }
@@ -132,12 +161,14 @@ function homeGridStyle(width: number, count: number, icon: number, gap: number) 
 }
 
 const Tile = memo(function Tile({
+  placeholder,
   item,
   containerId,
   inFolder,
   cell,
   columns,
 }: {
+  placeholder?: boolean;
   cell?: Cell;
   columns?: number;
   item: DesktopItem;
@@ -155,6 +186,20 @@ const Tile = memo(function Tile({
   const label = item.type === 'widget' ? item.name || WIDGETS[item.kind].name : item.name;
   const delay = `${-((hashString(item.id) % 300) / 1000)}s`;
 
+  const placement = {
+    gridColumn: cell ? `${cell.col + 1} / span ${Math.min(cols, columns!)}` : `span ${cols}`,
+    gridRow: cell ? `${cell.row + 1} / span ${rows}` : `span ${rows}`,
+  };
+  if (placeholder)
+    return (
+      <div
+        data-widget-placeholder=""
+        className="grid place-items-center rounded-2xl border-2 border-dashed border-white/90 bg-white/20 text-white shadow-lg"
+        style={{ ...placement, marginBottom: 'var(--label-h)' }}
+      >
+        <Plus size={24} />
+      </div>
+    );
   return (
     <motion.div
       ref={ref}
@@ -163,10 +208,7 @@ const Tile = memo(function Tile({
       data-tile-id={item.id}
       data-container={containerId}
       className="tile"
-      style={{
-        gridColumn: cell ? `${cell.col + 1} / span ${Math.min(cols, columns!)}` : `span ${cols}`,
-        gridRow: cell ? `${cell.row + 1} / span ${rows}` : `span ${rows}`,
-      }}
+      style={placement}
       onPointerDown={(e) => beginPointer(e, item.id, ref.current!)}
       onClickCapture={(e) => {
         // 多选：⌘/Ctrl/Shift 点击，或已有选中项时，点击即切换选中
@@ -423,10 +465,24 @@ function WidgetTile({ widget, editing }: { widget: WidgetItem; editing: boolean 
   );
 }
 
-function AddTile() {
+function AddTile({
+  containerId,
+  cell,
+  dragging,
+}: {
+  containerId: string;
+  cell?: Cell;
+  dragging: boolean;
+}) {
   const showLabels = useSettings((s) => s.showLabels);
   return (
-    <motion.div layout="position" transition={LAYOUT_SPRING} className="tile">
+    <motion.div
+      layout="position"
+      transition={LAYOUT_SPRING}
+      className={cn('tile touch-none', dragging && 'opacity-40')}
+      style={cell ? { gridColumn: cell.col + 1, gridRow: cell.row + 1 } : undefined}
+      onPointerDown={(e) => beginPointer(e, 'add:' + containerId, e.currentTarget, containerId)}
+    >
       <button
         onClick={(e) => openAddMenu(e.currentTarget)}
         aria-haspopup="menu"

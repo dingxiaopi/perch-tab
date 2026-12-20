@@ -5,6 +5,7 @@ coverage/
 *.log
 .DS_Store
 dist-web/
+dist-site/
 
 # Playwright
 test-results/
@@ -27,3 +28,6 @@ backups/
 perch-backup*.json
 lifetab-backup*.json
 src/public/app-icons/
+
+dist-public/
+release/

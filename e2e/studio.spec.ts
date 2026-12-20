@@ -238,7 +238,6 @@ test('离线预览风景图会提示错误，可以继续切换到离线壁纸',
   const apply = preview.getByRole('button', { name: '设为壁纸' });
   await expect(apply).toBeDisabled();
   await preview.getByLabel('上一张').click();
-  await preview.getByLabel('上一张').click();
   await expect(preview.getByText('飘雪')).toBeVisible();
   await expect(apply).toBeEnabled();
   expect(errors).toEqual([]);

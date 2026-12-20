@@ -12,7 +12,8 @@ export const clamp = (v: number, min: number, max: number) => Math.min(max, Math
 
 /** 是否运行在浏览器扩展页面（chrome-extension://） */
 export const isExtension =
-  typeof location !== 'undefined' && location.protocol.endsWith('-extension:');
+  import.meta.env.PERCH_EXTENSION === true ||
+  (typeof location !== 'undefined' && location.protocol.endsWith('-extension:'));
 
 export function hashString(s: string): number {
   let h = 2166136261;

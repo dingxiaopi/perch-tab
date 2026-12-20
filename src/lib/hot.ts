@@ -1,10 +1,7 @@
-/**
- * 插件优先使用各站公开接口（参考 DailyHotApi，MIT，© imsyy）。
- * 网页版通过 UAPI 读取不支持跨域的中文榜单。用户配置的实例始终优先。
- */
+/** 各端共用公开榜单接口。自选 DailyHotApi 实例优先。 */
 import { getLang } from '@/i18n';
 import { useFeed } from './feed';
-import { hashString, isExtension } from './utils';
+import { hashString } from './utils';
 
 export interface HotItem {
   title: string;
@@ -18,7 +15,7 @@ export interface HotSource {
   id: string;
   name: { zh: string; en: string };
   color: string;
-  /** 插件直连或开放跨域的接口，未提供时使用 UAPI */
+  /** 开放跨域的接口，未提供时使用 UAPI */
   direct?: (signal: AbortSignal) => Promise<HotItem[]>;
 }
 
@@ -38,134 +35,36 @@ export const HOT_SOURCES: HotSource[] = [
     id: 'weibo',
     name: { zh: '微博', en: 'Weibo' },
     color: '#ff8200',
-    // 需要 Referer: weibo.com，由插件的 declarativeNetRequest 规则补上（public/rules.json）
-    direct: async (signal) => {
-      const d = await json<{
-        data?: { realtime?: Array<{ word?: string; num?: number; is_ad?: number }> };
-      }>('https://weibo.com/ajax/side/hotSearch', signal);
-      return (d.data?.realtime ?? [])
-        .filter((v) => v.word && !v.is_ad)
-        .map((v) => ({
-          title: v.word!,
-          url: `https://s.weibo.com/weibo?q=${encodeURIComponent(`#${v.word}#`)}`,
-          hot: v.num,
-        }));
-    },
   },
   {
     id: 'zhihu',
     name: { zh: '知乎', en: 'Zhihu' },
     color: '#0084ff',
-    direct: async (signal) => {
-      const d = await json<{
-        data: Array<{ target: { title: string; url: string }; detail_text?: string }>;
-      }>('https://api.zhihu.com/topstory/hot-lists/total?limit=50', signal);
-      return d.data.map((v) => ({
-        title: v.target.title,
-        url: `https://www.zhihu.com/question/${v.target.url.split('/').pop()}`,
-        // 「477 万热度」
-        hot: (num(v.detail_text?.split(' ')[0]) ?? 0) * 10000 || undefined,
-      }));
-    },
   },
   {
     id: 'baidu',
     name: { zh: '百度', en: 'Baidu' },
     color: '#2932e1',
-    direct: async (signal) => {
-      const res = await fetch('https://top.baidu.com/board?tab=realtime', {
-        signal,
-        credentials: 'omit',
-      });
-      const html = await res.text();
-      // 页面里内嵌的数据：<!--s-data:{...}-->
-      const m = /<!--s-data:(.*?)-->/s.exec(html);
-      if (!m) throw new Error('baidu: no data');
-      const d = JSON.parse(m[1]!) as {
-        data: {
-          cards: Array<{
-            content: Array<{ word?: string; query?: string; rawUrl?: string; hotScore?: string }>;
-          }>;
-        };
-      };
-      return (d.data.cards[0]?.content ?? []).map((v) => ({
-        title: v.word || v.query || '',
-        url: v.rawUrl || `https://www.baidu.com/s?wd=${encodeURIComponent(v.query ?? '')}`,
-        hot: num(v.hotScore),
-      }));
-    },
   },
   {
     id: 'toutiao',
     name: { zh: '今日头条', en: 'Toutiao' },
     color: '#f04142',
-    direct: async (signal) => {
-      const d = await json<{
-        data: Array<{
-          Title: string;
-          ClusterIdStr?: string;
-          ClusterId?: number;
-          HotValue?: string;
-        }>;
-      }>('https://www.toutiao.com/hot-event/hot-board/?origin=toutiao_pc', signal);
-      return d.data.map((v) => ({
-        title: v.Title,
-        url: `https://www.toutiao.com/trending/${v.ClusterIdStr ?? v.ClusterId}/`,
-        hot: num(v.HotValue),
-      }));
-    },
   },
   {
     id: 'thepaper',
     name: { zh: '澎湃新闻', en: 'The Paper' },
     color: '#1d3a7c',
-    direct: async (signal) => {
-      const d = await json<{
-        data: { hotNews: Array<{ contId: string; name: string; praiseTimes?: string }> };
-      }>('https://cache.thepaper.cn/contentapi/wwwIndex/rightSidebar', signal);
-      return d.data.hotNews.map((v) => ({
-        title: v.name,
-        url: `https://www.thepaper.cn/newsDetail_forward_${v.contId}`,
-        hot: num(v.praiseTimes),
-      }));
-    },
   },
   {
     id: 'juejin',
     name: { zh: '掘金', en: 'Juejin' },
     color: '#1e80ff',
-    direct: async (signal) => {
-      const d = await json<{
-        data: Array<{
-          content: { content_id: string; title: string };
-          content_counter?: { hot_rank?: string | number };
-        }>;
-      }>(
-        'https://api.juejin.cn/content_api/v1/content/article_rank?category_id=1&type=hot',
-        signal,
-      );
-      return d.data.map((v) => ({
-        title: v.content.title,
-        url: `https://juejin.cn/post/${v.content.content_id}`,
-        hot: num(v.content_counter?.hot_rank),
-      }));
-    },
   },
   {
     id: 'sspai',
     name: { zh: '少数派', en: 'sspai' },
     color: '#d71a1b',
-    direct: async (signal) => {
-      const d = await json<{ data: Array<{ id: number; title: string; like_count?: number }> }>(
-        `https://sspai.com/api/v1/article/tag/page/get?limit=40&tag=${encodeURIComponent('热门文章')}`,
-        signal,
-      );
-      return d.data.map((v) => ({
-        title: v.title,
-        url: `https://sspai.com/post/${v.id}`,
-        hot: v.like_count,
-      }));
-    },
   },
   {
     id: 'bilibili',
@@ -208,9 +107,6 @@ export const HOT_SOURCES: HotSource[] = [
   },
 ];
 
-/** 网页版也能直连的源（对方接口支持 CORS） */
-const CORS_OK = new Set(['hackernews', 'github']);
-
 export const hotSource = (id: string) => HOT_SOURCES.find((s) => s.id === id);
 export const hotName = (s: HotSource) => (getLang() === 'zh' ? s.name.zh : s.name.en);
 
@@ -247,7 +143,7 @@ async function viaApi(base: string, id: string, signal: AbortSignal): Promise<Ho
 
 export function useHotList(id: string, api: string) {
   const source = hotSource(id);
-  const direct = (isExtension || CORS_OK.has(id)) && source?.direct;
+  const direct = source?.direct;
   const provider = api ? 'custom-' + hashString(api) : direct ? 'direct' : 'uapi';
   const result = useFeed('lifetab:hot:' + provider + ':' + id, async (signal) => {
     if (!source) throw new Error('Unknown board');

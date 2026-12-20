@@ -1,3 +1,4 @@
+import { onlineWeather } from '@/lib/weatherApi';
 import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
 import {
   BookOpen,
@@ -72,7 +73,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
       return t('widget.weather.name');
     },
     get desc() {
-      return t('widget.weather.desc');
+      return t(onlineWeather ? 'widget.weather.desc' : 'weather.disabled');
     },
     icon: CloudSun,
     tint: 'linear-gradient(135deg,#93b7db,#c7e6f9)',
@@ -179,6 +180,8 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     sizes: ['4x2', '2x2'],
     defaultSize: '4x2',
     component: lazy(() => import('./QuoteWidget')),
+    panel: lazy(() => import('./panels/QuotePanel')),
+    panelWidth: 560,
   },
   progress: {
     kind: 'progress',

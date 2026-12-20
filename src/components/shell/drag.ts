@@ -15,7 +15,7 @@
 import { containerItems, findItem, locate, tidyFolders } from '@/lib/layout';
 import { useDesktop } from '@/store/desktop';
 import { arrange } from '@/lib/freeGrid';
-import { itemSize, parseSize, type Cell, type Group } from '@/store/types';
+import { itemSize, parseSize, type TileSize, type Cell, type Group } from '@/store/types';
 import { useUI } from '@/store/ui';
 import { afterLastTile, inMergeZone, mergeZone, swapSettled } from './dragMath';
 
@@ -25,6 +25,7 @@ const GROUP_HOVER_DELAY = 450;
 const FOLDER_LEAVE_DELAY = 280;
 
 interface Session {
+  addGroupId?: string;
   id: string;
   pointerId: number;
   startX: number;
@@ -61,12 +62,18 @@ export function isDragging() {
   return !!s?.started;
 }
 
-export function beginPointer(e: React.PointerEvent, id: string, tileEl: HTMLElement) {
+export function beginPointer(
+  e: React.PointerEvent,
+  id: string,
+  tileEl: HTMLElement,
+  addGroupId?: string,
+) {
   if (e.button !== 0 || s) return;
   const target = e.target as HTMLElement;
   if (target.closest(INTERACTIVE)) return;
   if (e.pointerType === 'touch' && target.closest('[data-scroll]')) return;
   s = {
+    addGroupId,
     id,
     pointerId: e.pointerId,
     startX: e.clientX,
@@ -82,6 +89,7 @@ export function beginPointer(e: React.PointerEvent, id: string, tileEl: HTMLElem
   window.addEventListener('pointermove', onMove);
   window.addEventListener('pointerup', onUp);
   window.addEventListener('pointercancel', onCancel);
+  window.addEventListener('blur', onCancel);
   window.addEventListener('keydown', onKey, true);
 }
 
@@ -111,6 +119,7 @@ function start() {
   s.offY = s.startY - rect.top;
   const ghost = document.createElement('div');
   ghost.className = 'drag-ghost';
+  ghost.inert = true;
   const clone = visual.cloneNode(true) as HTMLElement;
   clone.style.width = `${rect.width}px`;
   clone.style.height = `${rect.height}px`;
@@ -159,11 +168,15 @@ function clearGroupHover() {
   s.groupHover = undefined;
 }
 
-function previewCell(session: Session, group: Group, els: HTMLElement[]) {
-  const area = els.find((el) => el.dataset.dropArea === group.id);
-  const grid = area?.querySelector<HTMLElement>('[data-free-cols]');
-  const item = group.items.find((it) => it.id === session.id);
-  if (!grid || !item) return;
+/** 新组件按中心落位，桌面已有图标保留抓取时的指针偏移。 */
+export function freeGridTarget(
+  grid: HTMLElement,
+  size: TileSize,
+  x: number,
+  y: number,
+  offX?: number,
+  offY?: number,
+) {
   const columns = Number(grid.dataset.freeCols);
   const style = getComputedStyle(grid);
   const icon = parseFloat(style.getPropertyValue('--icon'));
@@ -173,13 +186,48 @@ function previewCell(session: Session, group: Group, els: HTMLElement[]) {
   const dy = parseFloat(style.gridAutoRows) + rowGap;
   const rect = grid.getBoundingClientRect();
   const left = rect.left + (rect.width - columns * dx + gap) / 2;
-  const { cols, rows } = parseSize(itemSize(item));
+  const { cols, rows } = parseSize(size);
   const col = Math.max(
     0,
-    Math.min(columns - cols, Math.round((session.x - session.offX - left) / dx)),
+    Math.min(
+      columns - cols,
+      Math.round((x - (offX ?? (Math.min(cols, columns) * dx - gap) / 2) - left) / dx),
+    ),
   );
-  const row = Math.max(0, Math.min(5000, Math.round((session.y - session.offY - rect.top) / dy)));
+  const row = Math.max(
+    0,
+    Math.min(5000, Math.round((y - (offY ?? (rows * dy - rowGap) / 2) - rect.top) / dy)),
+  );
   if (!Number.isFinite(col + row)) return;
+  return {
+    columns,
+    col,
+    row,
+    style: {
+      display: 'block',
+      left: left + col * dx + 'px',
+      top: rect.top + row * dy + 'px',
+      width: Math.min(cols, columns) * dx - gap + 'px',
+      height: rows * dy - rowGap + 'px',
+    },
+  };
+}
+
+function previewCell(session: Session, group: Group, els: HTMLElement[]) {
+  const area = els.find((el) => el.dataset.dropArea === group.id);
+  const grid = area?.querySelector<HTMLElement>('[data-free-cols]');
+  const item = group.items.find((it) => it.id === session.id);
+  if (!grid || !item) return;
+  const target = freeGridTarget(
+    grid,
+    itemSize(item),
+    session.x,
+    session.y,
+    session.offX,
+    session.offY,
+  );
+  if (!target) return;
+  const { columns, col, row, style } = target;
   session.drop = { groupId: group.id, columns, cell: { col, row } };
   if (!session.marker) {
     session.marker = document.createElement('div');
@@ -187,19 +235,51 @@ function previewCell(session: Session, group: Group, els: HTMLElement[]) {
       'pointer-events-none fixed rounded-2xl border-2 border-dashed border-white/80 bg-white/20 shadow-lg';
     document.body.appendChild(session.marker);
   }
-  Object.assign(session.marker.style, {
-    display: 'block',
-    left: left + col * dx + 'px',
-    top: rect.top + row * dy + 'px',
-    width: Math.min(cols, columns) * dx - gap + 'px',
-    height: rows * dy - rowGap + 'px',
-  });
+  Object.assign(session.marker.style, style);
+}
+
+/** 「添加」只在当前分组内调位置，不参与文件夹合并或跨组移动。 */
+function previewAdd(session: Session, group: Group | undefined) {
+  const hit = document.elementFromPoint(session.x, session.y);
+  const grid = hit
+    ?.closest('[data-drop-area]')
+    ?.querySelector<HTMLElement>('[data-drop-container]');
+  if (!group || !grid || grid.dataset.dropContainer !== group.id) {
+    useUI.setState({ addDrop: undefined });
+    return;
+  }
+  const previous = useUI.getState().addDrop;
+  if (group.free) {
+    const target = freeGridTarget(grid, '1x1', session.x, session.y, session.offX, session.offY);
+    if (!target) return;
+    const { col, row, columns } = target;
+    if (previous?.cell?.col === col && previous.cell.row === row) return;
+    const cell = { col, row };
+    const base = arrange(group.items, columns, group.positions);
+    const positions = arrange(group.items, columns, base, undefined, cell);
+    useUI.setState({ addDrop: { groupId: group.id, cell, positions } });
+    return;
+  }
+  const tile = hit?.closest<HTMLElement>('[data-tile-id]');
+  let index = group.items.length;
+  if (tile && grid.contains(tile)) {
+    const box = tile.getBoundingClientRect();
+    index =
+      group.items.findIndex((it) => it.id === tile.dataset.tileId) +
+      Number(session.x > box.left + box.width / 2);
+  } else if (hit?.closest('.tile') || hit === grid) return;
+  if (index !== previous?.index) useUI.setState({ addDrop: { groupId: group.id, index } });
 }
 
 function hitTest() {
   if (!s) return;
   const desk = useDesktop.getState();
   const ui = useUI.getState();
+  if (s.addGroupId)
+    return previewAdd(
+      s,
+      desk.groups.find((group) => group.id === s!.addGroupId),
+    );
   const loc = locate(desk.groups, s.id);
   if (!loc) return;
   const item = findItem(desk.groups, s.id)!;
@@ -363,6 +443,23 @@ function finish(cancelled: boolean) {
   clearTimeout(sess.folderTimer);
   clearTimeout(sess.mergeTimer);
 
+  if (sess.addGroupId) {
+    const { addDrop } = useUI.getState();
+    const group = desk.groups.find((g) => g.id === sess.addGroupId);
+    if (!cancelled && group && addDrop) {
+      const { index, cell, positions } = addDrop;
+      const addIndex = index === group.items.length ? undefined : index;
+      if (cell || group.addIndex !== addIndex) {
+        desk.checkpoint();
+        desk.updateGroup(group.id, cell ? { addCell: cell, positions } : { addIndex });
+      }
+    }
+    useUI.setState({ addDrop: undefined });
+    cleanup();
+    useUI.getState().setDrag(null);
+    return;
+  }
+
   let flyTo: string = sess.id;
   let merged = false;
   if (cancelled) {
@@ -395,7 +492,7 @@ function finish(cancelled: boolean) {
   }
 
   const ghost = sess.ghost;
-  cleanup();
+  cleanup({ animateGhost: true });
   if (!ghost) return useUI.getState().setDrag(null, null);
 
   // 幽灵飞回最终位置（合并时缩小融入文件夹）
@@ -428,7 +525,9 @@ function finish(cancelled: boolean) {
   );
 }
 
-function cleanup() {
+function cleanup({ animateGhost = false } = {}) {
+  // 只有播放归位动画的图标会延迟移除，其余拖动预览在结束时立即清理。
+  if (!animateGhost) s?.ghost?.remove();
   s?.marker?.remove();
   if (s?.raf !== undefined) cancelAnimationFrame(s.raf);
   s = null;
@@ -436,5 +535,6 @@ function cleanup() {
   window.removeEventListener('pointermove', onMove);
   window.removeEventListener('pointerup', onUp);
   window.removeEventListener('pointercancel', onCancel);
+  window.removeEventListener('blur', onCancel);
   window.removeEventListener('keydown', onKey, true);
 }

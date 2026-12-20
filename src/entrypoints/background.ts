@@ -21,7 +21,7 @@ const TASK = /^(?:待办|todo)[:：\s]+(.+)$/i;
 
 async function mirror(): Promise<Mirror> {
   const m = (await chrome.storage.local.get(MIRROR_KEY))[MIRROR_KEY] as Mirror | undefined;
-  const value = m ?? { lang: detectLang(), engine: 'https://www.bing.com/search?q=%s', items: [] };
+  const value = m ?? { lang: detectLang(), items: [] };
   setLang(value.lang);
   return value;
 }
@@ -117,10 +117,20 @@ async function onOmniboxEnter(
   if (!query) return;
   const task = TASK.exec(query)?.[1];
   if (task) return save({ kind: 'todo', text: task, parse: true });
-  const { engine } = await mirror();
   const direct = looksLikeUrl(query) ? normalizeUrl(query) : null;
-  const url =
-    direct ?? (await search(query))[0]?.url ?? engine.replaceAll('%s', encodeURIComponent(query));
+  const url = direct ?? (await search(query))[0]?.url;
+  if (!url) {
+    if (disposition === 'newBackgroundTab') {
+      const tab = await chrome.tabs.create({ active: false });
+      if (tab.id !== undefined) await chrome.search.query({ text: query, tabId: tab.id });
+    } else {
+      await chrome.search.query({
+        text: query,
+        disposition: disposition === 'currentTab' ? 'CURRENT_TAB' : 'NEW_TAB',
+      });
+    }
+    return;
+  }
   if (!isSafeUrl(url)) return;
   if (disposition === 'currentTab') await chrome.tabs.update({ url });
   else await chrome.tabs.create({ url, active: disposition === 'newForegroundTab' });

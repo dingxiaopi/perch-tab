@@ -29,6 +29,7 @@ export default function AddPanel({ initial, containerId }: { initial: Tab; conta
   const [visited, setVisited] = useState(() => new Set([initial]));
   const [expanded, setExpanded] = useState<WidgetKind | null>(null);
   const [seed, setSeed] = useState({ url: '', id: 0 });
+  const moving = useRef<{ id: number; x: number; y: number } | null>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState('');
@@ -40,11 +41,13 @@ export default function AddPanel({ initial, containerId }: { initial: Tab; conta
     if (next !== 'custom') setPending('');
     if (next !== 'widgets') setExpanded(null);
     if (next !== tab && !matchMedia('(pointer: coarse)').matches)
-      requestAnimationFrame(() =>
-        panel.current
-          ?.querySelector<HTMLInputElement>('textarea, input:not([type="hidden"])')
-          ?.focus({ preventScroll: true }),
-      );
+      requestAnimationFrame(() => {
+        const root = panel.current;
+        if (!root || root.contains(document.activeElement)) return;
+        root
+          .querySelector<HTMLInputElement>('textarea, input:not([type="hidden"])')
+          ?.focus({ preventScroll: true });
+      });
   }
   function customize(url: string) {
     if (url && dirty) setPending(url);
@@ -58,9 +61,56 @@ export default function AddPanel({ initial, containerId }: { initial: Tab; conta
       width={1024}
       className="add-panel h-[730px]"
     >
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-b border-line px-6 max-sm:px-4">
+      <header
+        className="relative flex shrink-0 cursor-grab touch-none select-none flex-wrap items-center justify-between gap-x-2 border-b border-line px-6 active:cursor-grabbing max-sm:px-4"
+        onPointerDown={(e) => {
+          if (
+            !e.isPrimary ||
+            e.button !== 0 ||
+            (e.target as Element).closest('button,label,select')
+          )
+            return;
+          const box = e.currentTarget.closest('.add-panel')!.getBoundingClientRect();
+          moving.current = {
+            id: e.pointerId,
+            x: e.clientX - box.left - box.width / 2 + innerWidth / 2,
+            y: e.clientY - box.top - box.height / 2 + innerHeight / 2,
+          };
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          const start = moving.current;
+          if (!start || start.id !== e.pointerId) return;
+          const dialog = e.currentTarget.closest<HTMLElement>('.add-panel')!;
+          // 与弹窗的入场 transform 独立，窗口缩小时仍然能看到关闭按钮。
+          dialog.style.translate =
+            'clamp(50% - 50vw + 8px, ' +
+            (e.clientX - start.x) +
+            'px, 50vw - 50% - 8px) clamp(50% - 50vh + 8px, ' +
+            (e.clientY - start.y) +
+            'px, 50vh - 50% - 8px)';
+        }}
+        onLostPointerCapture={() => {
+          moving.current = null;
+        }}
+        onDoubleClick={(e) => {
+          if (!(e.target as Element).closest('button,label,select'))
+            e.currentTarget.closest<HTMLElement>('.add-panel')!.style.translate = '';
+        }}
+      >
+        <span
+          title={t('add.movePanel')}
+          className="absolute left-1/2 top-0 flex h-4 w-16 -translate-x-1/2 items-center justify-center"
+        >
+          <span className="h-1 w-9 rounded-full bg-muted/25" />
+        </span>
         <div className="flex h-[72px] items-center gap-6 max-md:h-14">
-          <img src={import.meta.env.BASE_URL + 'icon.svg'} alt={t('app.name')} className="size-8" />
+          <img
+            draggable={false}
+            src={import.meta.env.BASE_URL + 'icon.svg'}
+            alt={t('app.name')}
+            className="size-8"
+          />
           <nav className="flex h-full items-stretch gap-5 max-lg:gap-2 max-md:hidden">
             {sections.map(({ key, icon: Icon, label }) => (
               <button
@@ -130,6 +180,7 @@ export default function AddPanel({ initial, containerId }: { initial: Tab; conta
             >
               {key === 'widgets' ? (
                 <WidgetStore
+                  keepOpen={dirty || !!batchText.trim()}
                   group={group}
                   visible={tab === key}
                   expanded={expanded}

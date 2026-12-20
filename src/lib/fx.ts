@@ -1,7 +1,6 @@
 /** 汇率：Frankfurter（欧洲央行参考汇率，工作日更新，免费、无需 key、支持 CORS）。 */
-import { useEffect, useState } from 'react';
+import { useFeed } from './feed';
 import { locale } from '@/i18n';
-import { readCache, readStale, writeCache } from './hooks';
 
 /** Frankfurter 支持的货币 */
 export const CURRENCIES = [
@@ -100,28 +99,15 @@ const TTL = 6 * 3600_000;
 /** 以 base 为基准的全部汇率（一次取全，切换显示的货币不用重新请求） */
 export function useRates(base: string) {
   const key = `lifetab:fx:${base}`;
-  const [data, setData] = useState<Rates | null>(
-    () => readCache<Rates>(key, TTL) ?? readStale<Rates>(key),
+  return useFeed<Rates>(
+    key,
+    async (signal) => {
+      const res = await fetch(`https://api.frankfurter.dev/v1/latest?base=${base}`, { signal });
+      if (!res.ok) throw new Error(String(res.status));
+      const json = (await res.json()) as Rates;
+      if (!json.rates || json.base !== base) throw new Error('Incomplete rates');
+      return json;
+    },
+    TTL,
   );
-  const [error, setError] = useState(false);
-  useEffect(() => {
-    setData(readCache<Rates>(key, TTL) ?? readStale<Rates>(key));
-    if (readCache<Rates>(key, TTL)) return;
-    const ctrl = new AbortController();
-    fetch(`https://api.frankfurter.dev/v1/latest?base=${base}`, { signal: ctrl.signal })
-      .then((r) => {
-        if (!r.ok) throw new Error(String(r.status));
-        return r.json() as Promise<Rates>;
-      })
-      .then((json) => {
-        writeCache(key, json);
-        setData(json);
-        setError(false);
-      })
-      .catch(() => {
-        if (!ctrl.signal.aborted) setError(true);
-      });
-    return () => ctrl.abort();
-  }, [key, base]);
-  return { data, error };
 }

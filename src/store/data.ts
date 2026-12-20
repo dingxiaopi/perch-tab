@@ -3,6 +3,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { parseYmd, ymd, type CountdownEvent } from '@/lib/date';
 import { readCustomConfig, type CustomConfig } from '@/lib/customData';
+import { sitePattern } from '@/lib/siteAccess';
 import { calendarUrl } from '@/lib/ics';
 import { sanitizeByDefaults } from '@/lib/schema';
 import { nextDue, TODO_REPEATS, type ParsedTodo, type TodoRepeat } from '@/lib/todoInput';
@@ -45,6 +46,7 @@ export interface FocusDay {
 }
 
 export interface Note {
+  ruled?: boolean;
   text: string;
   color: NoteColor;
 }
@@ -95,7 +97,15 @@ export interface PomodoroState {
   doneDay: string;
 }
 
+export interface Quote {
+  text: string;
+  who?: string;
+  from?: string;
+}
+
 export interface DataStore {
+  savedQuotes: Quote[];
+  toggleQuote: (quote: Quote) => void;
   todos: Todo[];
   notes: Record<string, Note>;
   /** 旧版共享列表只作为尚未编辑过的旧卡片的初值。 */
@@ -197,6 +207,13 @@ export const useData = create<DataStore>()(
       countdownsByWidget: {},
       city: DEFAULT_CITY[getLang()],
       savedCities: [],
+      savedQuotes: [],
+      toggleQuote: (quote) =>
+        set(({ savedQuotes }) => ({
+          savedQuotes: savedQuotes.some((q) => q.text === quote.text)
+            ? savedQuotes.filter((q) => q.text !== quote.text)
+            : [quote, ...savedQuotes],
+        })),
       pomodoro: {
         mode: 'focus',
         endAt: null,
@@ -334,6 +351,14 @@ syncAcrossTabs(useData, 'lifetab:data');
 /** 校验组件数据（读入本地存储、应用云端同步时使用） */
 export function sanitizeData(input: unknown, current: DataStore): Partial<DataStore> {
   const p = sanitizeByDefaults(input, current);
+  if (p.savedQuotes)
+    p.savedQuotes = p.savedQuotes.filter(
+      (q) =>
+        typeof q?.text === 'string' &&
+        q.text.trim() &&
+        (q.from === undefined || typeof q.from === 'string') &&
+        (q.who === undefined || typeof q.who === 'string'),
+    );
   if (p.todos)
     p.todos = p.todos
       .filter((t) => t && typeof t.id === 'string' && typeof t.text === 'string')
@@ -494,6 +519,6 @@ function readHot(value: HotConfig, fallback: HotConfig): HotConfig {
     sources: Array.isArray(value?.sources)
       ? [...new Set(value.sources.filter((s) => typeof s === 'string'))]
       : fallback.sources,
-    api: typeof value?.api === 'string' && /^https?:\/\//.test(value.api) ? value.api : '',
+    api: typeof value?.api === 'string' && sitePattern(value.api) ? value.api : '',
   };
 }

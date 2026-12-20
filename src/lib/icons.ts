@@ -1,6 +1,6 @@
 /**
  * 图标解析链：
- *   显式图标（文字/图片） → 品牌矢量（simple-icons，本地打包，品牌色底 + 白色 logo）
+ *   显式图标（文字/图片） → 本机图标包 / 微光 → 单色品牌矢量
  *   → favicon（插件内用 _favicon API，网页用 gstatic）→ 字母图标
  */
 import { BRAND_PATHS } from '@/data/brandIcons';

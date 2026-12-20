@@ -9,6 +9,7 @@ import {
   TILE_SIZES,
   WIDGET_KINDS,
   WIDGET_SKINS,
+  type Cell,
   type DesktopItem,
   type FolderItem,
   type Group,
@@ -116,6 +117,22 @@ function sanitizeItem(v: unknown, ids: Set<string>): DesktopItem | null {
   }
 }
 
+function readCell(value: unknown): Cell | undefined {
+  if (!isObj(value)) return;
+  const { col, row } = value;
+  if (
+    typeof col === 'number' &&
+    Number.isInteger(col) &&
+    col >= 0 &&
+    col <= 99 &&
+    typeof row === 'number' &&
+    Number.isInteger(row) &&
+    row >= 0 &&
+    row <= 5000
+  )
+    return { col, row };
+}
+
 /**
  * 修复分组数据。输入完全不可用（不是数组 / 没有任何分组）时返回 null，
  * 调用方应回退到默认布局。
@@ -133,25 +150,18 @@ export function sanitizeGroups(input: unknown): Group[] | null {
     const positions = isObj(saved)
       ? Object.fromEntries(
           items.flatMap(({ id }) => {
-            const cell = saved[id];
-            if (!isObj(cell)) return [];
-            const { row, col } = cell;
-            if (
-              typeof row !== 'number' ||
-              typeof col !== 'number' ||
-              !Number.isInteger(row) ||
-              !Number.isInteger(col) ||
-              row < 0 ||
-              col < 0 ||
-              col > 99 ||
-              row > 5000
-            )
-              return [];
-            return [[id, { row, col }]];
+            const cell = readCell(saved[id]);
+            return cell ? [[id, cell]] : [];
           }),
         )
       : undefined;
+    const addCell = readCell(g.addCell);
     groups.push({
+      ...(addCell && { addCell }),
+      ...(typeof g.addIndex === 'number' &&
+        Number.isInteger(g.addIndex) &&
+        g.addIndex >= 0 &&
+        g.addIndex < items.length && { addIndex: g.addIndex }),
       ...(g.free === true && { free: true }),
       ...(positions && { positions }),
       ...(typeof g.gradient === 'string' &&

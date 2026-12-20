@@ -1,10 +1,18 @@
 import { Suspense, useMemo, useRef, useState, useLayoutEffect } from 'react';
-import { Check, Plus, Maximize2, Minimize2, ArrowLeft } from 'lucide-react';
+import { Check, Plus, GripVertical, Maximize2, Minimize2, ArrowLeft } from 'lucide-react';
 import { uid, cn } from '@/lib/utils';
 import { fuzzyScore } from '@/lib/fuzzy';
+import { beginWidgetDrag } from './widgetDrag';
+import { useUI, type WidgetDrop } from '@/store/ui';
 import { useData } from '@/store/data';
 import { useSettings } from '@/store/settings';
-import { parseSize, type Group, type TileSize, type WidgetKind } from '@/store/types';
+import {
+  parseSize,
+  type Group,
+  type WidgetItem,
+  type TileSize,
+  type WidgetKind,
+} from '@/store/types';
 import {
   SIZE_LABEL,
   WIDGET_CATEGORIES,
@@ -21,11 +29,13 @@ export function WidgetStore({
   group,
   visible,
   expanded,
+  keepOpen,
   setExpanded,
 }: {
   group: Group;
   visible: boolean;
   expanded: WidgetKind | null;
+  keepOpen: boolean;
   setExpanded: (kind: WidgetKind | null) => void;
 }) {
   const [query, setQuery] = useState('');
@@ -75,6 +85,7 @@ export function WidgetStore({
     <WidgetCard
       key={d.kind}
       def={d}
+      keepOpen={keepOpen}
       group={group}
       count={counts[d.kind] ?? 0}
       visible={visible && (large || !detail)}
@@ -135,6 +146,7 @@ export function WidgetStore({
 
 function WidgetCard({
   def,
+  keepOpen,
   group,
   count,
   size,
@@ -146,6 +158,7 @@ function WidgetCard({
   large: boolean;
   toggle: () => void;
   def: WidgetDef;
+  keepOpen: boolean;
   group: Group;
   count: number;
   size: TileSize;
@@ -167,6 +180,17 @@ function WidgetCard({
   const scale = large
     ? Math.min(1.35, 410 / h, Math.max(100, stageWidth - 32) / w)
     : Math.min(136 / h, 244 / w);
+  function createItem(): WidgetItem {
+    return { id: uid('w'), type: 'widget', kind: def.kind, size };
+  }
+  function add(drop?: WidgetDrop) {
+    const item = drop?.item ?? createItem();
+    if (item.kind === 'countdown') useData.getState().updateCountdowns(item.id, () => []);
+    addToGroup(group, item, def.name, drop);
+    if (drop && !keepOpen) useUI.getState().closeModal();
+  }
+  const drag = (e: React.PointerEvent<HTMLButtonElement>) =>
+    beginWidgetDrag(e, group, createItem(), add);
   const Comp = def.component;
   const sample = [
     'weather',
@@ -199,10 +223,18 @@ function WidgetCard({
         )}
         <button
           data-expand={def.kind}
+          onPointerDown={drag}
           onClick={toggle}
           aria-label={t(large ? 'add.shrink' : 'add.expand', { name: def.name })}
-          className="absolute inset-0 z-10 rounded-[13px] focus-visible:outline-offset-[-3px]"
+          className="absolute inset-0 z-10 touch-pan-y cursor-grab rounded-[13px] focus-visible:outline-offset-[-3px]"
         >
+          <span
+            aria-hidden
+            className="absolute bottom-2 left-1/2 flex -translate-x-1/2 touch-none items-center gap-1 whitespace-nowrap rounded-full bg-black/45 py-1 pl-1.5 pr-2.5 text-[11px] font-medium text-white backdrop-blur-md transition [@media(hover:hover)]:opacity-0 group-hover/widget:opacity-100 group-focus-within/widget:opacity-100"
+          >
+            <GripVertical size={13} />
+            {t('add.drag')}
+          </span>
           <span className="absolute right-2 top-2 grid size-7 place-items-center rounded-lg bg-black/20 text-white opacity-80 transition hover:bg-black/40 [@media(hover:hover)]:opacity-0 group-hover/widget:opacity-100 group-focus-within/widget:opacity-100">
             {large ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
           </span>
@@ -267,12 +299,9 @@ function WidgetCard({
             ))}
           </div>
           <button
-            onClick={() => {
-              const id = uid('w');
-              if (def.kind === 'countdown') useData.getState().updateCountdowns(id, () => []);
-              addToGroup(group, { id, type: 'widget', kind: def.kind, size }, def.name);
-            }}
-            className="inline-flex h-[30px] items-center gap-1 rounded-[10px] bg-accent-soft px-3 text-[13px] font-semibold text-accent transition hover:bg-accent hover:text-white active:scale-95"
+            onPointerDown={drag}
+            onClick={() => add()}
+            className="inline-flex touch-none h-[30px] items-center gap-1 rounded-[10px] bg-accent-soft px-3 text-[13px] font-semibold text-accent transition hover:bg-accent hover:text-white active:scale-95"
           >
             <Plus size={14} strokeWidth={2.5} />
             {t('common.add')}

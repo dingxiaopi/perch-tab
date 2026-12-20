@@ -164,6 +164,11 @@
   }
 }
 
+.widget-placing {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
 body.is-dragging,
 body.is-dragging * {
   cursor: grabbing !important;

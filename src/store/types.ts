@@ -84,6 +84,9 @@ export interface Cell {
 }
 
 export interface Group {
+  /** 「添加」入口不属于 items，未移动时始终排在末尾。 */
+  addIndex?: number;
+  addCell?: Cell;
   gradient?: string;
   free?: boolean;
   positions?: Record<string, Cell>;

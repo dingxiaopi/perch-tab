@@ -60,7 +60,7 @@ export function WallpaperGallery({
           { name: t('set.live'), items: all.filter((p) => p.live) },
           {
             name: t('set.photos'),
-            items: all.filter((p) => p.image || p.wallpaper.type === 'bing'),
+            items: all.filter((p) => p.image),
           },
         ];
   return (

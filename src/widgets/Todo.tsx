@@ -2,9 +2,9 @@ import { dueLabel, RepeatIcon } from '@/components/ui/TodoDue';
 import { addQuickTodo, deleteTodos, sortedTodos } from '@/store/widgetActions';
 import { useNow } from '@/lib/hooks';
 import { ymd } from '@/lib/date';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
-import { Star, Check, Plus, X, ListChecks } from 'lucide-react';
+import { Star, Check, Plus, ArrowUp, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useData } from '@/store/data';
 import type { WidgetProps } from './registry';
@@ -27,6 +27,8 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
       }))
     : actual;
   const [text, setText] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+  const list = useRef<HTMLUListElement>(null);
   const left = todos.filter((item) => !item.done).length;
   // 未完成在前，已完成沉底
   const sorted = sortedTodos(todos);
@@ -36,6 +38,8 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
     if (!v) return;
     addQuickTodo(v);
     setText('');
+    input.current?.focus();
+    list.current?.scrollTo({ top: 0 });
   };
 
   return (
@@ -45,19 +49,36 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
         <span className="shrink-0 min-w-[18px] rounded-full bg-[#0c937b] px-1 text-center text-[11px] font-semibold leading-[18px] text-white tabular-nums">
           {left}
         </span>
-        {todos.some((item) => item.done) && (
-          <button
-            title={t('todo.clearDone')}
-            aria-label={t('todo.clearDone')}
-            data-no-drag
-            onClick={() => deleteTodos()}
-            className="ml-auto min-w-0 truncate whitespace-nowrap text-[11px] text-[var(--w-faint)] transition-colors hover:text-[var(--w-fg)]"
+        {todos.length > 0 && (
+          <span
+            className="ml-auto flex items-center gap-1.5 text-[11px] text-[var(--w-muted)] tabular-nums"
+            title={t('todo.progress', { done: todos.length - left, total: todos.length })}
           >
-            {cols === 2 ? <ListChecks size={16} /> : t('todo.clearDone')}
-          </button>
+            {cols > 2 && t('todo.progress', { done: todos.length - left, total: todos.length })}
+            <svg
+              className="size-[18px] -rotate-90"
+              viewBox="0 0 20 20"
+              fill="none"
+              strokeWidth="2.6"
+            >
+              <circle cx="10" cy="10" r="8" stroke="var(--w-line)" />
+              <circle
+                cx="10"
+                cy="10"
+                r="8"
+                pathLength={100}
+                stroke="#0fa489"
+                strokeLinecap="round"
+                strokeDasharray="100"
+                strokeDashoffset={(100 * left) / todos.length}
+                className="motion-safe:transition-[stroke-dashoffset]"
+              />
+            </svg>
+          </span>
         )}
       </div>
       <ul
+        ref={list}
         data-scroll
         className="scroll-none min-h-0 flex-1 overflow-y-auto overscroll-contain px-2"
       >
@@ -71,8 +92,8 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
               exit={{ opacity: 0, height: 0 }}
               transition={{ type: 'spring', stiffness: 500, damping: 40 }}
               className={cn(
-                'group flex items-start rounded-lg py-[3px] hover:bg-[var(--w-soft)]',
-                cols === 2 ? 'gap-1.5 px-1.5' : 'gap-2 px-2',
+                'group/row flex items-start rounded-lg py-[3px] hover:bg-[var(--w-soft)]',
+                cols === 2 ? 'gap-1 pl-1.5 pr-0.5' : 'gap-2 px-2',
               )}
             >
               <button
@@ -91,7 +112,7 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
               <span
                 title={item.text}
                 className={cn(
-                  'min-w-0 flex-1 break-words text-[12.5px] leading-[18px] transition-colors',
+                  'ml-0.5 min-w-0 flex-1 break-words text-[12.5px] leading-[18px] transition-colors',
                   rows === 2 && cols === 2 && 'truncate',
                   item.done && 'text-[var(--w-faint)] line-through',
                 )}
@@ -102,7 +123,7 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
                 <span
                   className={cn(
                     'shrink-0 rounded px-1 text-[10px] leading-[18px]',
-                    cols === 2 && 'group-hover:hidden',
+                    cols === 2 && 'group-hover/row:hidden group-focus-within/row:hidden',
                     item.due < today ? 'bg-red-500/85 text-white' : 'bg-[var(--w-field)]',
                   )}
                   title={[item.due, item.time].filter(Boolean).join(' ')}
@@ -111,14 +132,31 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
                   {item.due < today ? t('todo.overdue') : dueLabel(item, today, cols === 2)}
                 </span>
               )}
-              {item.important && !item.done && (
-                <Star size={12} className="mt-0.5 shrink-0 fill-amber-400 text-amber-400" />
+              {!item.done && (
+                <button
+                  data-no-drag
+                  onClick={() => useData.getState().starTodo(item.id)}
+                  aria-label={t(item.important ? 'todo.unstar' : 'todo.star')}
+                  title={t(item.important ? 'todo.unstar' : 'todo.star')}
+                  aria-pressed={!!item.important}
+                  className={cn(
+                    'flex size-[18px] shrink-0 items-center justify-center rounded text-[var(--w-faint)] hover:text-amber-500 focus-visible:flex',
+                    item.important
+                      ? 'text-amber-400'
+                      : item.due && cols === 2
+                        ? 'hidden group-hover/row:flex group-focus-within/row:flex'
+                        : 'hidden group-hover/row:flex group-focus-within/row:flex [@media(hover:none)]:flex',
+                  )}
+                >
+                  <Star size={13} fill={item.important ? 'currentColor' : 'none'} />
+                </button>
               )}
               <button
                 data-no-drag
                 onClick={() => deleteTodos(item.id)}
+                title={t('common.delete')}
                 aria-label={t('common.delete')}
-                className="hidden size-[18px] shrink-0 items-center justify-center rounded text-[var(--w-faint)] hover:text-[var(--w-fg)] group-hover:flex"
+                className="-ml-0.5 hidden size-[18px] shrink-0 items-center justify-center rounded text-[var(--w-faint)] hover:text-red-500 group-hover/row:flex group-focus-within/row:flex"
               >
                 <X size={12} />
               </button>
@@ -136,13 +174,17 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
           <button
             aria-label={t('common.add')}
             data-no-drag
-            onClick={add}
-            disabled={!text.trim()}
+            onClick={() => (text.trim() ? add() : input.current?.focus())}
             className="shrink-0 rounded-full hover:bg-[var(--w-field)] disabled:text-[var(--w-faint)]"
           >
-            <Plus size={15} strokeWidth={2.5} />
+            {text.trim() ? (
+              <ArrowUp className="rounded-full bg-[#0c937b] p-0.5 text-white" size={17} />
+            ) : (
+              <Plus size={15} strokeWidth={2.5} />
+            )}
           </button>
           <input
+            ref={input}
             value={text}
             onChange={(e) => setText(e.target.value)}
             onKeyDown={(e) => {

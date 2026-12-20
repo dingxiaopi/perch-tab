@@ -102,6 +102,11 @@ export function resetLayout() {
 /** 删除本应用的全部本地数据：localStorage、IndexedDB（上传的壁纸） */
 export async function clearAllData() {
   discardPendingWrites();
+  // 收件箱、地址栏索引和提醒也属于本机数据，保留用户的远端同步副本。
+  if (typeof chrome !== 'undefined' && chrome.runtime?.id && chrome.storage?.local) {
+    await chrome.storage.local.clear();
+    await chrome.alarms.clear('perch:reminder');
+  }
   for (const k of Object.keys(localStorage))
     if (k.startsWith(STORAGE_PREFIX)) localStorage.removeItem(k);
   await new Promise<void>((resolve) => {

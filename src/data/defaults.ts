@@ -1,3 +1,4 @@
+import { onlineWeather } from '@/lib/weatherApi';
 import { SITE_LIBRARY, siteName } from '@/data/sites';
 import { getLang, t } from '@/i18n';
 import type {
@@ -50,7 +51,7 @@ function homeGroup(lang: 'zh' | 'en'): Group {
     name: t('defaults.group.home'),
     icon: 'House',
     items: [
-      w('weather', '2x2'),
+      w(onlineWeather ? 'weather' : 'pomodoro', '2x2'),
       w('calendar', '2x2'),
       ...(zh
         ? sites('哔哩哔哩', '知乎', '小红书', 'YouTube')

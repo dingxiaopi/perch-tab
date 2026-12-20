@@ -2,13 +2,15 @@ import { HotTabs } from '../HotTabs';
 /** 热搜榜详情：完整榜单、选择显示的榜单、可选的 DailyHotApi 实例。 */
 import { useState } from 'react';
 import { ChevronUp, ChevronDown, RefreshCw, Search, SlidersHorizontal } from 'lucide-react';
-import { Switch, TextInput } from '@/components/ui/controls';
+import { Button, Switch, TextInput } from '@/components/ui/controls';
 import { t } from '@/i18n';
 import { useFeedChoice } from '@/lib/feed';
 import { SaveForLater } from '../SaveForLater';
 import type { PanelProps } from '../registry';
 import { fmtHot, HOT_SOURCES, hotName, hotSource, useHotList } from '@/lib/hot';
-import { cn, isExtension } from '@/lib/utils';
+import { allowSite, sitePattern } from '@/lib/siteAccess';
+import { useUI } from '@/store/ui';
+import { cn } from '@/lib/utils';
 import { hotFor, useData } from '@/store/data';
 import { useSettings } from '@/store/settings';
 
@@ -138,12 +140,20 @@ export default function HotPanel({ id }: PanelProps) {
                 setInvalid(false);
                 setApi(e.target.value);
               }}
-              onBlur={() => {
-                const v = api.trim();
-                if (v === '' || (/^https?:\/\//.test(v) && URL.canParse(v))) setHot(id, { api: v });
-                else setInvalid(true);
-              }}
             />
+            <Button
+              className="mt-2"
+              onClick={async () => {
+                const v = api.trim();
+                if (v && !sitePattern(v)) return setInvalid(true);
+                if (v && !(await allowSite(v)))
+                  return useUI.getState().toast(t('set.accessDenied'));
+                setHot(id, { api: v });
+                useUI.getState().toast(t('common.saved'));
+              }}
+            >
+              {t('common.save')}
+            </Button>
             {invalid && (
               <p role="alert" className="mt-1 text-xs text-red-500">
                 {t('hot.invalid')}
@@ -152,7 +162,7 @@ export default function HotPanel({ id }: PanelProps) {
           </div>
         </details>
         <p className="px-1 text-[11.5px] leading-relaxed text-muted">
-          {t(isExtension ? 'hot.apiDescExt' : 'hot.apiDescWeb')}{' '}
+          {t('hot.apiDescWeb')}{' '}
           <a
             href="https://github.com/imsyy/DailyHotApi"
             target="_blank"
@@ -187,6 +197,16 @@ function FullList({ id, api, manage }: { id: string; api: string; manage: boolea
         <div className="flex shrink-0 items-baseline gap-2 px-1">
           <strong className="hidden text-sm md:inline">{hotName(hotSource(id)!)}</strong>
           <span className="text-xs text-muted">{t('hot.top', { n: matches?.length ?? 0 })}</span>
+          {!api && !hotSource(id)?.direct && (
+            <a
+              href="https://uapis.cn/"
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs text-muted hover:text-accent"
+            >
+              UAPI
+            </a>
+          )}
         </div>
         <label className="ml-auto flex h-8 min-w-0 max-w-52 flex-1 items-center gap-1.5 rounded-lg bg-field px-2 text-muted focus-within:ring-2 focus-within:ring-accent/40">
           <Search size={14} className="shrink-0" />

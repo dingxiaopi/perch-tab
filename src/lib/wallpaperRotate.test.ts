@@ -1,3 +1,4 @@
+import { sanitizeSettings } from '@/store/settings';
 import { describe, expect, it } from 'vitest';
 import { dayNumber, GRADIENTS, LIVES, rotateWallpaper } from '@/data/wallpapers';
 
@@ -32,11 +33,20 @@ describe('daily wallpaper rotation', () => {
     expect(rotateWallpaper(wp, 2, [])).toBe(wp);
   });
 
+  it('moves legacy daily wallpaper and favorites to local rotation', () => {
+    const s = sanitizeSettings({
+      wallpaper: { type: 'bing', value: 'today' },
+      favorites: ['wall:bing:today', 'site:abc'],
+    });
+    expect(s.wallpaper?.type).toBe('gradient');
+    expect(s.wallpaperDaily).toBe(true);
+    expect(s.favorites).toEqual(['wall:gradient:' + s.wallpaper?.value, 'site:abc']);
+  });
+
   it('leaves non-rotating wallpapers alone', () => {
     for (const wp of [
       { type: 'color', value: '#000' },
       { type: 'upload', value: 'k' },
-      { type: 'bing', value: 'today' },
     ] as const)
       expect(rotateWallpaper(wp, 5)).toBe(wp);
   });

@@ -213,9 +213,10 @@ describe('cloud sync', () => {
     expect(uploaded).not.toHaveProperty('feedChoices');
     expect(uploaded.hotByWidget.card.sources).toEqual(['weibo', 'v2ex']);
 
-    await writeAsOtherDevice(area, 'settings', { iconSize: 80, evil: true });
+    await writeAsOtherDevice(area, 'settings', { iconSize: 80, iconStyle: 'glass', evil: true });
     await sync.pull('settings', true);
     expect(useSettings.getState().iconSize).toBe(80);
+    expect(useSettings.getState().iconStyle).toBe('glass');
   });
 });
 

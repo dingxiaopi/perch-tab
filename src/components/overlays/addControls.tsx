@@ -3,14 +3,22 @@ import { cn } from '@/lib/utils';
 import { t } from '@/i18n';
 import { findItem } from '@/lib/layout';
 import { useDesktop } from '@/store/desktop';
-import { useUI } from '@/store/ui';
+import { useUI, type WidgetDrop } from '@/store/ui';
 import type { Group, SiteItem, DesktopItem } from '@/store/types';
 
-export function addToGroup(group: Group, item: DesktopItem | SiteItem[], name: string) {
+export function addToGroup(
+  group: Group,
+  item: DesktopItem | SiteItem[],
+  name: string,
+  drop?: WidgetDrop,
+) {
   const desk = useDesktop.getState();
   desk.checkpoint();
   if (Array.isArray(item)) desk.addSites(item, group.id);
-  else desk.addItem(item, group.id);
+  else {
+    desk.addItem(item, group.id, drop?.index);
+    if (drop?.positions) desk.updateGroup(group.id, { positions: drop.positions });
+  }
   if (desk.activeGroupId !== group.id) desk.setActiveGroup(group.id);
   const after = useDesktop.getState().groups;
   useUI

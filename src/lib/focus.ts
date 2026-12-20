@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { t } from '@/i18n';
-import { useData, type PomodoroMode } from '@/store/data';
+import { useData, type PomodoroState, type PomodoroMode } from '@/store/data';
 import { useUI } from '@/store/ui';
 import { pad, ymd } from './date';
 import { notifyFromPage, suggestNotify } from './notify';
@@ -8,6 +8,28 @@ import { notifyFromPage, suggestNotify } from './notify';
 export function timeLeft(ms: number) {
   const seconds = Math.max(0, Math.ceil(ms / 1000));
   return pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60);
+}
+
+export function isTimerPaused(p: PomodoroState) {
+  return p.endAt === null && (!!p.sessionMs || p.remaining < p.durations[p.mode] * 60000);
+}
+
+// 卡片、详情和扩展工具栏都按同一结束时间暂停，避免读取上一帧的剩余时间。
+export function toggleTimer() {
+  const { pomodoro: p, setPomodoro } = useData.getState();
+  const now = Date.now();
+  if (p.endAt !== null) {
+    if (p.endAt <= now) return;
+    setPomodoro({ endAt: null, remaining: p.endAt - now });
+    return;
+  }
+  const ms = p.remaining || p.durations[p.mode] * 60000;
+  setPomodoro({
+    endAt: now + ms,
+    remaining: ms,
+    sessionMs: p.sessionMs ?? p.durations[p.mode] * 60000,
+  });
+  suggestNotify();
 }
 
 export function startFocus(minutes: number, projectId?: string) {

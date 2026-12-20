@@ -1,5 +1,5 @@
 /** 专注历史：最近 16 周热力图、本周与上周合计、本周各项目用时。 */
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { t } from '@/i18n';
 import { fmtDate, parseYmd, ymd } from '@/lib/date';
 import { focusSummary, formatMinutes } from '@/lib/focusStats';
@@ -35,6 +35,13 @@ export function FocusHistory() {
       }),
     };
   }, [log, monday, today]);
+  const [picked, setPicked] = useState<string>();
+  const [hover, setHover] = useState<string>();
+  const index = Math.max(
+    0,
+    cells.findIndex((c) => c.day === (picked ?? today)),
+  );
+  const selected = hover ?? cells[index]!.day;
   const named = summary.projects
     .map(([id, minutes]) => ({ id, minutes, name: projects.find((p) => p.id === id)?.name.trim() }))
     .filter((x) => x.name)
@@ -49,23 +56,57 @@ export function FocusHistory() {
           {t('focus.lastWeek', { time: formatMinutes(summary.lastWeek) })}
         </span>
       </div>
-      <div className="grid grid-flow-col grid-rows-7 grid-cols-[repeat(16,minmax(0,1fr))] gap-[3px]">
-        {cells.map(({ date, day }) => {
+      <div
+        onMouseLeave={() => setHover(undefined)}
+        className="grid grid-flow-col grid-rows-7 grid-cols-[repeat(16,minmax(0,1fr))] gap-[3px]"
+      >
+        {cells.map(({ date, day }, i) => {
           const minutes = log[day]?.minutes ?? 0;
           const l = level(minutes);
           return (
-            <span
+            <button
               key={day}
-              title={`${fmtDate(date)} · ${formatMinutes(minutes)}`}
+              aria-label={`${fmtDate(date)} · ${formatMinutes(minutes)}`}
+              aria-pressed={day === cells[index]!.day}
+              tabIndex={i === index ? 0 : -1}
+              onMouseEnter={() => setHover(day)}
+              onClick={() => setPicked(day)}
+              onFocus={() => {
+                setPicked(day);
+                setHover(undefined);
+              }}
+              onKeyDown={(e) => {
+                const delta = {
+                  ArrowLeft: -7,
+                  ArrowRight: 7,
+                  ArrowUp: -1,
+                  ArrowDown: 1,
+                  Home: -i,
+                  End: cells.length - i - 1,
+                }[e.key];
+                if (delta === undefined) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const next = Math.min(cells.length - 1, Math.max(0, i + delta));
+                (e.currentTarget.parentElement!.children[next] as HTMLButtonElement).focus();
+              }}
               className={cn(
                 'h-3.5 min-w-0 rounded-[4px]',
                 !l && 'bg-field',
-                day === today && 'ring-1 ring-accent',
+                day === selected &&
+                  'ring-1 ring-accent ring-offset-1 ring-offset-[var(--panel-solid)]',
               )}
               style={l ? { background: `rgb(255 107 94 / ${OPACITY[l]})` } : undefined}
             />
           );
         })}
+      </div>
+      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-1 text-[11.5px] text-muted tabular-nums">
+        <span>
+          {selected === today ? t('cal.today') : fmtDate(parseYmd(selected))} ·{' '}
+          {formatMinutes(log[selected]?.minutes ?? 0)}
+        </span>
+        <span>{t('pomo.count', { n: log[selected]?.count ?? 0 })}</span>
       </div>
       {named.length > 0 && (
         <ul className="mt-3 space-y-1.5 text-[12.5px]">

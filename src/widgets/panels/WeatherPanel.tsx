@@ -1,10 +1,14 @@
-/** 天气详情：逐小时、7 天预报、空气质量与生活指数。 */
+import { useFeed } from '@/lib/feed';
+import { celsiusToUnit, metCoordinates, localPast } from '@/lib/metNorway';
+import { onlineWeather, metWeather, weatherProvider } from '@/lib/weatherApi';
+/** 天气详情：逐小时、7 天预报和历史记录。 */
 import { useState, type ReactNode } from 'react';
 import {
   Droplets,
   Gauge,
   MapPin,
   RefreshCw,
+  CloudRain,
   Sunrise,
   Sunset,
   Thermometer,
@@ -34,11 +38,31 @@ import type { PanelProps } from '../registry';
 
 const hhmm = (iso?: string) => (iso ? iso.slice(11, 16) : '--:--');
 
-export default function WeatherPanel({ id }: PanelProps) {
+export default function WeatherPanel(props: PanelProps) {
+  if (!onlineWeather)
+    return (
+      <div className="flex flex-col items-center gap-4 p-6">
+        <p className="text-sm text-muted">{t('weather.disabled')}</p>
+        <a
+          className="rounded-xl bg-accent px-4 py-2 text-white"
+          href="https://weather.com/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          {t('weather.external')} ↗
+        </a>
+      </div>
+    );
+  return <OnlineWeatherPanel {...props} />;
+}
+function OnlineWeatherPanel({ id }: PanelProps) {
   const city = useData((s) => s.city);
-  const { data, error, loading, reload } = useForecast(city);
+  const forecast = useForecast(city);
+  const { data, error, loading, reload } = forecast;
+  const expires = 'nextUpdate' in forecast ? forecast.nextUpdate : undefined;
+  const fresh = typeof expires === 'number' && expires > Date.now() && !error;
   const [past, setPast] = useState(false);
-  const aqi = useAirQuality(city);
+
   const unit = useSettings((s) => s.tempUnit);
   const changeCity = () =>
     useUI.getState().openModal({ type: 'city', back: { type: 'widget', kind: 'weather', id } });
@@ -102,8 +126,14 @@ export default function WeatherPanel({ id }: PanelProps) {
             </div>
             <div className="mt-1 text-[14px] font-medium">{text}</div>
             <div className="text-[12.5px] text-white/95 tabular-nums">
-              {t('weather.hiLo', { hi, lo })} · {t('weather.feels')}{' '}
-              {Math.round(c.apparent_temperature)}°
+              {t(metWeather ? 'weather.range' : 'weather.hiLo', { hi, lo })}
+              {c.apparent_temperature !== undefined && (
+                <>
+                  {' '}
+                  · {t('weather.feels')} {Math.round(c.apparent_temperature)}°
+                </>
+              )}
+              {error && <> · {t('feed.cached')}</>}
             </div>
           </div>
           <div className="mt-6 mr-3 scale-150 max-sm:scale-125">
@@ -116,22 +146,13 @@ export default function WeatherPanel({ id }: PanelProps) {
       <div className="grid shrink-0 gap-4 md:grid-cols-[1.15fr_1fr]">
         <Daily daily={data.daily} past={past} setPast={setPast} />
         <div className="grid grid-cols-2 gap-3">
-          {aqi && (
+          {!metWeather && <AirStat />}
+          {c.precipitation !== undefined && (
             <Stat
-              icon={Gauge}
-              label={t('weather.aqi')}
-              value={String(Math.round(aqi.current.us_aqi))}
-              extra={
-                <span className="flex items-center gap-1.5">
-                  <span
-                    className="size-2 rounded-full"
-                    style={{ background: aqiLevel(aqi.current.us_aqi).color }}
-                  />
-                  {aqiLevel(aqi.current.us_aqi).label}
-                </span>
-              }
-              wide
-              foot={`PM2.5 ${Math.round(aqi.current.pm2_5)} · PM10 ${Math.round(aqi.current.pm10)}`}
+              icon={CloudRain}
+              label={t('weather.precipitation')}
+              value={c.precipitation.toFixed(1)}
+              unit="mm"
             />
           )}
           <Stat
@@ -154,6 +175,14 @@ export default function WeatherPanel({ id }: PanelProps) {
               extra={uvLevel(uv)}
             />
           )}
+          {c.sea_level_pressure !== undefined && (
+            <Stat
+              icon={Gauge}
+              label={t('weather.mslp')}
+              value={String(Math.round(c.sea_level_pressure))}
+              unit="hPa"
+            />
+          )}
           {c.surface_pressure !== undefined && (
             <Stat
               icon={Gauge}
@@ -168,17 +197,63 @@ export default function WeatherPanel({ id }: PanelProps) {
       </div>
 
       <div className="flex shrink-0 items-center justify-between text-[11.5px] text-faint">
-        <span>{t('weather.source')}</span>
+        {metWeather ? (
+          <span className="flex flex-wrap items-center gap-x-1">
+            <a
+              target="_blank"
+              rel="noreferrer"
+              href="https://api.met.no/"
+              className="hover:underline"
+            >
+              {t('weather.source')}
+            </a>{' '}
+            ·
+            <a
+              target="_blank"
+              rel="noreferrer"
+              href="https://creativecommons.org/licenses/by/4.0/"
+              className="hover:underline"
+            >
+              CC BY 4.0
+            </a>
+          </span>
+        ) : (
+          <span>{weatherProvider}</span>
+        )}
         <button
           onClick={() => void reload()}
-          className="flex items-center gap-1 rounded-md px-1.5 py-0.5 hover:bg-hover hover:text-fg"
+          disabled={fresh || loading}
+          className="flex shrink-0 items-center gap-1 rounded-md px-1.5 py-0.5 enabled:hover:bg-hover enabled:hover:text-fg"
         >
           <RefreshCw size={11} className={cn(loading && 'animate-spin')} />
-          {t('common.refresh')}
+          {fresh ? t('weather.cached') : t('common.refresh')}
         </button>
       </div>
     </div>
   );
+}
+
+function AirStat() {
+  const city = useData((s) => s.city);
+  const aqi = useAirQuality(city);
+  return aqi ? (
+    <Stat
+      icon={Gauge}
+      label={t('weather.aqi')}
+      value={String(Math.round(aqi.current.us_aqi))}
+      extra={
+        <span className="flex items-center gap-1.5">
+          <span
+            className="size-2 rounded-full"
+            style={{ background: aqiLevel(aqi.current.us_aqi).color }}
+          />
+          {aqiLevel(aqi.current.us_aqi).label}
+        </span>
+      }
+      wide
+      foot={`PM2.5 ${Math.round(aqi.current.pm2_5)} · PM10 ${Math.round(aqi.current.pm10)}`}
+    />
+  ) : null;
 }
 
 /** 未来 24 小时 */
@@ -188,7 +263,7 @@ function Hourly({ data }: { data: Forecast }) {
     label: i === 0 ? t('weather.now') : fmtHour(new Date(h.time)),
   }));
 
-  const showRain = hours.some((x) => x.pop >= 20);
+  const showRain = hours.some((x) => (x.rain ?? 0) > 0 || x.pop >= 20);
   return (
     <div className="scroll-thin relative mt-3 flex snap-x gap-1 overflow-x-auto rounded-2xl bg-[#0b2042]/40 p-2 backdrop-blur-lg">
       {hours.map((h) => {
@@ -202,7 +277,7 @@ function Hourly({ data }: { data: Forecast }) {
             <I size={17} strokeWidth={1.8} />
             {showRain && (
               <span className="h-3 text-[10px] text-[#a6d8ff]">
-                {h.pop >= 20 ? `${h.pop}%` : ''}
+                {h.rain ? h.rain + 'mm' : h.pop >= 20 ? `${h.pop}%` : ''}
               </span>
             )}
             <span className="font-medium tabular-nums">{h.temp}°</span>
@@ -237,8 +312,71 @@ function Daily({
           </button>
         ))}
       </div>
-      {past ? <PastWeek today={daily.time[0]!} /> : <DailyRows daily={daily} />}
+      {past ? (
+        metWeather ? (
+          <StationWeek today={daily.time[0]!} />
+        ) : (
+          <PastWeek today={daily.time[0]!} />
+        )
+      ) : (
+        <DailyRows daily={daily} />
+      )}
     </section>
+  );
+}
+
+function StationWeek({ today }: { today: string }) {
+  const city = useData((s) => s.city);
+  const f = useSettings((s) => s.tempUnit) === 'f';
+  const daily = localPast(city, today, f);
+  const { data, error } = useFeed(
+    'lifetab:observations:' + metCoordinates(city) + ':' + today,
+    async (signal) => {
+      const { loadObservations } = await import('@/lib/observations');
+      return loadObservations(city, today, signal);
+    },
+    6 * 3600000,
+  );
+  const counts = daily.time.map((date, i) => {
+    const observation = data?.days[date];
+    if (!observation) return 0;
+    daily.temperature_2m_min[i] = celsiusToUnit(observation.min, f);
+    daily.temperature_2m_max[i] = celsiusToUnit(observation.max, f);
+    return observation.hours;
+  });
+
+  return (
+    <>
+      <DailyRows daily={daily} past counts={counts} />
+      <p className="mt-1 text-[11px] text-muted" role="status">
+        {!error && !data ? (
+          t('weather.historyLoading')
+        ) : data && counts.some(Boolean) ? (
+          <>
+            <a
+              href="https://meteostat.net/docs/license"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:underline"
+            >
+              Meteostat · METAR {data.station}{' '}
+            </a>
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="noreferrer"
+              className="hover:underline"
+            >
+              CC BY 4.0
+            </a>
+            <br />
+            {t('weather.observations')}
+          </>
+        ) : (
+          t('weather.historyNote')
+        )}
+      </p>
+    </>
   );
 }
 
@@ -268,22 +406,44 @@ function PastWeek({ today }: { today: string }) {
   );
 }
 
-function DailyRows({ daily, past = false }: { daily: Forecast['daily']; past?: boolean }) {
+function DailyRows({
+  daily,
+  past = false,
+  counts,
+}: {
+  daily: Forecast['daily'];
+  past?: boolean;
+  counts?: number[];
+}) {
   const days = daily.time.slice(0, 7).map((d, i) => ({
     d,
     label: !past && i === 0 ? t('weather.today') : fmtWeekdayShort(parseYmd(d)),
+    count: counts?.[i],
     code: daily.weather_code[i] ?? 0,
     max: Math.round(daily.temperature_2m_max[i] ?? 0),
     min: Math.round(daily.temperature_2m_min[i] ?? 0),
     pop: daily.precipitation_probability_max?.[i] ?? 0,
     rain: daily.precipitation_sum?.[i] ?? 0,
   }));
-  const lo = Math.min(...days.map((d) => d.min));
-  const hi = Math.max(...days.map((d) => d.max));
+  const lo = Math.min(...days.map((d) => d.min).filter(Number.isFinite));
+  const hi = Math.max(...days.map((d) => d.max).filter(Number.isFinite));
   const span = Math.max(1, hi - lo);
   return (
     <ul className="grid flex-1 auto-rows-fr divide-y divide-[var(--panel-line)]">
       {days.map((d) => {
+        if (!Number.isFinite(d.max))
+          return (
+            <li
+              key={d.d}
+              className="flex items-center gap-1.5 py-2 text-[13px] tabular-nums text-muted"
+            >
+              <span className="w-9 shrink-0">{d.label}</span>
+              <time dateTime={d.d} className="w-9 text-[11px]">
+                {d.d.slice(5).replace('-', '/')}
+              </time>
+              <span className="ml-auto text-[11px]">{t('weather.noRecord')}</span>
+            </li>
+          );
         const { kind, text } = classify(d.code);
         const I = iconFor(kind);
         return (
@@ -295,18 +455,32 @@ function DailyRows({ daily, past = false }: { daily: Forecast['daily']; past?: b
             <time dateTime={d.d} className="w-9 shrink-0 text-[11px] text-muted">
               {d.d.slice(5).replace('-', '/')}
             </time>
-            <span title={text} className="flex w-16 shrink-0 items-center gap-1">
-              <I aria-label={text} size={17} strokeWidth={1.8} className="shrink-0 text-accent" />
-              <span className="text-[10.5px] text-accent">
-                {past
-                  ? d.rain > 0
-                    ? d.rain.toFixed(1) + 'mm'
-                    : ''
-                  : d.pop >= 20
-                    ? d.pop + '%'
-                    : ''}
+            {counts ? (
+              <span className="w-16 shrink-0 text-[11px] text-accent">
+                {d.count ? t('weather.samples', { n: d.count }) : t('weather.local')}
               </span>
-            </span>
+            ) : (
+              <>
+                {' '}
+                <span title={text} className="flex w-16 shrink-0 items-center gap-1">
+                  <I
+                    aria-label={text}
+                    size={17}
+                    strokeWidth={1.8}
+                    className="shrink-0 text-accent"
+                  />
+                  <span className="text-[10.5px] text-accent">
+                    {past || metWeather
+                      ? d.rain > 0
+                        ? d.rain.toFixed(1) + 'mm'
+                        : ''
+                      : d.pop >= 20
+                        ? d.pop + '%'
+                        : ''}
+                  </span>
+                </span>
+              </>
+            )}
             <span className="w-7 shrink-0 text-right text-muted">{d.min}°</span>
             <span className="relative h-1.5 flex-1 rounded-full bg-field">
               <span

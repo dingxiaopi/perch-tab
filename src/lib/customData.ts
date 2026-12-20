@@ -5,7 +5,7 @@
 import { locale } from '@/i18n';
 import { useFeed } from './feed';
 import { writeCache } from './hooks';
-import { hashString, isExtension } from './utils';
+import { hashString } from './utils';
 
 export interface CustomConfig {
   url: string;
@@ -124,12 +124,6 @@ export async function fetchJson(url: string, signal: AbortSignal): Promise<unkno
   const text = await res.text();
   if (text.length > MAX_BYTES) throw new Error('response too large');
   return JSON.parse(text);
-}
-
-/** 扩展版需要为这个网站申请访问权限，必须在点击事件里调用 */
-export async function allowSite(url: string): Promise<boolean> {
-  if (!isExtension) return true;
-  return chrome.permissions.request({ origins: [new URL(url).origin + '/*'] });
 }
 
 const cacheKey = (c: CustomConfig) =>

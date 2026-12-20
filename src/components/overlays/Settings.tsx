@@ -1,3 +1,4 @@
+import { onlineWeather, weatherProvider } from '@/lib/weatherApi';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
 import {
@@ -32,8 +33,10 @@ import {
 import { Modal } from '@/components/ui/Modal';
 import { EngineIcon, useEngines } from '@/components/shell/SearchBox';
 import { SiteIcon } from '@/components/shell/SiteIcon';
+import { siteName } from '@/data/sites';
 import { SOLID_COLORS, type Wallpaper } from '@/data/wallpapers';
 import { WallpaperGallery } from './WallpaperGallery';
+import { version } from '../../../package.json';
 import { idbSet } from '@/lib/idb';
 import { normalizeUrl } from '@/lib/url';
 import { BackupError, clearAllData, exportBackup } from '@/lib/backup';
@@ -42,7 +45,7 @@ import { listSnapshots, readSnapshot, snapshotBeforeChange, type Snapshot } from
 import { applyBackup } from '@/store/restore';
 import { cn, isExtension, uid } from '@/lib/utils';
 import { useDesktop } from '@/store/desktop';
-import { DEFAULT_SETTINGS, useSettings, type Settings as S } from '@/store/settings';
+import { DEFAULT_SETTINGS, ICON_STYLES, useSettings, type Settings as S } from '@/store/settings';
 import { cloudAvailable, setCloudSync, syncNow, useCloud } from '@/store/cloud';
 import { useUI } from '@/store/ui';
 import { locale, t, type MessageKey } from '@/i18n';
@@ -411,10 +414,10 @@ function IconsTab() {
     <>
       <Title desc={t('set.icons.desc')}>{t('set.tab.icons')}</Title>
       <div
-        className="mb-6 flex h-[132px] items-center justify-center gap-5 rounded-[16px] max-sm:gap-2"
+        className="mb-5 flex h-[122px] items-center justify-center gap-5 overflow-hidden rounded-[16px] max-sm:gap-2"
         style={{
           background:
-            'radial-gradient(at 20% 20%, #3f5efb, transparent 55%), radial-gradient(at 85% 80%, #8e2de2, transparent 55%), #1a1446',
+            'radial-gradient(at 85% -15%, #55c8cb, transparent 57%), radial-gradient(at 5% 105%, #8274d7, transparent 48%), linear-gradient(160deg, #3852a4, #132855)',
         }}
       >
         {preview.map((p) => (
@@ -431,27 +434,51 @@ function IconsTab() {
               className="rounded-[var(--radius)] shadow-[0_6px_16px_-6px_rgb(0_0_0/0.4)]"
             >
               <SiteIcon
-                name={p.name}
+                previewStyle={iconStyle}
+                name={siteName(p)}
                 url={p.url}
                 icon={{ mode: 'auto' }}
                 style={{ borderRadius: `${radius}%` }}
               />
             </div>
-            <span className="text-on-wall text-[11px] text-white">{p.name}</span>
+            <span className="text-on-wall text-[11px] text-white">{siteName(p)}</span>
           </div>
         ))}
       </div>
+      <div className="mb-5" role="group" aria-label={t('set.iconStyle')}>
+        <h4 className="mb-2 px-1 text-[13px] font-semibold text-muted">{t('set.iconStyle')}</h4>
+        <div className="grid grid-cols-4 gap-2 max-sm:grid-cols-2">
+          {ICON_STYLES.map((option) => (
+            <button
+              key={option}
+              type="button"
+              onClick={() => setIconStyle(option)}
+              aria-pressed={iconStyle === option}
+              className="min-w-0 rounded-xl bg-card p-1 text-[12px] font-medium text-muted ring-1 ring-inset ring-line transition-colors hover:bg-hover aria-pressed:bg-accent-soft aria-pressed:text-accent aria-pressed:ring-accent"
+            >
+              <span
+                aria-hidden
+                className="flex h-12 items-center justify-center gap-1.5 rounded-[9px] bg-linear-to-br from-[#518db9] via-[#465995] to-[#292452]"
+              >
+                {preview.slice(1, 3).map((site) => (
+                  <span key={site.url} className="block size-7">
+                    <SiteIcon
+                      url={site.url}
+                      name={site.name}
+                      icon={{ mode: 'auto' }}
+                      previewStyle={option}
+                      style={{ borderRadius: '27%' }}
+                    />
+                  </span>
+                ))}
+              </span>
+              <span className="block pb-0.5 pt-1.5">{t(`set.iconStyle.${option}`)}</span>
+            </button>
+          ))}
+        </div>
+        <p className="mt-2 px-1 text-[12px] text-muted">{t('set.iconStyle.desc')}</p>
+      </div>
       <Section title={t('set.icon')}>
-        <Row label={t('set.iconStyle')} desc={t('set.iconStyle.desc')}>
-          <Segmented
-            value={iconStyle}
-            onChange={setIconStyle}
-            options={[
-              { value: 'app', label: t('set.iconStyle.app') },
-              { value: 'glyph', label: t('set.iconStyle.glyph') },
-            ]}
-          />
-        </Row>
         <SliderRow
           k="iconSize"
           label={t('set.iconSize')}
@@ -513,6 +540,7 @@ function ClockTab() {
 function SearchTab() {
   const engines = useEngines();
   const [engine, setEngine] = useSetting('engine');
+  const selected = engines.find((e) => e.id === engine) ?? engines[0];
   const [custom, setCustom] = useSetting('customEngines');
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
@@ -520,10 +548,14 @@ function SearchTab() {
 
   return (
     <>
-      <Title desc={t('set.search.desc')}>{t('set.tab.search')}</Title>
+      <Title desc={t(isExtension ? 'set.browserSearch' : 'set.search.desc')}>
+        {t('set.tab.search')}
+      </Title>
       <Section>
         <ToggleRow k="searchShow" label={t('set.searchShow')} />
-        <ToggleRow k="suggest" label={t('set.suggest')} desc={t('set.suggest.desc')} />
+        {!isExtension && (
+          <ToggleRow k="suggest" label={t('set.suggest')} desc={t('set.suggest.desc')} />
+        )}
         <ToggleRow k="searchHistory" label={t('set.history')} desc={t('set.history.desc')} />
         <ToggleRow k="searchNewTab" label={t('set.searchNewTab')} />
       </Section>
@@ -534,7 +566,7 @@ function SearchTab() {
             key={e.id}
             className={cn(
               'group flex h-12 items-center gap-2.5 rounded-[12px] bg-card px-3 shadow-[inset_0_0_0_0.5px_var(--panel-line)] transition-colors',
-              e.id === engine && 'shadow-[inset_0_0_0_1.5px_var(--accent)]',
+              e.id === selected?.id && 'shadow-[inset_0_0_0_1.5px_var(--accent)]',
             )}
           >
             <button
@@ -559,40 +591,42 @@ function SearchTab() {
           </div>
         ))}
       </div>
-      <Section title={t('set.addEngine')}>
-        <Row label={t('set.engineFields')} desc={t('set.engineFields.desc')} stack>
-          <div className="flex flex-wrap gap-2">
-            <TextInput
-              className="w-32"
-              placeholder={t('site.name')}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-            />
-            <TextInput
-              className="flex-1"
-              placeholder="https://example.com/search?q=%s"
-              value={url}
-              onChange={(e) => setUrl(e.target.value)}
-            />
-            <Button
-              variant="primary"
-              disabled={!valid}
-              onClick={() => {
-                const id = uid('e');
-                setCustom([
-                  ...custom,
-                  { id, name: name.trim(), url: url.trim(), color: '#5856d6', custom: true },
-                ]);
-                setEngine(id);
-                setName('');
-                setUrl('');
-              }}
-            >
-              <Plus size={14} /> {t('common.add')}
-            </Button>
-          </div>
-        </Row>
-      </Section>
+      {!isExtension && (
+        <Section title={t('set.addEngine')}>
+          <Row label={t('set.engineFields')} desc={t('set.engineFields.desc')} stack>
+            <div className="flex flex-wrap gap-2">
+              <TextInput
+                className="w-32"
+                placeholder={t('site.name')}
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+              />
+              <TextInput
+                className="flex-1"
+                placeholder="https://example.com/search?q=%s"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+              />
+              <Button
+                variant="primary"
+                disabled={!valid}
+                onClick={() => {
+                  const id = uid('e');
+                  setCustom([
+                    ...custom,
+                    { id, name: name.trim(), url: url.trim(), color: '#5856d6', custom: true },
+                  ]);
+                  setEngine(id);
+                  setName('');
+                  setUrl('');
+                }}
+              >
+                <Plus size={14} /> {t('common.add')}
+              </Button>
+            </div>
+          </Row>
+        </Section>
+      )}
     </>
   );
 }
@@ -918,7 +952,7 @@ function AboutTab() {
           className="mb-3 size-16 drop-shadow-lg"
         />
         <h3 className="text-[22px] font-semibold">{t('app.name')}</h3>
-        <p className="mt-1 text-[13px] text-muted">{t('set.about.tagline', { v: '2.0' })}</p>
+        <p className="mt-1 text-[13px] text-muted">{t('set.about.tagline', { v: version })}</p>
       </div>
       <Section>
         <Row label={t('tour.replay')}>
@@ -933,10 +967,23 @@ function AboutTab() {
         </Row>
       </Section>
       <Section title={t('set.privacy')}>
+        <a
+          className="inline-block px-3 py-2 text-sm text-accent hover:underline"
+          href={import.meta.env.BASE_URL + 'privacy/index.html'}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t('set.privacyPolicy')}
+        </a>
         <Row label={t('set.noAccount')} desc={t('set.noAccount.desc')}>
           <span />
         </Row>
-        <Row label={t('set.thirdParty')} desc={t('set.thirdParty.desc')}>
+        <Row
+          label={t('set.thirdParty')}
+          desc={t('set.thirdParty.desc', {
+            weather: onlineWeather ? t('set.weatherData', { provider: weatherProvider }) : '',
+          })}
+        >
           <span />
         </Row>
       </Section>
