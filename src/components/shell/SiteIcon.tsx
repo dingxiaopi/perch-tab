@@ -1,5 +1,17 @@
 import { memo, useEffect, useRef, useState } from 'react';
-import { Cloud, FileText, Mail, Send, BookOpen, type LucideIcon } from 'lucide-react';
+import {
+  Puzzle,
+  Bookmark,
+  History,
+  Settings,
+  Sparkles,
+  Cloud,
+  FileText,
+  Mail,
+  Send,
+  BookOpen,
+  type LucideIcon,
+} from 'lucide-react';
 import { fin, whale } from '@/data/perchMarks';
 import { perchIcon } from '@/lib/perchIcons';
 import { lookupBrand } from '@/data/sites';
@@ -155,6 +167,11 @@ const toolSymbols: Partial<Record<string, LucideIcon>> = {
   腾讯文档: FileText,
   飞书: Send,
   语雀: BookOpen,
+  扩展管理: Puzzle,
+  书签管理: Bookmark,
+  历史记录: History,
+  浏览器设置: Settings,
+  WorkBuddy: Sparkles,
 };
 
 function AutoTile({

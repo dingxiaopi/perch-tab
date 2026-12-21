@@ -29,6 +29,29 @@ describe('hydration on startup', () => {
     },
   );
 
+  it('v3 opens sites separately once and respects later preferences across reloads and restores', async () => {
+    localStorage.setItem(
+      'lifetab:settings',
+      JSON.stringify({
+        version: 2,
+        state: { openInNewTab: false, searchNewTab: false, iconSize: 64 },
+      }),
+    );
+    const { useSettings } = await import('./settings');
+    expect(useSettings.getState()).toMatchObject({
+      openInNewTab: true,
+      searchNewTab: false,
+      iconSize: 64,
+    });
+    useSettings.getState().set('openInNewTab', false);
+    const { collectBackup, parseBackup, writeBackup } = await import('@/lib/backup');
+    const saved = JSON.stringify(collectBackup());
+    useSettings.getState().set('openInNewTab', true);
+    writeBackup(parseBackup(saved));
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState().openInNewTab).toBe(false);
+  });
+
   it('settings with every kind of value', async () => {
     write('lifetab:settings', {
       wallpaper: { type: 'live', value: 'stars' },

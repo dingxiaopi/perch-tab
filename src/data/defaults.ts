@@ -1,5 +1,5 @@
 import { onlineWeather } from '@/lib/weatherApi';
-import { SITE_LIBRARY, siteName } from '@/data/sites';
+import { BROWSER_PAGES, SITE_LIBRARY, siteName } from '@/data/sites';
 import { getLang, t } from '@/i18n';
 import type {
   DesktopItem,
@@ -41,11 +41,27 @@ export function defaultGroups(): Group[] {
   return getLang() === 'zh' ? zhGroups() : enGroups();
 }
 
-/** 默认 12 列分成三个四列区。左右放整幅卡片，中间留给常用入口和待办。
+// 网址导航和默认布局共用分区，旧桌面可按需补齐缺少的入口。
+export function homeShortcuts(lang = getLang()) {
+  const zh = lang === 'zh';
+  return {
+    social: zh ? ['哔哩哔哩', '抖音', '小红书', '知乎'] : ['YouTube', 'Reddit', 'X', 'Gmail'],
+    work: ['GitHub', 'Claude', 'ChatGPT', zh ? 'DeepSeek' : 'Gemini'],
+    daily: zh ? ['淘宝', '京东'] : ['Spotify', 'Amazon'],
+    media: zh ? ['网易云音乐'] : ['Netflix'],
+    more: zh
+      ? ['豆包', '通义', 'WorkBuddy', 'Kimi', '微博', 'YouTube', '微信读书']
+      : ['DeepSeek', 'Perplexity', 'Canva', 'Dribbble', 'Steam', 'Pinterest', '维基百科'],
+    browser: BROWSER_PAGES.map((site) => site.name),
+  };
+}
+
+/** 默认 12 列。信息卡片占上两行，一言下接在左侧，右侧为两排网站。
  * 保持普通自动布局，让用户可以直接拖动，窄窗口也能自动换行。
  */
 function homeGroup(lang: 'zh' | 'en'): Group {
   const zh = lang === 'zh';
+  const shortcuts = homeShortcuts(lang);
   return {
     id: 'home',
     name: t('defaults.group.home'),
@@ -53,24 +69,21 @@ function homeGroup(lang: 'zh' | 'en'): Group {
     items: [
       w(onlineWeather ? 'weather' : 'pomodoro', '2x2'),
       w('calendar', '2x2'),
-      ...(zh
-        ? sites('哔哩哔哩', '知乎', '小红书', 'YouTube')
-        : sites('YouTube', 'Reddit', 'X', 'Gmail')),
       w('hot', '4x2'),
-      ...(zh
-        ? sites('GitHub', 'Claude', 'ChatGPT', 'DeepSeek')
-        : sites('GitHub', 'Claude', 'ChatGPT', 'Gemini')),
+      w('offwork', '2x2'),
+      // 这张节假日卡使用中国大陆的调休安排。
+      w(zh ? 'holiday' : 'todo', '2x2'),
       w('quote', '4x2'),
-      w('todo', '2x2'),
-      ...(zh ? sites('网易云音乐', '淘宝') : sites('Spotify', 'Amazon')),
-      w('trending', '4x2'),
+      ...sites(...shortcuts.social, ...shortcuts.work),
+      ...sites(...shortcuts.daily, ...shortcuts.media),
       folder(
         t('defaults.folder.tools'),
         zh
           ? ['Notion', '飞书', '腾讯文档', '百度网盘', 'QQ 邮箱', 'DeepL']
           : ['Notion', 'Google Drive', 'Trello', 'DeepL', 'Figma'],
       ),
-      // 第 12 个快捷入口由 Grid 的「添加」按钮补齐。
+      ...sites(...shortcuts.more, ...shortcuts.browser),
+      // 「添加」跟在浏览器入口后面，其余列留空。
     ],
   };
 }

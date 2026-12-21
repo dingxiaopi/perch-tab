@@ -147,8 +147,6 @@ export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
       document.getElementById(activeId)?.scrollIntoView({ block: 'nearest' });
   }, [activeId, focused, enginePicker]);
 
-  const go = (url: string) => openUrl(url, newTab);
-
   const runSearch = (text: string, eng: SearchEngine = engine) => {
     const query = text.trim();
     if (!query) return;
@@ -157,8 +155,8 @@ export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
   };
 
   const activate = (e: Entry) => {
-    if (e.kind === 'url') go(e.url);
-    else if (e.kind === 'site') go(e.site.url);
+    if (e.kind === 'url') openUrl(e.url);
+    else if (e.kind === 'site') openUrl(e.site.url);
     else runSearch(e.text);
   };
 
@@ -168,7 +166,7 @@ export const SearchBox = forwardRef<SearchHandle>(function SearchBox(_, ref) {
     if (!query) return;
     if (looksLikeUrl(query)) {
       const url = normalizeUrl(query);
-      if (url) return go(url);
+      if (url) return openUrl(url);
     }
     runSearch(query);
   };

@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.route(/^(?!http:\/\/localhost)/, (route) => route.abort());
 });
 
-test('新用户的双榜和常用入口在笔记本首屏完整显示，窄窗口按整组换行', async ({ page }) => {
+test('首页按信息卡片、常用网站和浏览器工具分行，窄窗口自动换行', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('dialog', { name: /欢迎使用栖点/ })).toBeVisible();
   const home = page.locator('[data-page="active"]');
@@ -16,8 +16,6 @@ test('新用户的双榜和常用入口在笔记本首屏完整显示，窄窗�
   const layout = () =>
     home.evaluate((el) => {
       const tiles = Array.from(el.querySelectorAll<HTMLElement>('.desk-grid > .tile'));
-      const tile = (label: string) =>
-        tiles.find((t) => t.querySelector('.tile-label')?.textContent === label)!;
       return {
         full: tiles.every(
           (t) =>
@@ -25,14 +23,29 @@ test('新用户的双榜和常用入口在笔记本首屏完整显示，窄窗�
             t.offsetLeft >= 0 &&
             t.offsetLeft + t.offsetWidth <= el.clientWidth,
         ),
-        stacked: tile('热搜榜').offsetLeft === tile('GitHub Trending').offsetLeft,
-        aligned: tile('一言').offsetTop === tile('GitHub Trending').offsetTop,
-        rows: getComputedStyle(el.querySelector('.desk-grid')!).gridTemplateRows.split(' ').length,
-        paired:
-          tile('热搜榜').offsetTop === tile('一言').offsetTop &&
-          tile('待办').offsetTop === tile('GitHub Trending').offsetTop,
+        rows: [...new Set(tiles.map((t) => t.offsetTop))]
+          .sort((a, b) => a - b)
+          .map((y) =>
+            tiles
+              .filter((t) => t.offsetTop === y)
+              .sort((a, b) => a.offsetLeft - b.offsetLeft)
+              .map((t) => t.querySelector('.tile-label')?.textContent),
+          ),
       };
     });
+  const first = ['天气', '日历', '热搜榜', '下班倒计时', '节假日倒计时'];
+  const social = ['哔哩哔哩', '抖音', '小红书', '知乎', 'GitHub', 'Claude', 'ChatGPT', 'DeepSeek'];
+  const tools = ['淘宝', '京东', '网易云音乐', '效率工具', '豆包', '千问', 'WorkBuddy', 'Kimi'];
+  const last = [
+    '微博',
+    'YouTube',
+    '微信读书',
+    '扩展管理',
+    '书签管理',
+    '历史记录',
+    '浏览器设置',
+    '添加',
+  ];
   for (const [width, height] of [
     [1440, 900],
     [1280, 720],
@@ -42,10 +55,12 @@ test('新用户的双榜和常用入口在笔记本首屏完整显示，窄窗�
     await page.setViewportSize({ width, height });
     await expect
       .poll(layout)
-      .toEqual({ full: true, stacked: true, aligned: true, rows: 4, paired: false });
+      .toEqual({ full: true, rows: [first, ['一言', ...social], tools, last] });
   }
   await page.setViewportSize({ width: 960, height: 768 });
-  await expect.poll(layout).toMatchObject({ rows: 6, paired: true });
+  await expect
+    .poll(layout)
+    .toMatchObject({ rows: [first.slice(0, 3), [...first.slice(3), '一言'], social, tools, last] });
 });
 
 test('新布局不会覆盖已经保存的主页', async ({ page }) => {
@@ -233,4 +248,40 @@ test('四种风格只替换自动图标，偏好可跨标签同步并在刷新�
   await page.reload();
   await expect(tile(0).locator('svg')).toBeVisible();
   await verifyOverrides();
+});
+
+test('常用网站在新标签打开，网页版管理入口不拦截桌面', async ({ page, context }) => {
+  await page.addInitScript(() => localStorage.setItem('lifetab:onboarded', '1'));
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/');
+  const home = page.locator('[data-page="active"]');
+  for (const [name, url] of Object.entries({
+    抖音: 'https://www.douyin.com',
+    豆包: 'https://www.doubao.com',
+    千问: 'https://www.qianwen.com/chat/',
+    WorkBuddy: 'https://www.workbuddy.cn/',
+  })) {
+    const entry = home.getByTitle(name, { exact: true });
+    await expect(entry).toHaveAttribute('href', url);
+    await expect(entry.locator('img')).toHaveJSProperty('naturalWidth', 128);
+  }
+  await context.route('https://www.douyin.com/**', (route) => route.fulfill({ body: 'OK' }));
+  const opened = context.waitForEvent('page');
+  await home.getByTitle('抖音').click();
+  const site = await opened;
+  await expect(site).toHaveURL('https://www.douyin.com/');
+  await site.close();
+  await page.bringToFront();
+  await expect(page).toHaveURL('/');
+  await home.getByTitle('书签管理').click();
+  const notice = page.getByRole('status').filter({ hasText: 'chrome://bookmarks/' });
+  await expect(notice).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await notice.getByRole('button', { name: '复制地址' }).click();
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe('chrome://bookmarks/');
+  await home.getByTitle('浏览器设置').press('Enter');
+  await expect(page.getByRole('status').filter({ hasText: 'chrome://settings/' })).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });

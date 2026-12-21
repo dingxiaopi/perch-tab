@@ -310,14 +310,14 @@ body.is-dragging * {
   flex-shrink: 0;
   height: var(--label-h);
   line-height: var(--label-h);
-  font-size: 12px;
   font-weight: 500;
   text-align: center;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   padding-inline: 2px;
-  margin-inline: -8px;
+  margin-inline: max(-11px, calc(2px - var(--gap) / 2));
+  font-size: clamp(11px, calc(var(--icon) * 0.21), 12px);
   color: rgb(255 255 255 / 0.96);
 }
 
