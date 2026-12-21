@@ -17,9 +17,10 @@ export interface LibrarySite {
 }
 
 export type SiteCategory =
-  'AI' | '社区' | '视频' | '音乐' | '购物' | '开发' | '设计' | '效率' | '资讯' | '生活';
+  'AI' | '社区' | '视频' | '音乐' | '购物' | '开发' | '设计' | '效率' | '资讯' | '生活' | '浏览器';
 
 export const SITE_CATEGORIES: SiteCategory[] = [
+  '浏览器',
   'AI',
   '社区',
   '视频',
@@ -31,6 +32,42 @@ export const SITE_CATEGORIES: SiteCategory[] = [
   '资讯',
   '生活',
 ];
+
+export const BROWSER_PAGES: LibrarySite[] = [
+  {
+    name: '扩展管理',
+    url: 'chrome://extensions/',
+    color: '#4279df',
+    desc: '查看、启用或停用扩展',
+    cat: '浏览器',
+  },
+  {
+    name: '书签管理',
+    url: 'chrome://bookmarks/',
+    color: '#ec901d',
+    desc: '查找和整理浏览器书签',
+    cat: '浏览器',
+  },
+  {
+    name: '历史记录',
+    url: 'chrome://history/',
+    color: '#159ab7',
+    desc: '查看最近浏览过的网页',
+    cat: '浏览器',
+  },
+  {
+    name: '浏览器设置',
+    url: 'chrome://settings/',
+    color: '#65748d',
+    desc: '隐私、外观和默认搜索引擎',
+    cat: '浏览器',
+  },
+];
+
+// 只为四个内置地址调用浏览器的标签页接口。
+export function browserPage(url: string) {
+  return BROWSER_PAGES.find((p) => p.url === url || p.url.slice(0, -1) === url);
+}
 
 export const SITE_LIBRARY: LibrarySite[] = [
   // AI
@@ -68,10 +105,18 @@ export const SITE_LIBRARY: LibrarySite[] = [
   { name: 'Kimi', url: 'https://kimi.moonshot.cn', color: '#111111', desc: '月之暗面', cat: 'AI' },
   { name: '豆包', url: 'https://www.doubao.com', color: '#3c6cff', desc: '字节跳动 AI', cat: 'AI' },
   {
+    // 保留旧名称作为收藏和图标的键。
     name: '通义',
-    url: 'https://tongyi.aliyun.com',
+    url: 'https://www.qianwen.com/chat/',
     color: '#615ced',
     desc: '阿里通义千问',
+    cat: 'AI',
+  },
+  {
+    name: 'WorkBuddy',
+    url: 'https://www.workbuddy.cn/',
+    color: '#10b68e',
+    desc: '腾讯 AI 工作台',
     cat: 'AI',
   },
   {
@@ -601,6 +646,7 @@ export const SITE_LIBRARY: LibrarySite[] = [
     desc: '生活好，支付宝',
     cat: '生活',
   },
+  ...BROWSER_PAGES,
 ];
 
 /** 额外品牌色（不在网站库中，但常见） */
@@ -642,6 +688,7 @@ const LIB_HOSTS = SITE_LIBRARY.map((s) => ({
 /** 按域名查品牌信息：精确子域优先，其次主域 */
 export function lookupBrand(host: string): BrandInfo | null {
   if (!host) return null;
+  if (host === 'tongyi.aliyun.com') host = 'qianwen.com';
   let best: { len: number; info: BrandInfo } | null = null;
   for (const { site, host: h } of LIB_HOSTS) {
     if (hostMatch(host, h) && (!best || h.length > best.len))
@@ -674,6 +721,11 @@ const EN: Record<string, [string | null, string]> = {
   Kimi: [null, 'Moonshot AI assistant'],
   豆包: ['Doubao', 'ByteDance AI'],
   通义: ['Qwen', 'Alibaba Qwen'],
+  WorkBuddy: [null, 'AI workspace by Tencent'],
+  扩展管理: ['Extensions', 'Manage browser extensions'],
+  书签管理: ['Bookmarks', 'Organize browser bookmarks'],
+  历史记录: ['History', 'Find recently visited pages'],
+  浏览器设置: ['Settings', 'Open browser settings'],
   Perplexity: [null, 'AI search'],
   Midjourney: [null, 'AI art'],
   'Hugging Face': [null, 'AI model hub'],
@@ -756,7 +808,8 @@ const EN: Record<string, [string | null, string]> = {
 
 /** 网站在当前语言下的显示名 */
 export function siteName(s: Pick<LibrarySite, 'name'>): string {
-  return getLang() === 'en' ? (EN[s.name]?.[0] ?? s.name) : s.name;
+  if (getLang() === 'en') return EN[s.name]?.[0] ?? s.name;
+  return s.name === '通义' ? '千问' : s.name;
 }
 
 /** 网站在当前语言下的描述 */

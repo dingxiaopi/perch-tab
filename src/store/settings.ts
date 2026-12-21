@@ -115,7 +115,7 @@ export const DEFAULT_SETTINGS: Settings = {
   suggest: false,
   searchHistory: true,
   searchNewTab: false,
-  openInNewTab: false,
+  openInNewTab: true,
   sidebarAutoHide: false,
   sidebarSide: 'left',
   notify: false,
@@ -160,11 +160,13 @@ export const useSettings = create<SettingsStore>()(
     {
       name: 'lifetab:settings',
       onRehydrateStorage: reportHydration('lifetab:settings'),
-      version: 2,
+      version: 3,
       // v2：「搜索时模糊背景」改为默认关闭（旧版本整份保存了默认值，需要迁移才会生效）
       migrate: (persisted, version) => {
         const s = (persisted ?? {}) as Partial<Settings>;
         if (version < 2) s.focusBlur = false;
+        // v2 也持久化了旧默认值 false。只在升级时切换一次，搜索偏好独立保留。
+        if (version < 3) s.openInNewTab = true;
         return s as Settings;
       },
       storage: persistStorage<Settings>(),

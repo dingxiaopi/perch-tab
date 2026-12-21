@@ -435,3 +435,25 @@ test('从本地图标库选择图片后可刷新恢复，无需应用商店搜�
   );
   expect(errors).toEqual([]);
 });
+
+test('旧桌面从网址导航补齐常用入口，跳过已有项并能撤销', async ({ page }) => {
+  const d = await openPanel(page);
+  const button = (name: string) => d.getByRole('button', { name, exact: true });
+  await button('网址导航').click();
+  await button('浏览器').click();
+  await button('补齐 4 个入口').click();
+  await expect(button('补齐 4 个入口')).toHaveCount(0);
+  await button('首页常用').click();
+  await button('补齐 18 个入口').click();
+  await page.keyboard.press('Escape');
+  const home = page.locator('[data-page=active]');
+  await expect(home.locator('[data-tile-id]')).toHaveCount(26);
+  await expect(home.getByTitle('扩展管理')).toHaveCount(1);
+  await expect(home.getByTitle('WorkBuddy')).toBeVisible();
+  await page.getByRole('status').filter({ hasText: '18' }).getByText('撤销').click();
+  await expect(home.locator('[data-tile-id]')).toHaveCount(8);
+  await page.reload();
+  await expect(home.getByTitle('历史记录')).toBeVisible();
+  await expect(home.getByTitle('Alpha')).toBeVisible();
+  await expect(home.getByTitle('WorkBuddy')).toHaveCount(0);
+});

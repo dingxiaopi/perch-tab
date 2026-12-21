@@ -41,7 +41,7 @@ const test = base.extend<{
       localStorage.setItem('lifetab:notify-asked', '1');
       localStorage.setItem(
         'lifetab:settings',
-        JSON.stringify({ version: 2, state: { language: 'zh', suggest: false } }),
+        JSON.stringify({ version: 3, state: { language: 'zh', suggest: false } }),
       );
     });
     await use(context);
@@ -443,4 +443,31 @@ test('自定义数据只请求指定主机，拒绝后不访问地址', async ({
     .toEqual([{ origins: ['https://api.test/*'] }]);
   await expect(page.getByText('需要允许访问这个网站才能读取数据')).toBeVisible();
   expect(requests).toEqual([]);
+});
+
+test('首页四个管理入口直接打开 Chrome 原生页面，无需读取书签、历史或扩展', async ({
+  context,
+  origin,
+  worker,
+}) => {
+  const { permissions } = await worker.evaluate(() => chrome.permissions.getAll());
+  for (const name of ['history', 'management', 'bookmarks'])
+    expect(permissions).not.toContain(name);
+  const tab = await context.newPage();
+  await tab.goto(origin + '/newtab.html');
+  for (const [name, path] of Object.entries({
+    扩展管理: 'extensions',
+    书签管理: 'bookmarks',
+    历史记录: 'history',
+    浏览器设置: 'settings',
+  })) {
+    const newPage = context.waitForEvent('page');
+    await tab.locator('[data-page=active]').getByTitle(name).click();
+    const target = await newPage;
+    await expect(target).toHaveURL('chrome://' + path + '/');
+    await expect(tab).toHaveURL(origin + '/newtab.html');
+    await expect(tab.getByRole('dialog')).toHaveCount(0);
+    await target.close();
+    await tab.bringToFront();
+  }
 });

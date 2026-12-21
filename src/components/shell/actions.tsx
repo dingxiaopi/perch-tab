@@ -25,6 +25,7 @@ import {
   SquareDashed,
   Trash2,
 } from 'lucide-react';
+import { browserPage } from '@/data/sites';
 import { projectLinks } from '@/lib/projects';
 import { saveForLater } from '@/store/reading';
 import { findItem } from '@/lib/layout';
@@ -59,9 +60,30 @@ export function openSearch(engine: SearchEngine, query: string, newTab?: boolean
   openUrl(buildSearchUrl(engine, text), newTab);
 }
 
+async function copyLink(url: string) {
+  try {
+    await navigator.clipboard.writeText(url);
+    useUI.getState().toast(t('menu.linkCopied'));
+  } catch {
+    useUI.getState().toast(t('menu.copyFailed'));
+  }
+}
+
 export function openUrl(url: string, newTab?: boolean) {
   if (!isSafeUrl(url)) return;
   const inNew = newTab ?? useSettings.getState().openInNewTab;
+  const page = browserPage(url);
+  if (page) {
+    const manual = () =>
+      useUI.getState().toast(t('browser.address', { url: page.url }), {
+        label: t('browser.copy'),
+        run: () => copyLink(page.url),
+      });
+    if (!isExtension || !chrome.tabs) return manual();
+    const target = { url: page.url };
+    void (inNew ? chrome.tabs.create(target) : chrome.tabs.update(target)).catch(manual);
+    return;
+  }
   if (inNew) window.open(url, '_blank', 'noopener');
   else window.location.href = url;
 }
@@ -136,14 +158,7 @@ export function siteMenu(site: SiteItem, inFolder: boolean): MenuEntry[] {
     {
       label: t('menu.copyLink'),
       icon: <Copy size={ICON} />,
-      onSelect: async () => {
-        try {
-          await navigator.clipboard.writeText(site.url);
-          useUI.getState().toast(t('menu.linkCopied'));
-        } catch {
-          useUI.getState().toast(t('menu.copyFailed'));
-        }
-      },
+      onSelect: () => copyLink(site.url),
     },
     ...(link
       ? [

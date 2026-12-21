@@ -3,6 +3,7 @@ import { arrange, availableAddCell, gridColumns } from '@/lib/freeGrid';
 import { memo, Suspense, useLayoutEffect, useMemo, useState, useRef } from 'react';
 import { m as motion } from 'motion/react';
 import { Check, Globe, LayoutGrid, Minus, Plus, PencilRuler, ListPlus } from 'lucide-react';
+import { browserPage } from '@/data/sites';
 import { isSafeUrl } from '@/lib/url';
 import { hashString, cn } from '@/lib/utils';
 import { useDesktop } from '@/store/desktop';
@@ -49,6 +50,7 @@ export function Grid({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const [height, setHeight] = useState(0);
   const drop = useUI((s) => (s.widgetDrop?.groupId === containerId ? s.widgetDrop : undefined));
   // 预览只参与网格排版，不挂载真实组件，也不改写桌面数据。
   const items = useMemo(() => {
@@ -69,15 +71,20 @@ export function Grid({
     cols === DEFAULT_SETTINGS.maxCols &&
     icon === DEFAULT_SETTINGS.iconSize &&
     gap === DEFAULT_SETTINGS.iconGap &&
-    items.some((it) => it.type === 'widget' && it.kind === 'trending') &&
+    items.some((it) => it.type === 'widget' && (it.kind === 'trending' || it.kind === 'quote')) &&
     items.some((it) => it.type === 'widget' && it.kind === 'hot');
   useLayoutEffect(() => {
     const grid = ref.current;
     if ((!free && !fitHome) || !grid) return;
-    const measure = () => setWidth(grid.getBoundingClientRect().width);
+    const page = grid.closest<HTMLElement>('[data-page]');
+    const measure = () => {
+      setWidth(grid.getBoundingClientRect().width);
+      if (fitHome && page) setHeight(page.clientHeight - grid.offsetTop);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(grid);
+    if (fitHome && page) observer.observe(page);
     return () => observer.disconnect();
   }, [free, fitHome]);
   const columns = gridColumns(width, icon, gap);
@@ -86,10 +93,18 @@ export function Grid({
     [free, !!width, columns, positions, items],
   );
   const count = fitHome && width ? (width >= 850 ? cols : width >= 560 ? 8 : 4) : cols;
-  const fit = fitHome && width ? homeGridStyle(width, count, icon, gap) : {};
+  const hasFifthRow =
+    fitHome &&
+    count === 12 &&
+    savedItems.reduce((total, item) => {
+      const { cols, rows } = parseSize(itemSize(item));
+      return total + cols * rows;
+    }, Number(!!showAdd)) > 48;
+  const fit =
+    fitHome && width ? homeGridStyle(width, count, icon, gap, hasFifthRow ? height : 0) : {};
   // 只有几个网站的分组收起空列，保持整排居中。自由布局仍保留空位。
   const centerSites = !free && !inFolder && items.every((it) => it.type === 'site');
-  // 八列时让热搜另起一行，后面的四个网站自动补齐第一组。用户挪动卡片后交回自动排布。
+  // 兼容原双榜主页。八列时让热搜另起一行，后面的四个网站自动补齐第一组。用户挪动卡片后交回自动排布。
   const wrapFeed =
     count === 8 &&
     fitHome &&
@@ -143,10 +158,15 @@ export function Grid({
   );
 }
 
-function homeGridStyle(width: number, count: number, icon: number, gap: number) {
+function homeGridStyle(width: number, count: number, icon: number, gap: number, height: number) {
   const cols = DEFAULT_SETTINGS.maxCols;
   const full = cols * icon + (cols - 1) * gap;
-  if (width >= full) return {};
+  // 首次引导和低矮窗口会压缩桌面。五行各留 22px 标签、行间至少 8px。
+  // 再矮就允许滚动，避免卡片文字小到看不清。
+  if (height && height < 5 * (icon + gap) - gap + 22) {
+    gap = Math.min(gap, 30);
+    icon = Math.max(52, Math.min(icon, Math.floor((height - 4 * 8) / 5) - 22));
+  }
   const scale = Math.min(1, width / (count * icon + (count - 1) * gap));
   const size = Math.min(Math.floor(width / count), Math.round(icon * Math.sqrt(scale)));
   const spacing = Math.floor((width - count * size) / (count - 1));
@@ -318,6 +338,7 @@ function RemoveBadge({ onClick }: { onClick: () => void }) {
 
 function SiteTile({ site, editing }: { site: SiteItem; editing: boolean }) {
   const newTab = useSettings((s) => s.openInNewTab);
+  const internal = browserPage(site.url);
   return (
     <a
       href={isSafeUrl(site.url) ? site.url : undefined}
@@ -329,6 +350,15 @@ function SiteTile({ site, editing }: { site: SiteItem; editing: boolean }) {
         if (editing) {
           e.preventDefault();
           useUI.getState().openModal({ type: 'site', siteId: site.id });
+        } else if (internal) {
+          e.preventDefault();
+          openUrl(site.url, newTab || e.ctrlKey || e.metaKey || e.shiftKey);
+        }
+      }}
+      onAuxClick={(e) => {
+        if (internal && e.button === 1) {
+          e.preventDefault();
+          if (!editing) openUrl(site.url, true);
         }
       }}
       className="group/site block size-full outline-none"

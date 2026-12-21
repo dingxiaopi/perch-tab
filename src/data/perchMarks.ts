@@ -65,6 +65,43 @@ export const PERCH_MARKS: Partial<Record<string, PerchMark>> = {
     paper: midnight,
     mark: shape('M23 22H37V47L57 22H74L51 50L75 78H56L37 55V78H23Z') + dot(77, 19, 7, '#55aaff'),
   },
+  WorkBuddy: {
+    paper: ['#39dcb4', '#019b80'],
+    mark:
+      line('M18 35L31 71Q33 77 37 70L51 43L63 69Q66 77 70 69L82 35', 11) +
+      shape('M52 12Q54 24 65 26Q54 28 52 40Q49 28 39 26Q49 24 52 12', '#e1ff9c'),
+  },
+  扩展管理: {
+    paper: pearl,
+    ink: '#4879ee',
+    mark: shape(
+      'M29 24H41C36 5 64 5 59 24H72Q78 24 78 30V42C96 36 96 65 78 59V73Q78 79 72 79H59C65 61 35 61 41 79H28Q22 79 22 73V60C40 66 40 36 22 42V31Q22 24 29 24Z',
+    ),
+  },
+  书签管理: {
+    paper: ['#fffefa', '#fff0d8'],
+    ink: '#f59b15',
+    ...inlay(
+      shape('M24 27Q24 17 34 17H66Q76 17 76 27V79Q76 86 70 82L50 69L30 82Q24 86 24 79Z'),
+      (ink) =>
+        shape('M50 27L55 37L66 39L58 47L60 58L50 53L40 58L42 47L34 39L45 37Z', ink ?? '#fff'),
+    ),
+  },
+  历史记录: {
+    paper: ['#fcffff', '#d8f8ff'],
+    ink: '#059ebd',
+    mark: line('M19 43A31 31 0 1 1 24 68M18 26V44H36M51 33V51L63 58', 8),
+  },
+  浏览器设置: {
+    paper: pearl,
+    ink: '#606e87',
+    mark:
+      '<circle cx="50" cy="50" r="21" fill="none" stroke="currentColor" stroke-width="13"/>' +
+      Array.from(
+        { length: 8 },
+        (_, i) => `<g transform="rotate(${i * 45} 50 50)">${line('M50 22V26', 14)}</g>`,
+      ).join(''),
+  },
   豆包: {
     paper: ['#69c8ff', '#4a56f1'],
     ...inlay(

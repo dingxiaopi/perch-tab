@@ -29,6 +29,7 @@ import {
   type LibrarySite,
   type SiteCategory,
 } from '@/data/sites';
+import { homeShortcuts } from '@/data/defaults';
 import { allSites, findItem } from '@/lib/layout';
 import { guessName, hostOf, normalizeUrl, urlKey, looksLikeUrl } from '@/lib/url';
 import { cn, fileToDataUrl, uid } from '@/lib/utils';
@@ -460,39 +461,53 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 export function Library({ group, customize }: { group: Group; customize: (url: string) => void }) {
-  const [cat, setCat] = useState<SiteCategory | 'all' | 'favorites'>('all');
+  const [cat, setCat] = useState<SiteCategory | 'all' | 'favorites' | 'home'>('all');
   const favorites = useSettings((s) => s.favorites);
   const [query, setQuery] = useState('');
   const scroller = useRef<HTMLDivElement>(null);
   const added = useMemo(() => new Set(allSites([group]).map((site) => urlKey(site.url))), [group]);
   const q = query.trim().toLowerCase();
+  const picks = Object.values(homeShortcuts()).flat();
   const sites = SITE_LIBRARY.filter(
     (s) =>
       (cat === 'favorites'
         ? favorites.includes('site:' + s.name)
-        : cat === 'all' || cat === s.cat) &&
+        : cat === 'home'
+          ? picks.includes(s.name)
+          : cat === 'all' || cat === s.cat) &&
       (!q ||
         [s.name, siteName(s), s.url, s.desc, siteDesc(s)].some((value) =>
           value.toLowerCase().includes(q),
         )),
   );
-  const add = (s: LibrarySite) =>
-    addToGroup(
-      group,
-      { id: uid('s'), type: 'site', name: siteName(s), url: s.url, icon: { mode: 'auto' } },
-      siteName(s),
-    );
+  const makeItem = (s: LibrarySite): SiteItem => ({
+    id: uid('s'),
+    type: 'site',
+    name: siteName(s),
+    url: s.url,
+    icon: { mode: 'auto' },
+  });
+  const add = (s: LibrarySite) => addToGroup(group, makeItem(s), siteName(s));
+  const bundle = (cat === 'home' || cat === '浏览器') && !q;
+  if (cat === 'home') sites.sort((a, b) => picks.indexOf(a.name) - picks.indexOf(b.name));
+  const missing = bundle ? sites.filter((site) => !added.has(urlKey(site.url))) : [];
   return (
     <>
       <FilterBar
-        categories={['all', 'favorites', ...SITE_CATEGORIES] as const}
+        categories={['all', 'favorites', 'home', ...SITE_CATEGORIES] as const}
         category={cat}
         onCategory={(c) => {
           setCat(c);
           scroller.current?.scrollTo(0, 0);
         }}
         label={(c) =>
-          c === 'favorites' ? t('batch.favorites') : c === 'all' ? t('site.all') : t(`cat.${c}`)
+          c === 'favorites'
+            ? t('batch.favorites')
+            : c === 'all'
+              ? t('site.all')
+              : c === 'home'
+                ? t('site.home')
+                : t(`cat.${c}`)
         }
         query={query}
         onQuery={(value) => {
@@ -505,6 +520,19 @@ export function Library({ group, customize }: { group: Group; customize: (url: s
         ref={scroller}
         className="scroll-thin min-h-0 flex-1 overflow-y-auto px-6 pb-6 max-sm:px-4"
       >
+        {bundle && missing.length > 0 && (
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl bg-accent-soft p-3">
+            <span className="text-[13px]">{t('site.homeHint')}</span>
+            <Button
+              size="sm"
+              variant="primary"
+              onClick={() => addToGroup(group, missing.map(makeItem), t('site.home'))}
+            >
+              <Plus size={15} />
+              {t('site.addMissing', { n: missing.length })}
+            </Button>
+          </div>
+        )}
         <div className="grid grid-cols-[repeat(auto-fill,minmax(min(268px,100%),1fr))] gap-3">
           {sites.map((s) => {
             const hasSite = added.has(urlKey(s.url));
