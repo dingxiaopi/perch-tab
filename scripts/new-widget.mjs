@@ -30,11 +30,9 @@ try {
 } catch {
   fail(`${id} 是保留字，请换一个名字。`);
 }
-if (
-  existsSync(folder) ||
-  new RegExp(`\\b${id}\\b`).test(imports) ||
-  new RegExp(`^  '?${kind}'?[:,]`, 'm').test(registry)
-)
+const importedNames = imports.match(/\w+/g) ?? [];
+const registeredKinds = Array.from(registry.matchAll(/^ {2}'?([\w-]+)'?[:,]/gm), (m) => m[1]);
+if (existsSync(folder) || importedNames.includes(id) || registeredKinds.includes(kind))
   fail(`${kind} 已被使用，请换一个名字。`);
 
 const end = registry.indexOf('\n};', registry.indexOf('export const WIDGETS'));
