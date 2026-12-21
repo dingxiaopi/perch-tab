@@ -255,25 +255,26 @@ test('常用网站在新标签打开，网页版管理入口不拦截桌面', as
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
   const home = page.locator('[data-page="active"]');
+  // 热搜的来源按钮也叫「抖音」，只匹配桌面上的网站链接。
+  const shortcut = (name: string) => home.getByRole('link', { name, exact: true });
   for (const [name, url] of Object.entries({
     抖音: 'https://www.douyin.com',
     豆包: 'https://www.doubao.com',
     千问: 'https://www.qianwen.com/chat/',
     WorkBuddy: 'https://www.workbuddy.cn/',
   })) {
-    const entry = home.getByTitle(name, { exact: true });
+    const entry = shortcut(name);
     await expect(entry).toHaveAttribute('href', url);
     await expect(entry.locator('img')).toHaveJSProperty('naturalWidth', 128);
   }
   await context.route('https://www.douyin.com/**', (route) => route.fulfill({ body: 'OK' }));
-  const opened = context.waitForEvent('page');
-  await home.getByTitle('抖音').click();
-  const site = await opened;
+  await expect(home.getByRole('button', { name: '抖音', exact: true })).toBeAttached();
+  const [site] = await Promise.all([context.waitForEvent('page'), shortcut('抖音').click()]);
   await expect(site).toHaveURL('https://www.douyin.com/');
   await site.close();
   await page.bringToFront();
   await expect(page).toHaveURL('/');
-  await home.getByTitle('书签管理').click();
+  await shortcut('书签管理').click();
   const notice = page.getByRole('status').filter({ hasText: 'chrome://bookmarks/' });
   await expect(notice).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -281,7 +282,7 @@ test('常用网站在新标签打开，网页版管理入口不拦截桌面', as
   await expect
     .poll(() => page.evaluate(() => navigator.clipboard.readText()))
     .toBe('chrome://bookmarks/');
-  await home.getByTitle('浏览器设置').press('Enter');
+  await shortcut('浏览器设置').press('Enter');
   await expect(page.getByRole('status').filter({ hasText: 'chrome://settings/' })).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
 });
