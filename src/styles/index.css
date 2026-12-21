@@ -128,6 +128,11 @@
     -webkit-user-select: none;
   }
 
+  /* 分组切换的位移只在桌面内显示。滚动留给分组和弹窗，避免聚焦时视口跟着移动。 */
+  html:not(.popup) #root {
+    overflow: clip;
+  }
+
   /* 工具栏弹窗：高度由内容决定 */
   html.popup,
   .popup body,

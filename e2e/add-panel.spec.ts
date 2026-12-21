@@ -298,6 +298,9 @@ test('自由布局从添加按钮拖入，放置坐标与预览一致且刷新�
   const d = await openPanel(page);
   const card = d.getByRole('article', { name: '日历', exact: true });
   await card.getByRole('button', { name: '添加', exact: true }).hover();
+  // 聚焦或滚动面板时，隐藏分组的位移不能让整个桌面跟着滚动。
+  await page.evaluate(() => window.scrollTo(0, 44));
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
   const grid = page.locator('[data-page=active] [data-free-cols]');
   const rect = (await grid.boundingBox())!;
   await page.mouse.down();
