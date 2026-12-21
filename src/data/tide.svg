@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sky" x2=".8" y2="1">
+      <stop stop-color="#152447"/>
+      <stop offset=".45" stop-color="#334c93"/>
+      <stop offset="1" stop-color="#121b49"/>
+    </linearGradient>
+    <radialGradient id="iris" cx=".07" cy=".46" r=".61">
+      <stop stop-color="#a998fb"/>
+      <stop offset=".5" stop-color="#6850db" stop-opacity=".76"/>
+      <stop offset="1" stop-color="#4351ba" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="1" cy=".02" r=".78">
+      <stop stop-color="#64d9d8"/>
+      <stop offset=".48" stop-color="#35aee4" stop-opacity=".93"/>
+      <stop offset="1" stop-color="#1e7dda" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="crest" x1=".73" y1=".07" x2=".93" y2=".56">
+      <stop stop-color="#9af9fc" stop-opacity="0"/>
+      <stop offset=".36" stop-color="#a4efff" stop-opacity=".68"/>
+      <stop offset=".64" stop-color="#70adff" stop-opacity=".4"/>
+      <stop offset="1" stop-color="#2566ce" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="surf" x1=".72" y1=".18" x2=".95" y2=".84">
+      <stop stop-color="#2f55c3" stop-opacity="0"/>
+      <stop offset=".32" stop-color="#2155b3" stop-opacity=".58"/>
+      <stop offset=".73" stop-color="#173276" stop-opacity=".8"/>
+      <stop offset="1" stop-color="#07183e"/>
+    </linearGradient>
+    <linearGradient id="swell" x1=".24" y1="0" x2=".1" y2=".96">
+      <stop stop-color="#2c2a79" stop-opacity="0"/>
+      <stop offset=".47" stop-color="#7058d4" stop-opacity=".7"/>
+      <stop offset=".76" stop-color="#9297fa"/>
+      <stop offset=".93" stop-color="#86d9ff"/>
+      <stop offset="1" stop-color="#8efcfc"/>
+    </linearGradient>
+    <linearGradient id="depth" x1=".3" y1=".2" x2=".5" y2=".81">
+      <stop stop-color="#235bcb" stop-opacity=".06"/>
+      <stop offset=".66" stop-color="#173583" stop-opacity=".5"/>
+      <stop offset="1" stop-color="#0c1a47"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1600v1000H0z"/>
+  <path fill="url(#iris)" d="M0 0h1600v1000H0z"/>
+  <path fill="url(#glow)" d="M0 0h1600v1000H0z"/>
+  <path fill="url(#crest)" d="M1600 -55C1240 60 1220 495 300 605L1600 888Z"/>
+  <path fill="url(#surf)" d="M1600 28C1245 52 1270 473 435 548L0 1000H1600Z"/>
+  <path fill="url(#swell)" d="M0 127C346 195 302 756 1600 934V1000H0Z"/>
+  <path fill="url(#depth)" d="M0 510C310 892 1280 1005 1600 459V1000H0Z"/>
+  <path fill="url(#surf)" d="M0 1000C570 850 1100 1060 1600 605V1000Z"/>
+</svg>

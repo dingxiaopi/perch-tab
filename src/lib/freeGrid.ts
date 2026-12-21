@@ -11,9 +11,11 @@ export function arrange(
   columns: number,
   saved: Record<string, Cell> = {},
   move?: { id: string; cell: Cell },
+  reserved?: Cell,
 ) {
   const cells = new Map<string, Cell>();
   const occupied = new Set<number>();
+  if (reserved && reserved.col < columns) occupied.add(reserved.row * columns + reserved.col);
   const cursors = new Map<string, number>();
   function place(item: DesktopItem, cell?: Cell) {
     const size = itemSize(item);
@@ -66,4 +68,26 @@ export function moveSelection(
     cells[item.id] = { col, row };
   }
   return arrange([...moving, ...items.filter((item) => !selected.has(item.id))], columns, cells);
+}
+
+/** 如果已有图标移到「添加」入口上，让入口临时回到空位，不挡住图标。 */
+export function availableAddCell(
+  cell: Cell | undefined,
+  columns: number,
+  items: DesktopItem[],
+  cells?: Record<string, Cell>,
+) {
+  if (!cell || !cells || cell.col >= columns) return;
+  for (const item of items) {
+    const at = cells[item.id]!;
+    const { cols, rows } = parseSize(itemSize(item));
+    if (
+      cell.col >= at.col &&
+      cell.col < at.col + cols &&
+      cell.row >= at.row &&
+      cell.row < at.row + rows
+    )
+      return;
+  }
+  return cell;
 }

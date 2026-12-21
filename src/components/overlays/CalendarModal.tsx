@@ -17,7 +17,6 @@ import {
   fmtDate,
   parseYmd,
   fmtWeekday,
-  fmtYearMonth,
   lunarInfo,
   lunarLib,
   monthMatrix,
@@ -28,7 +27,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useSettings } from '@/store/settings';
 import { useUI } from '@/store/ui';
-import { t } from '@/i18n';
+import { t, getLang, locale } from '@/i18n';
 
 export function CalendarModal({
   almanac = false,
@@ -66,7 +65,7 @@ export function CalendarModal({
   const selFest = solarFestival(selected);
 
   const shift = (delta: number) => {
-    setDir(delta);
+    setDir(Math.sign(delta));
     const last = new Date(cursor.y, cursor.m + delta + 1, 0).getDate();
     setSelected(new Date(cursor.y, cursor.m + delta, Math.min(selected.getDate(), last)));
   };
@@ -82,22 +81,48 @@ export function CalendarModal({
       width={910}
       className="overflow-y-auto! md:flex-row!"
     >
-      <div className="flex min-w-0 shrink-0 flex-col p-3 md:flex-1 md:p-6">
-        <div className="mb-4 flex items-center gap-2">
-          <h2 className="text-[22px] font-semibold tabular-nums tracking-tight">
-            {fmtYearMonth(new Date(cursor.y, cursor.m, 1))}
-          </h2>
-          {lunarOn && lunarInfo(new Date(cursor.y, cursor.m, 15)).ganzhiYear && (
-            <span className="ml-1 hidden text-[13px] text-muted sm:inline">
-              {lunarInfo(new Date(cursor.y, cursor.m, 15)).ganzhiYear}年 ·{' '}
-              {lunarInfo(new Date(cursor.y, cursor.m, 15)).zodiac}
-            </span>
-          )}
-          <div className="ml-auto flex items-center gap-1">
+      <div className="flex min-w-0 shrink-0 flex-col bg-card p-3 md:flex-1 md:p-6">
+        <div className="mb-4 flex flex-wrap items-center gap-1">
+          <div
+            className={cn(
+              'flex items-center gap-1 rounded-xl bg-soft p-0.5 font-semibold tabular-nums text-lg max-sm:text-sm',
+              getLang() === 'en' && 'flex-row-reverse',
+            )}
+          >
+            <select
+              aria-label={t('cal.year')}
+              value={cursor.y}
+              onChange={(e) => shift((Number(e.target.value) - cursor.y) * 12)}
+              className="h-8 rounded-[10px] px-2 hover:bg-hover max-sm:px-1"
+            >
+              {Array.from({ length: 201 }, (_, i) => cursor.y - 100 + i).map((y) => (
+                <option value={y} key={y}>
+                  {y}
+                  {getLang() === 'zh' ? ' 年' : ''}
+                </option>
+              ))}
+            </select>
+            <span className="h-4 w-px bg-line" />
+            <select
+              aria-label={t('cal.month')}
+              value={cursor.m}
+              onChange={(e) => shift(Number(e.target.value) - cursor.m)}
+              className="h-8 rounded-[10px] px-2 hover:bg-hover max-sm:px-1"
+            >
+              {Array.from({ length: 12 }, (_, m) => (
+                <option key={m} value={m}>
+                  {getLang() === 'zh'
+                    ? m + 1 + ' 月'
+                    : new Date(2000, m, 1).toLocaleDateString(locale(), { month: 'short' })}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="ml-auto flex items-center gap-1 max-sm:gap-0">
             <button
               data-autofocus
               onClick={goToday}
-              className="h-8 rounded-lg bg-field px-3 text-[13px] hover:bg-hover"
+              className="h-8 rounded-[10px] bg-accent-soft px-3 max-sm:px-2 text-[13px] font-medium text-accent hover:bg-hover"
             >
               {t('cal.today')}
             </button>
@@ -120,7 +145,7 @@ export function CalendarModal({
             </IconButton>
           </div>
         </div>
-        <div className="grid grid-cols-7 pb-2 text-center text-[12px] font-medium text-muted">
+        <div className="mb-1 grid grid-cols-7 rounded-[10px] bg-soft py-1.5 text-center text-[12px] font-medium text-muted">
           {heads.map((w, i) => (
             <div key={i} className={cn(w.weekend && 'text-[#ff453a]/80')}>
               {w.label}
@@ -167,11 +192,11 @@ export function CalendarModal({
                       setSelected(d);
                     }}
                     className={cn(
-                      'relative flex h-[48px] md:h-[58px] flex-col items-center justify-center rounded-[12px] transition-colors',
+                      'relative flex h-[48px] md:h-[clamp(56px,calc((100vh-165px)/6),66px)] flex-col items-center justify-center rounded-[12px] transition-colors',
                       !inMonth && 'opacity-40',
                       isSel
                         ? isToday
-                          ? 'bg-accent text-white'
+                          ? 'bg-accent text-white shadow-[0_4px_10px_-4px_rgb(46_81_169/0.55)]'
                           : 'bg-accent-soft'
                         : 'hover:bg-hover',
                       !isSel && isToday && 'shadow-[inset_0_0_0_1.5px_var(--accent)]',
@@ -204,7 +229,7 @@ export function CalendarModal({
                     {lunarOn && li.holiday && (
                       <span
                         className={cn(
-                          'absolute right-1.5 top-1 text-[9.5px] font-semibold',
+                          'absolute right-1.5 top-1 text-[9.5px] font-semibold max-sm:top-0 max-sm:right-0',
                           isSel && isToday
                             ? 'text-white'
                             : li.holiday.work
@@ -239,9 +264,9 @@ export function CalendarModal({
         </div>
       </div>
 
-      <aside className="flex shrink-0 flex-col border-l border-line bg-soft p-5 max-md:p-4 md:w-[298px] md:h-[min(500px,calc(100vh-32px))] md:overflow-y-auto scroll-thin">
+      <aside className="flex shrink-0 flex-col border-l border-line p-5 max-md:p-4 md:w-[298px] md:h-[min(550px,calc(100vh-32px))] md:overflow-y-auto scroll-thin">
         <div className="text-[13px] text-muted">{fmtWeekday(selected)}</div>
-        <div className="max-md:hidden mt-1 text-[64px] font-semibold leading-none tracking-tight tabular-nums">
+        <div className="max-md:hidden mt-1 text-[56px] text-accent font-semibold leading-none tracking-tight tabular-nums">
           {selected.getDate()}
         </div>
         <div className="mt-1 md:mt-3 text-[15px] font-medium">{fmtDate(selected)}</div>
@@ -291,7 +316,7 @@ export function CalendarModal({
           <DayAgenda day={ymd(selected)} tasks={todos.filter((x) => x.due === ymd(selected))} />
         )}
         {lunarOn && (
-          <div className="mt-6 space-y-4">
+          <div className="mt-4 space-y-3 rounded-2xl bg-card p-3">
             <YiJi label={t('cal.yi')} items={info.yi} tone="good" />
             <YiJi label={t('cal.ji')} items={info.ji} tone="bad" />
             {lunar && (

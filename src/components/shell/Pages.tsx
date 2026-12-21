@@ -118,6 +118,8 @@ const Page = memo(function Page({
     >
       <PageActiveContext.Provider value={active}>
         <Grid
+          addIndex={group.addIndex}
+          addCell={group.addCell}
           free={group.free}
           positions={group.positions}
           items={group.items}

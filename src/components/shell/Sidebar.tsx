@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { m as motion } from 'motion/react';
 import {
   BookOpen,
@@ -71,8 +71,11 @@ export function Sidebar() {
         side === 'left' ? 'left-0' : 'right-0',
       )}
     >
-      <div className="glass flex h-full w-[60px] flex-col items-center gap-1 rounded-[22px] bg-black/14 py-3">
-        <div className="mb-2 flex size-9 items-center justify-center" title={t('app.name')}>
+      <div className="glass desktop-rail flex h-full w-[60px] flex-col items-center gap-1 rounded-[23px] py-3">
+        <div
+          className="mb-2 flex size-9 shrink-0 items-center justify-center"
+          title={t('app.name')}
+        >
           <img
             src={import.meta.env.BASE_URL + 'icon.svg'}
             alt=""
@@ -97,6 +100,7 @@ export function Sidebar() {
             <Plus size={19} />
           </button>
         </nav>
+        <div className="my-1 h-px w-7 shrink-0 bg-white/20" aria-hidden />
         <TodayButton />
         <button
           onClick={() => useUI.getState().openModal({ type: 'projects' })}
@@ -111,11 +115,15 @@ export function Sidebar() {
         <EditButton />
         <button
           onClick={() => useUI.getState().openModal({ type: 'settings' })}
-          className="flex size-10 items-center justify-center rounded-[14px] text-white/75 transition-[background,color,transform] hover:rotate-45 hover:bg-white/12 hover:text-white"
+          className="group flex size-10 shrink-0 items-center justify-center rounded-[14px] text-white/80 transition-colors hover:bg-white/12 hover:text-white"
           title={t('desk.settingsHint')}
           aria-label={t('desk.settings')}
         >
-          <Settings size={20} strokeWidth={1.8} />
+          <Settings
+            className="transition-transform duration-300 motion-safe:group-hover:rotate-45"
+            size={20}
+            strokeWidth={1.8}
+          />
         </button>
       </div>
     </motion.aside>
@@ -190,6 +198,7 @@ function GroupButton({ group, active }: { group: Group; active: boolean }) {
   return (
     <button
       data-drop-group={group.id}
+      aria-current={active ? 'page' : undefined}
       onClick={() => useDesktop.getState().setActiveGroup(group.id)}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -231,8 +240,8 @@ function GroupButton({ group, active }: { group: Group; active: boolean }) {
         ]);
       }}
       className={cn(
-        'group relative flex w-full shrink-0 flex-col items-center gap-0.5 rounded-[14px] py-2 text-white/70 transition-colors hover:text-white',
-        dragging && !active && 'hover:bg-white/20',
+        'group relative flex w-full shrink-0 flex-col items-center gap-0.5 rounded-[14px] py-2 text-white/80 transition-colors hover:text-white',
+        !active && (dragging ? 'hover:bg-white/20' : 'hover:bg-white/10'),
       )}
       title={group.name}
     >
@@ -270,19 +279,25 @@ function ActivePill({
 }) {
   const [box, setBox] = useState<{ y: number; h: number } | null>(null);
   const animate = useRef(false);
-  useLayoutEffect(() => {
-    const el = navRef.current?.querySelector<HTMLElement>(`[data-drop-group="${activeId}"]`);
+  useEffect(() => {
+    const el = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!el) return;
-    setBox({ y: el.offsetTop, h: el.offsetHeight });
+    const measure = () => setBox({ y: el.offsetTop, h: el.offsetHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
     // 首次定位不做动画，之后的切换才滑动
     const raf = requestAnimationFrame(() => (animate.current = true));
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(raf);
+    };
   }, [navRef, activeId, deps]);
   if (!box) return null;
   return (
     <span
       aria-hidden
-      className="pointer-events-none absolute inset-x-1.5 top-0 rounded-[14px] bg-white/20 shadow-[inset_0_0_0_0.5px_rgb(255_255_255/0.2)]"
+      className="pointer-events-none absolute inset-x-1.5 top-0 rounded-[14px] bg-white/20 shadow-[inset_0_1px_1px_rgb(255_255_255/0.22),0_3px_10px_rgb(0_0_0/0.08)]"
       style={{
         height: box.h,
         transform: `translate3d(0, ${box.y}px, 0)`,

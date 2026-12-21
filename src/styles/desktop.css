@@ -1,0 +1,171 @@
+/* 桌面浮层。背景与壁纸混合，图标和文字保持清晰。 */
+.desktop-rail.glass,
+.glass.folder-tile,
+.glass.add-tile,
+.glass.folder-panel,
+.glass.search-bar {
+  background: linear-gradient(135deg, #ffffff1f, #ffffff08), var(--glass-bg);
+  backdrop-filter: blur(26px) saturate(128%);
+  box-shadow:
+    inset 0 1px 0 #ffffff25,
+    inset 0 0 0 1px var(--glass-line),
+    0 10px 28px -12px #07153454;
+}
+
+.glass.search-bar {
+  background: linear-gradient(115deg, #ffffff2e, #ffffff19), rgb(12 26 63 / 20%);
+  transition:
+    background-color 180ms,
+    box-shadow 180ms;
+}
+.glass.search-bar:hover {
+  background-color: rgb(12 26 63 / 12%);
+}
+.glass.search-bar[data-focused] {
+  background-color: rgb(12 26 63 / 34%);
+  box-shadow:
+    inset 0 0 0 1px #ffffff75,
+    0 10px 28px -12px #07153454;
+}
+
+/* 引导直接点亮控件，沿用它自己的尺寸和圆角。 */
+#root:has([data-tour-target='edit']) [data-tour='edit'],
+main:has([data-tour-target='search']) .search-shortcut {
+  color: #2454b8;
+  background: linear-gradient(150deg, #fff, #dceaff);
+  box-shadow: 0 3px 10px -3px #08215466;
+}
+main:has([data-tour-target='search']) .glass.search-bar {
+  box-shadow:
+    inset 0 0 0 1px #ffffff4d,
+    inset 0 0 20px #bceaff1a,
+    0 6px 24px -8px #90ceff80;
+}
+/* 下拉列表会覆盖桌面文字，单独使用不透明底色。 */
+.panel.search-dropdown {
+  background: var(--panel-solid);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.glass.folder-panel {
+  background: linear-gradient(145deg, #ffffff21, #ffffff0a), rgb(10 24 55 / 38%);
+  box-shadow:
+    inset 0 1px 0 #ffffff26,
+    inset 0 0 0 1px var(--glass-line),
+    0 24px 70px -24px #03103080;
+}
+.glass.folder-tile:hover,
+.glass.add-tile:hover {
+  background-color: rgb(255 255 255 / 16%);
+}
+.glass.folder-tile[data-merge] {
+  background-color: rgb(255 255 255 / 32%);
+}
+
+[data-wall='light'] .glass.search-bar,
+[data-wall='light'] .glass.desktop-rail,
+[data-wall='light'] .glass.add-tile {
+  background-color: rgb(11 20 45 / 48%);
+}
+[data-wall='light'] .text-on-wall {
+  text-shadow:
+    0 1px 3px #071530b0,
+    0 2px 12px #0715306e;
+}
+
+.tile :is(a, button, [role='button']):focus-visible,
+.desktop-rail button:focus-visible,
+header .text-on-wall button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+  border-radius: var(--radius-px, 12px);
+  box-shadow: 0 0 0 5px #10245155;
+}
+.desktop-rail button:focus-visible {
+  outline-offset: -2px;
+}
+@media (max-height: 600px) {
+  .desktop-rail.glass {
+    gap: 2px;
+    padding-block: 6px;
+  }
+  .desktop-rail > :first-child,
+  .desktop-rail > button > span:not([aria-label]) {
+    display: none;
+  }
+  .desktop-rail > button {
+    height: 34px;
+    padding-block: 0;
+    justify-content: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desktop-rail *,
+  .tile *,
+  .glass.search-bar,
+  .search-bar * {
+    transition-duration: 0s !important;
+  }
+}
+
+@media (max-width: 640px) {
+  .settings-row:not(:has([role='switch'])) {
+    flex-direction: column;
+    gap: 10px;
+    align-items: stretch;
+  }
+  .settings-row .segmented {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .settings-row .segmented button {
+    padding-inline: 6px;
+  }
+}
+
+/* 矢量遮罩只提供轮廓，图标的底色和圆角独立跟随桌面设置。 */
+.site-symbol {
+  display: grid;
+  place-items: center;
+  container-type: size;
+  background: #faf9f5;
+  color: #202127;
+  box-shadow: inset 0 0 0 0.7px #17182718;
+}
+.site-symbol > span {
+  width: 83%;
+  height: 83%;
+  background: currentColor;
+  mask: center / contain no-repeat;
+}
+.site-symbol > svg {
+  width: 54%;
+  height: 54%;
+}
+.site-symbol > b {
+  font-size: 45cqw;
+  font-weight: 600;
+  line-height: 1;
+}
+.site-symbol[data-icon-style='glass'] {
+  color: white;
+  backdrop-filter: blur(14px) saturate(145%);
+  background:
+    radial-gradient(ellipse at 10% 0%, #ffffff54, transparent 70%),
+    linear-gradient(145deg, #ffffff20, #ffffff05 62%, #ffffff2a),
+    color-mix(in srgb, var(--site-color) 18%, #12264745);
+  box-shadow:
+    inset 0 1.2px 0 #ffffff8a,
+    inset 0 0 0 0.8px #ffffff54,
+    inset 0 -1px 1px #ffffff38,
+    inset 0 0 12px #ffffff16;
+}
+.site-symbol[data-icon-style='glass'] > span {
+  width: 90%;
+  height: 90%;
+}
+/* 浅色壁纸和浅底面板上加深底色，让白色轮廓保持清晰。 */
+[data-wall='light'] .site-symbol[data-icon-style='glass'],
+.panel .site-symbol[data-icon-style='glass']:not([data-preview]) {
+  background-color: color-mix(in srgb, var(--site-color) 14%, #10213caa);
+}

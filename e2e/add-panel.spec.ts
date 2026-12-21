@@ -242,3 +242,196 @@ test('命令面板打开批量添加，项目可全部选入并排除分组中�
   );
   expect(errors).toEqual([]);
 });
+
+test('拖动添加面板、双击居中，组件预览支持取消、按尺寸放置和撤销', async ({ page, errors }) => {
+  const d = await openPanel(page);
+  const grip = d.getByTitle('拖动面板，双击居中');
+  await grip.hover();
+  const start = (await d.boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(815, 124, { steps: 5 });
+  await page.mouse.up();
+  expect((await d.boundingBox())!.x).toBeGreaterThan(start.x + 50);
+  await grip.dblclick();
+  expect((await d.boundingBox())!.x).toBeCloseTo(start.x, 0);
+  await d.getByPlaceholder('搜索组件').fill('天气');
+  const preview = d.getByRole('button', { name: '放大预览天气' });
+  await d.getByRole('button', { name: '4×2' }).click();
+  const area = page.locator('[data-page=active]');
+  const tiles = area.locator('[data-tile-id]');
+  const marker = area.locator('[data-widget-placeholder]');
+  async function drag() {
+    await preview.hover();
+    await page.mouse.down();
+    const first = (await tiles.first().boundingBox())!;
+    await page.mouse.move(first.x + 4, first.y + 12);
+    await expect(marker).toBeVisible();
+    await expect(tiles).toHaveCount(4);
+  }
+  await drag();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(marker).toHaveCount(0);
+  await expect(d.getByPlaceholder('搜索组件')).toHaveValue('天气');
+  await drag();
+  const pos = (await marker.boundingBox())!;
+  await page.mouse.up();
+  await expect(d).toHaveCount(0);
+  await expect(tiles).toHaveCount(5);
+  await expect(tiles.first()).toContainText('天气');
+  const placed = (await tiles.first().boundingBox())!;
+  expect(placed.x).toBeCloseTo(pos.x, 0);
+  expect(placed.width).toBeGreaterThan(300);
+  await page.getByRole('status').getByText('撤销').click();
+  await expect(tiles).toHaveCount(4);
+  await expect(tiles.first()).toHaveAttribute('data-tile-id', 'a');
+  expect(errors).toEqual([]);
+});
+
+test('自由布局从添加按钮拖入，放置坐标与预览一致且刷新后保留', async ({ page, errors }) => {
+  await ready(page);
+  await page.evaluate(() => {
+    const desk = JSON.parse(localStorage['lifetab:desktop']);
+    desk.state.groups[0].free = true;
+    localStorage['lifetab:desktop'] = JSON.stringify(desk);
+  });
+  const d = await openPanel(page);
+  const card = d.getByRole('article', { name: '日历', exact: true });
+  await card.getByRole('button', { name: '添加', exact: true }).hover();
+  // 聚焦或滚动面板时，隐藏分组的位移不能让整个桌面跟着滚动。
+  await page.evaluate(() => window.scrollTo(0, 44));
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  const grid = page.locator('[data-page=active] [data-free-cols]');
+  const rect = (await grid.boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(rect.x + 560, rect.y + 270, { steps: 9 });
+  const marker = grid.locator('[data-widget-placeholder]');
+  await expect(marker).toBeVisible();
+  const pos = (await marker.boundingBox())!;
+  expect(pos.y).toBeGreaterThan(rect.y + 120);
+  await page.mouse.up();
+  await expect(d).toHaveCount(0);
+  await page.reload();
+  const calendar = grid.locator('[data-tile-id]').last();
+  await expect(calendar).toContainText('日历');
+  await expect
+    .poll(async () => Math.abs((await calendar.boundingBox())!.y - pos.y))
+    .toBeLessThan(1);
+  expect((await calendar.boundingBox())!.x).toBeCloseTo(pos.x, 0);
+  expect(errors).toEqual([]);
+});
+
+test('桌面加号可调位置，支持刷新和点击打开菜单', async ({ page, errors }) => {
+  await ready(page);
+  const grid = page.locator('[data-page=active] .desk-grid');
+  const plus = grid.locator('.add-tile');
+  await plus.hover();
+  const first = (await grid.locator('[data-tile-id=a]').boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(first.x + 4, first.y + 16, { steps: 12 });
+  await page.mouse.up();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await expect(grid.locator('.tile').first().locator('.add-tile')).toBeVisible();
+  await page.reload();
+  await expect(grid.locator('.tile').first().locator('.add-tile')).toBeVisible();
+  await plus.click();
+  await expect(page.getByRole('menuitem', { name: '添加组件' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('连续拖动桌面加号，松手、取消和失焦都不会留下多余的加号', async ({ page, errors }) => {
+  await ready(page);
+  const plus = page.locator('[data-page=active] .add-tile');
+  const preview = page.locator('.drag-ghost .add-tile');
+  for (const action of ['drop', 'drop', 'escape', 'cancel', 'blur', 'drop']) {
+    await plus.hover();
+    await page.mouse.down();
+    await page.mouse.move(820, 720, { steps: 4 });
+    await expect(preview).toHaveCount(1);
+    if (action === 'escape') await page.keyboard.press('Escape');
+    if (action === 'cancel')
+      await page.evaluate(() =>
+        window.dispatchEvent(new PointerEvent('pointercancel', { pointerId: 1 })),
+      );
+    if (action === 'blur') await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    if (action !== 'drop') await expect(preview).toHaveCount(0);
+    await page.mouse.up();
+    await expect(preview).toHaveCount(0);
+    await expect(plus).toHaveCount(1);
+    await expect(page.locator('body')).not.toHaveClass(/is-dragging/);
+  }
+  await plus.click();
+  await expect(page.getByRole('menuitem', { name: '添加组件' })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('按目标分组拖入，取消时恢复原分组并保留搜索', async ({ page, errors }) => {
+  const d = await openPanel(page);
+  const area = page.locator('[data-page=active]');
+  await d.getByLabel('添加到', { exact: true }).selectOption('g2');
+  await d.getByPlaceholder('搜索组件').fill('倒数日');
+  const source = d.getByRole('button', { name: '放大预览倒数日' });
+  const start = async () => {
+    await source.hover();
+    await page.mouse.down();
+    await page.mouse.move(860, 495, { steps: 5 });
+    await expect(area).toHaveAttribute('data-drop-area', 'g2');
+    await expect(area.locator('[data-widget-placeholder]')).toBeVisible();
+  };
+  await start();
+  await page.keyboard.press('Escape');
+  await page.mouse.up();
+  await expect(area).toHaveAttribute('data-drop-area', 'g1');
+  await expect(d.getByPlaceholder('搜索组件')).toHaveValue('倒数日');
+  await start();
+  await page.mouse.up();
+  await expect(d).toHaveCount(0);
+  await expect(area.locator('[data-tile-id]')).toHaveCount(2);
+  await expect(area.locator('[data-tile-id]').last()).toContainText('倒数日');
+  expect(errors).toEqual([]);
+});
+
+test('自由布局把加号移到已有图标上时自动让位，坐标刷新不丢失', async ({ page, errors }) => {
+  await ready(page);
+  await page.evaluate(() => {
+    const desk = JSON.parse(localStorage['lifetab:desktop']);
+    desk.state.groups[0].free = true;
+    localStorage['lifetab:desktop'] = JSON.stringify(desk);
+  });
+  await page.reload();
+  const grid = page.locator('[data-page=active] [data-free-cols]');
+  const plus = grid.locator('.add-tile');
+  const first = grid.locator('[data-tile-id=a]');
+  await plus.hover();
+  const box = (await first.boundingBox())!;
+  await page.mouse.down();
+  await page.mouse.move(box.x + 30, box.y + 30, { steps: 10 });
+  await page.mouse.up();
+  await expect(page.locator('.drag-ghost .add-tile')).toHaveCount(0);
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  await page.reload();
+  await expect(plus).toBeVisible();
+  await expect.poll(async () => Math.abs((await plus.boundingBox())!.x - box.x)).toBeLessThan(2);
+  expect((await first.boundingBox())!.x).toBeGreaterThan(box.x + 50);
+  expect(errors).toEqual([]);
+});
+
+test('从本地图标库选择图片后可刷新恢复，无需应用商店搜索', async ({ page, errors }) => {
+  const d = await openPanel(page, '网址导航');
+  const click = (name: string) => d.getByRole('button', { name, exact: true }).click();
+  await d.getByLabel('添加到', { exact: true }).selectOption('g2');
+  await click('自定义 Claude 的图标');
+  await click('图片');
+  await click('从本地图标库选取');
+  await d.getByPlaceholder('搜索内置图标').fill('github');
+  await click('GitHub');
+  await click('添加');
+  await expect(d).toHaveCount(0);
+  await page.reload();
+  await page.getByRole('button', { name: '工作', exact: true }).click();
+  await expect(page.locator('[data-drop-area="g2"] a[title="Claude"] img')).toHaveJSProperty(
+    'naturalWidth',
+    128,
+  );
+  expect(errors).toEqual([]);
+});

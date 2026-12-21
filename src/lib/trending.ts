@@ -39,14 +39,18 @@ export function parseSnapshot(data: Snapshot, period: Period) {
 }
 
 export function useTrending(period: Period) {
-  return useFeed('lifetab:trending:' + period, async (signal) => {
-    const res = await fetch(
-      'https://raw.githubusercontent.com/chenrongjian/github-trending-data/main/data/' +
-        period +
-        '/all.json',
-      { signal, credentials: 'omit', referrerPolicy: 'no-referrer' },
-    );
-    if (!res.ok) throw new Error(String(res.status));
-    return parseSnapshot(await res.json(), period);
-  });
+  return useFeed(
+    'lifetab:trending:' + period,
+    async (signal) => {
+      const res = await fetch(
+        'https://raw.githubusercontent.com/chenrongjian/github-trending-data/main/data/' +
+          period +
+          '/all.json',
+        { signal, credentials: 'omit', referrerPolicy: 'no-referrer' },
+      );
+      if (!res.ok) throw new Error(String(res.status));
+      return parseSnapshot(await res.json(), period);
+    },
+    60 * 60_000,
+  );
 }

@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { t } from '@/i18n';
-import { useData, type PomodoroMode } from '@/store/data';
+import { useData, type PomodoroState, type PomodoroMode } from '@/store/data';
 import { useUI } from '@/store/ui';
 import { pad, ymd } from './date';
 import { notifyFromPage, suggestNotify } from './notify';
@@ -10,6 +10,28 @@ export function timeLeft(ms: number) {
   return pad(Math.floor(seconds / 60)) + ':' + pad(seconds % 60);
 }
 
+export function isTimerPaused(p: PomodoroState) {
+  return p.endAt === null && (!!p.sessionMs || p.remaining < p.durations[p.mode] * 60000);
+}
+
+// 卡片、详情和扩展工具栏都按同一结束时间暂停，避免读取上一帧的剩余时间。
+export function toggleTimer() {
+  const { pomodoro: p, setPomodoro } = useData.getState();
+  const now = Date.now();
+  if (p.endAt !== null) {
+    if (p.endAt <= now) return;
+    setPomodoro({ endAt: null, remaining: p.endAt - now });
+    return;
+  }
+  const ms = p.remaining || p.durations[p.mode] * 60000;
+  setPomodoro({
+    endAt: now + ms,
+    remaining: ms,
+    sessionMs: p.sessionMs ?? p.durations[p.mode] * 60000,
+  });
+  suggestNotify();
+}
+
 export function startFocus(minutes: number, projectId?: string) {
   const { pomodoro: p, setPomodoro } = useData.getState();
   if (p.endAt !== null || !Number.isInteger(minutes) || minutes < 1 || minutes > 180) return false;
@@ -17,6 +39,15 @@ export function startFocus(minutes: number, projectId?: string) {
   setPomodoro({ mode: 'focus', projectId, sessionMs: ms, endAt: Date.now() + ms, remaining: ms });
   suggestNotify();
   return true;
+}
+
+/** 专注开始或停止（暂停、结束、转入休息）时回调 */
+export function watchFocus(run: (focusing: boolean) => void) {
+  const focusing = (p: PomodoroState) => p.mode === 'focus' && p.endAt !== null;
+  return useData.subscribe((s, p) => {
+    const now = focusing(s.pomodoro);
+    if (now !== focusing(p.pomodoro)) run(now);
+  });
 }
 
 // Keep one clock per page even when no timer tile is mounted (minimal mode, new layouts).

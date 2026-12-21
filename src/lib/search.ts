@@ -15,7 +15,7 @@ export interface SearchEngine {
   keys?: string[];
 }
 
-export const BUILTIN_ENGINES: SearchEngine[] = [
+const WEB_ENGINES: SearchEngine[] = [
   {
     id: 'bing',
     keys: ['by', 'bing'],
@@ -60,6 +60,8 @@ export const BUILTIN_ENGINES: SearchEngine[] = [
     slug: 'perplexity',
     color: '#1f1f1f',
   },
+];
+const SITE_ENGINES: SearchEngine[] = [
   {
     id: 'github',
     keys: ['gh'],
@@ -128,6 +130,18 @@ export const BUILTIN_ENGINES: SearchEngine[] = [
   },
 ];
 
+const browserEngine: SearchEngine = {
+  id: 'browser',
+  get name() {
+    return t('engine.browser');
+  },
+  url: '',
+  color: '#3569d8',
+};
+
+// 扩展只提供浏览器默认搜索和明确的站内搜索。旧设置、同步和导入都不能指定网页搜索提供商。
+export const BUILTIN_ENGINES = [...(isExtension ? [browserEngine] : WEB_ENGINES), ...SITE_ENGINES];
+
 /** 识别「关键字 + 空格」前缀，返回对应引擎 */
 export function engineFromPrefix(
   input: string,
@@ -175,37 +189,10 @@ function jsonp<T>(url: string, cbParam: string, timeout = 3000): Promise<T> {
   });
 }
 
-/**
- * 获取联想词。
- * - 插件环境：fetch 必应 OpenSearch 接口（有 host 权限，无跨域问题，UTF-8）。
- * - 网页环境：JSONP 百度联想（不受 CORS 限制）。
- */
+// 仅网页版支持可选联想。WXT 在构建时裁掉整个 JSONP 分支。
 export async function fetchSuggestions(query: string, signal?: AbortSignal): Promise<string[]> {
   const q = query.trim();
-  if (!q) return [];
-  if (isExtension) {
-    // 必应优先；网络不可达时回退百度（百度可能返回 GBK，按响应头解码）
-    try {
-      const res = await fetch(`https://api.bing.com/osjson.aspx?query=${encodeURIComponent(q)}`, {
-        signal: AbortSignal.any([
-          signal ?? new AbortController().signal,
-          AbortSignal.timeout(2500),
-        ]),
-      });
-      const data = (await res.json()) as [string, string[]];
-      return (data[1] ?? []).slice(0, 8);
-    } catch (e) {
-      if (signal?.aborted) throw e;
-    }
-    const res = await fetch(
-      `https://suggestion.baidu.com/su?wd=${encodeURIComponent(q)}&ie=utf-8&action=opensearch`,
-      { signal },
-    );
-    const charset = /charset=([\w-]+)/i.exec(res.headers.get('content-type') ?? '')?.[1] ?? 'utf-8';
-    const text = new TextDecoder(charset).decode(await res.arrayBuffer());
-    const data = JSON.parse(text) as [string, string[]];
-    return (data[1] ?? []).slice(0, 8);
-  }
+  if (isExtension || !q) return [];
   const data = await jsonp<{ s?: string[] }>(
     `https://suggestion.baidu.com/su?wd=${encodeURIComponent(q)}&ie=utf-8&p=3`,
     'cb',

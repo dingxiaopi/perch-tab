@@ -7,12 +7,15 @@ export function WidgetShell({
   className,
   style,
   plain,
+  glass,
 }: {
   children?: ReactNode;
   className?: string;
   style?: React.CSSProperties;
   /** 自带背景（如天气、便签），不使用通用材质 */
   plain?: boolean;
+  /** 跟随默认毛玻璃时的底色。选了浅色、深色或渐变配色时不生效 */
+  glass?: string;
 }) {
   return (
     <div
@@ -23,7 +26,11 @@ export function WidgetShell({
           : 'wcard',
         className,
       )}
-      style={{ borderRadius: 'var(--wradius, 22px)', ...style }}
+      style={{
+        borderRadius: 'var(--wradius, 22px)',
+        ...(glass && { ['--card-glass' as string]: glass }),
+        ...style,
+      }}
     >
       {children}
     </div>

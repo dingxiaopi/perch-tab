@@ -192,6 +192,45 @@ describe('cloud sync', () => {
     expect([...area.m.keys()].filter((k) => k.startsWith('lt:desktop:'))).toEqual(['lt:desktop:0']);
   });
 
+  it('syncs only widget data marked for sync, and never drops local-only data', async () => {
+    const area = fakeArea();
+    const sync = new CloudSync(area);
+    useData.setState({
+      widgetData: {
+        habit: { cards: { a: { items: ['private'] } } },
+        shared: { sync: true, shared: { n: 1 } },
+      },
+    });
+    await sync.push('data');
+    const chunks = [...area.m.entries()]
+      .filter(([k]) => k.startsWith('lt:data:'))
+      .map(([, v]) => v as string);
+    const uploaded = JSON.parse(await decodeChunks(chunks));
+    expect(uploaded.widgetData).toEqual({ shared: { sync: true, shared: { n: 1 } } });
+
+    // 另一台设备改了同步内容，还多了本机不认识的组件
+    uploaded.widgetData.shared.shared.n = 2;
+    uploaded.widgetData.future = { sync: true, cards: { z: { any: 'thing' } } };
+    await writeAsOtherDevice(area, 'data', uploaded, Date.now() + 1000);
+    await sync.pull('data', true);
+    expect(useData.getState().widgetData).toEqual({
+      habit: { cards: { a: { items: ['private'] } } },
+      shared: { sync: true, shared: { n: 2 } },
+      future: { sync: true, cards: { z: { any: 'thing' } } },
+    });
+
+    // 旧版本上传的内容没有这个字段，本机数据不受影响
+    delete uploaded.widgetData;
+    await writeAsOtherDevice(area, 'data', uploaded, Date.now() + 2000);
+    await sync.pull('data', true);
+    expect(Object.keys(useData.getState().widgetData).sort()).toEqual([
+      'future',
+      'habit',
+      'shared',
+    ]);
+    useData.setState({ widgetData: {} });
+  });
+
   it('syncs settings and subscriptions while keeping reading links and history local', async () => {
     const area = fakeArea();
     const sync = new CloudSync(area);
@@ -213,9 +252,10 @@ describe('cloud sync', () => {
     expect(uploaded).not.toHaveProperty('feedChoices');
     expect(uploaded.hotByWidget.card.sources).toEqual(['weibo', 'v2ex']);
 
-    await writeAsOtherDevice(area, 'settings', { iconSize: 80, evil: true });
+    await writeAsOtherDevice(area, 'settings', { iconSize: 80, iconStyle: 'glass', evil: true });
     await sync.pull('settings', true);
     expect(useSettings.getState().iconSize).toBe(80);
+    expect(useSettings.getState().iconStyle).toBe('glass');
   });
 });
 

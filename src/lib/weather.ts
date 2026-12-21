@@ -1,8 +1,10 @@
+import { useMetForecast } from './metNorway';
+import { metWeather, weatherCachePrefix, weatherEndpoint } from './weatherApi';
 /**
- * 天气数据（Open-Meteo，免费、无需 key、支持 CORS）。
+ * 天气数据（默认使用 MET Norway）。
  * 组件和详情页共用同一份缓存：打开详情页不会重复请求。
  */
-import { useCallback, useEffect, useState } from 'react';
+import { useFeed } from './feed';
 import {
   Cloud,
   CloudDrizzle,
@@ -17,14 +19,15 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { t } from '@/i18n';
-import type { City } from '@/store/data';
+import { cityKey, type City } from '@/store/data';
 import { useSettings } from '@/store/settings';
-import { readCache, readStale, writeCache } from './hooks';
 
 export interface Forecast {
   current: {
+    time?: string;
     temperature_2m: number;
-    apparent_temperature: number;
+    apparent_temperature?: number;
+    sea_level_pressure?: number;
     relative_humidity_2m: number;
     weather_code: number;
     is_day: number;
@@ -38,6 +41,7 @@ export interface Forecast {
     temperature_2m: number[];
     weather_code: number[];
     precipitation_probability?: number[];
+    precipitation?: number[];
   };
   daily: {
     time: string[];
@@ -48,6 +52,7 @@ export interface Forecast {
     sunset?: string[];
     uv_index_max?: number[];
     precipitation_probability_max?: number[];
+    precipitation_sum?: number[];
   };
 }
 
@@ -75,6 +80,32 @@ export function classify(code: number): { kind: Kind; text: string } {
     return { kind: 'snow', text: t(code === 71 ? 'weather.lightSnow' : 'weather.snow') };
   if (code >= 95) return { kind: 'storm', text: t('weather.storm') };
   return { kind: 'cloudy', text: t('weather.partly') };
+}
+
+/** 时间字段均为城市当地时间。按城市的小时和日出日落取图标，避免用设备时区推算。 */
+export function forecastHours(data: Forecast, count: number) {
+  const { hourly, current, daily } = data;
+  const hour = current.time?.slice(0, 13);
+  const start = Math.max(
+    0,
+    hourly.time.findIndex((time) =>
+      hour ? time.startsWith(hour) : new Date(time).getTime() > Date.now() - 3600_000,
+    ),
+  );
+  return hourly.time.slice(start, start + count).map((time, i) => {
+    const d = daily.time.indexOf(time.slice(0, 10));
+    const rise = daily.sunrise?.[d],
+      set = daily.sunset?.[d];
+    const day = i === 0 || !rise || !set ? current.is_day === 1 : time >= rise && time < set;
+    return {
+      time,
+      day,
+      temp: Math.round(hourly.temperature_2m[start + i] ?? 0),
+      code: hourly.weather_code[start + i] ?? 0,
+      rain: hourly.precipitation?.[start + i],
+      pop: hourly.precipitation_probability?.[start + i] ?? 0,
+    };
+  });
 }
 
 export function iconFor(kind: Kind, day = true): LucideIcon {
@@ -124,60 +155,47 @@ export function backdrop(kind: Kind, day: boolean): string {
 
 const TTL = 20 * 60_000;
 
-export function useForecast(city: City) {
+export const useForecast = metWeather ? useMetForecast : useGatewayForecast;
+function useGatewayForecast(city: City) {
   const unit = useSettings((s) => s.tempUnit);
-  const key = `lifetab:weather2:${unit}:${city.lat.toFixed(2)},${city.lon.toFixed(2)}`;
-  const [data, setData] = useState<Forecast | null>(
-    () => readCache<Forecast>(key, TTL) ?? readStale<Forecast>(key),
-  );
-  const [error, setError] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  const load = useCallback(
-    async (force = false) => {
-      if (!force && readCache<Forecast>(key, TTL)) return;
-      setLoading(true);
-      try {
-        const url =
-          `https://api.open-meteo.com/v1/forecast?latitude=${city.lat}&longitude=${city.lon}` +
-          '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,surface_pressure,precipitation' +
-          '&hourly=temperature_2m,weather_code,precipitation_probability' +
-          '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max' +
-          '&timezone=auto&forecast_days=8' +
-          (unit === 'f' ? '&temperature_unit=fahrenheit&wind_speed_unit=mph' : '');
-        const res = await fetch(url);
-        if (!res.ok) throw new Error(String(res.status));
-        const json = (await res.json()) as Forecast;
-        writeCache(key, json);
-        setData(json);
-        setError(false);
-      } catch {
-        setError(true);
-      } finally {
-        setLoading(false);
-      }
+  const key = `${weatherCachePrefix}weather2:${unit}:${cityKey(city)}`;
+  return useFeed<Forecast>(
+    key,
+    async (signal) => {
+      const url =
+        `${weatherEndpoint('forecast')}?latitude=${city.lat}&longitude=${city.lon}` +
+        '&current=temperature_2m,apparent_temperature,relative_humidity_2m,weather_code,is_day,wind_speed_10m,wind_direction_10m,surface_pressure,precipitation' +
+        '&hourly=temperature_2m,weather_code,precipitation_probability' +
+        '&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max' +
+        '&timezone=auto&forecast_days=8' +
+        (unit === 'f' ? '&temperature_unit=fahrenheit&wind_speed_unit=mph' : '');
+      const res = await fetch(url, { signal });
+      if (!res.ok) throw new Error(String(res.status));
+      return (await res.json()) as Forecast;
     },
-    [key, city.lat, city.lon, unit],
+    TTL,
   );
+}
 
-  useEffect(() => {
-    setData(readCache<Forecast>(key, TTL) ?? readStale<Forecast>(key));
-    void load();
-    // 后台标签页不轮询；回到页面时若缓存已过期再刷新（load 内部会先查缓存）
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible') void load();
-    }, TTL);
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') void load();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVisible);
-    };
-  }, [key, load]);
-
-  return { data, error, loading, reload: () => load(true) };
+export function usePastWeek(city: City, today: string) {
+  const unit = useSettings((s) => s.tempUnit);
+  const key = `${weatherCachePrefix}weatherPast:${unit}:${cityKey(city)}:${today}`;
+  return useFeed<Forecast['daily']>(
+    key,
+    async (signal) => {
+      const url =
+        `${weatherEndpoint('forecast')}?latitude=${city.lat}&longitude=${city.lon}` +
+        '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum&past_days=7&forecast_days=1&timezone=auto' +
+        (unit === 'f' ? '&temperature_unit=fahrenheit' : '');
+      const res = await fetch(url, { signal });
+      if (!res.ok) throw new Error(String(res.status));
+      const { daily } = (await res.json()) as Pick<Forecast, 'daily'>;
+      if (daily.time.length < 8) throw new Error('Incomplete weather history');
+      // past_days 在城市当地的今天之前，最后一项是今天。
+      return { ...daily, time: daily.time.slice(0, 7) };
+    },
+    6 * 3600_000,
+  );
 }
 
 /* ───────── 空气质量 ───────── */
@@ -197,27 +215,21 @@ export function aqiLevel(aqi: number): { label: string; color: string } {
 }
 
 export function useAirQuality(city: City): AirQuality | null {
-  const key = `lifetab:aqi:${city.lat.toFixed(2)},${city.lon.toFixed(2)}`;
-  const [data, setData] = useState<AirQuality | null>(() => readCache<AirQuality>(key, TTL));
-  useEffect(() => {
-    if (readCache<AirQuality>(key, TTL)) return;
-    const ctrl = new AbortController();
-    fetch(
-      `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${city.lat}&longitude=${city.lon}&current=us_aqi,pm2_5,pm10,ozone`,
-      { signal: ctrl.signal },
-    )
-      .then((r) => (r.ok ? (r.json() as Promise<AirQuality>) : null))
-      .then((json) => {
-        if (!json?.current) return;
-        writeCache(key, json);
-        setData(json);
-      })
-      .catch(() => {
-        /* 空气质量是可选信息，失败就不显示 */
-      });
-    return () => ctrl.abort();
-  }, [key, city.lat, city.lon]);
-  return data;
+  const key = `${weatherCachePrefix}aqi:${cityKey(city)}`;
+  return useFeed<AirQuality>(
+    key,
+    async (signal) => {
+      const r = await fetch(
+        `${weatherEndpoint('air-quality')}?latitude=${city.lat}&longitude=${city.lon}&current=us_aqi,pm2_5,pm10,ozone`,
+        { signal },
+      );
+      if (!r.ok) throw new Error(String(r.status));
+      const data = (await r.json()) as AirQuality;
+      if (!data.current) throw new Error('Missing air quality');
+      return data;
+    },
+    TTL,
+  ).data;
 }
 
 /** 紫外线指数分级 */

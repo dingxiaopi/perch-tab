@@ -57,6 +57,11 @@ export function setLang(lang: Lang) {
 
 export function t(key: MessageKey, vars?: Record<string, string | number>): string {
   const msg = DICTS[current][key] ?? zh[key] ?? key;
+  return interpolate(msg, vars);
+}
+
+/** 把 {name} 换成 vars.name，没有对应值的保持原样 */
+export function interpolate(msg: string, vars?: Record<string, string | number>): string {
   return vars
     ? msg.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m))
     : msg;

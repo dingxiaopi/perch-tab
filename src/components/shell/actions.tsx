@@ -33,12 +33,31 @@ import { useDesktop } from '@/store/desktop';
 import { useSettings } from '@/store/settings';
 import type { DesktopItem, FolderItem, SiteItem, TileSize, WidgetItem } from '@/store/types';
 import { useUI, type MenuEntry } from '@/store/ui';
-import { hasDetail, openWidget, WIDGETS } from '@/widgets/registry';
+import { hasDetail, openWidget, widgetDef } from '@/widgets/registry';
 import { t } from '@/i18n';
+import { isExtension } from '@/lib/utils';
+import { BUILTIN_ENGINES, buildSearchUrl, type SearchEngine } from '@/lib/search';
 
 const ICON = 15;
 
-const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+export const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
+
+export function openSearch(engine: SearchEngine, query: string, newTab?: boolean) {
+  const text = query.trim();
+  if (!text) return;
+  if (isExtension && (engine.id === 'browser' || !BUILTIN_ENGINES.includes(engine))) {
+    if (!chrome.search?.query) {
+      useUI.getState().toast(t('search.failed'));
+      return;
+    }
+    const inNew = newTab ?? useSettings.getState().searchNewTab;
+    void chrome.search
+      .query({ text, disposition: inNew ? 'NEW_TAB' : 'CURRENT_TAB' })
+      .catch(() => useUI.getState().toast(t('search.failed')));
+    return;
+  }
+  openUrl(buildSearchUrl(engine, text), newTab);
+}
 
 export function openUrl(url: string, newTab?: boolean) {
   if (!isSafeUrl(url)) return;
@@ -62,7 +81,7 @@ export function deleteItem(id: string) {
   const removed = desk.removeItem(id);
   if (!removed) return;
   const name =
-    removed.type === 'widget' ? removed.name || WIDGETS[removed.kind].name : removed.name;
+    removed.type === 'widget' ? removed.name || widgetDef(removed.kind).name : removed.name;
   useUI.getState().toast(t('common.deleted', { name }), {
     label: t('common.undo'),
     run: () => useDesktop.getState().undo(),
@@ -214,7 +233,7 @@ export function dissolveFolder(folderId: string) {
 }
 
 export function widgetMenu(w: WidgetItem): MenuEntry[] {
-  const def = WIDGETS[w.kind];
+  const def = widgetDef(w.kind);
   const extra = def.menu?.() ?? [];
   return [
     ...(hasDetail(def)
@@ -232,18 +251,22 @@ export function widgetMenu(w: WidgetItem): MenuEntry[] {
       icon: <Palette size={ICON} />,
       onSelect: () => useUI.getState().openModal({ type: 'widgetStyle', id: w.id }),
     },
-    {
-      type: 'sizes',
-      label: t('common.size'),
-      value: w.size,
-      options: def.sizes,
-      onSelect: (size: TileSize) => {
-        if (size === w.size) return;
-        const desk = useDesktop.getState();
-        desk.checkpoint();
-        desk.updateItem<WidgetItem>(w.id, { size });
-      },
-    },
+    ...(def.sizes.length
+      ? [
+          {
+            type: 'sizes',
+            label: t('common.size'),
+            value: w.size,
+            options: def.sizes,
+            onSelect: (size: TileSize) => {
+              if (size === w.size) return;
+              const desk = useDesktop.getState();
+              desk.checkpoint();
+              desk.updateItem<WidgetItem>(w.id, { size });
+            },
+          } satisfies MenuEntry,
+        ]
+      : []),
     { type: 'separator' },
     ...moveToEntries(w),
     { type: 'separator' },

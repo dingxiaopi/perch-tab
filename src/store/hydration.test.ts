@@ -15,6 +15,20 @@ beforeEach(() => {
 });
 
 describe('hydration on startup', () => {
+  it.each(['glass', 'mono', 'app', 'glyph'] as const)(
+    'restores the %s icon style from a backup',
+    async (iconStyle) => {
+      const { useSettings } = await import('./settings');
+      const { collectBackup, parseBackup, writeBackup } = await import('@/lib/backup');
+      useSettings.getState().set('iconStyle', iconStyle);
+      const saved = JSON.stringify(collectBackup());
+      useSettings.getState().set('iconStyle', iconStyle === 'app' ? 'glyph' : 'app');
+      writeBackup(parseBackup(saved));
+      await useSettings.persist.rehydrate();
+      expect(useSettings.getState().iconStyle).toBe(iconStyle);
+    },
+  );
+
   it('settings with every kind of value', async () => {
     write('lifetab:settings', {
       wallpaper: { type: 'live', value: 'stars' },

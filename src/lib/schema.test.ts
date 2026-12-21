@@ -41,7 +41,9 @@ describe('sanitizeGroups', () => {
           { id: 's1', type: 'site', name: 'GH', url: 'https://github.com', icon: { mode: 'auto' } },
           { id: 's2', type: 'site', name: 'Evil', url: 'javascript:alert(1)' },
           { id: 'w1', type: 'widget', kind: 'todo', size: '2x2' },
-          { id: 'w2', type: 'widget', kind: 'nonexistent', size: '2x2' },
+          { id: 'w2', type: 'widget', kind: 'from-newer-version', size: '4x2' },
+          { id: 'w4', type: 'widget', kind: '<b>', size: '2x2' },
+          { id: 'w5', type: 'widget', size: '2x2' },
           { id: 'w3', type: 'widget', kind: 'notes', size: '9x9' },
           { id: 'f1', type: 'folder', name: 'Empty', size: '1x1', children: [] },
           { type: 'unknown' },
@@ -50,8 +52,10 @@ describe('sanitizeGroups', () => {
       },
     ])!;
     const ids = groups[0]!.items.map((i) => i.id);
-    expect(ids).toEqual(['s1', 'w1', 'w3']);
-    expect(groups[0]!.items[2]).toMatchObject({ kind: 'notes', size: '2x2' });
+    // 不认识但格式合法的组件要留下，否则同步时会删掉新版本设备上的
+    expect(ids).toEqual(['s1', 'w1', 'w2', 'w3']);
+    expect(groups[0]!.items[2]).toMatchObject({ kind: 'from-newer-version', size: '4x2' });
+    expect(groups[0]!.items[3]).toMatchObject({ kind: 'notes', size: '2x2' });
   });
 
   it('repairs duplicate / missing ids and missing fields', () => {

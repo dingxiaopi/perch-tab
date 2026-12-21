@@ -32,8 +32,6 @@ export interface MirrorItem {
 
 export interface Mirror {
   lang: Lang;
-  /** 搜索引擎地址模板 */
-  engine: string;
   project?: { id: string; name: string };
   items: MirrorItem[];
 }

@@ -37,20 +37,23 @@ export default function AnalogClock({ cols }: WidgetProps) {
   }, [active]);
 
   const face = (
-    <svg viewBox="0 0 100 100" className="aspect-square h-full max-h-full">
-      <circle cx="50" cy="50" r="47" fill="var(--w-soft)" />
+    <svg
+      viewBox="0 0 100 100"
+      className="aspect-square h-full max-h-full text-[#172236] drop-shadow-[0_4px_6px_#09132433]"
+    >
+      <circle cx="50" cy="50" r="49" fill="#fffdf6" />
       {Array.from({ length: 60 }, (_, i) => {
         const major = i % 5 === 0;
         return (
           <line
             key={i}
             x1="50"
-            y1={major ? 7 : 6}
+            y1="5.5"
             x2="50"
-            y2={major ? 13 : 8.5}
+            y2={major ? 10 : 7.5}
             stroke="currentColor"
-            strokeOpacity={major ? 0.85 : 0.3}
-            strokeWidth={major ? 1.6 : 0.6}
+            strokeOpacity={major ? 0.9 : 0.5}
+            strokeWidth={major ? 1.9 : 0.7}
             strokeLinecap="round"
             transform={`rotate(${i * 6} 50 50)`}
           />
@@ -64,8 +67,8 @@ export default function AnalogClock({ cols }: WidgetProps) {
             x={50 + Math.sin(a) * 30}
             y={50 - Math.cos(a) * 30 + 4}
             textAnchor="middle"
-            fontSize="11"
-            fontWeight="600"
+            fontSize="12"
+            fontWeight="700"
             fill="currentColor"
             opacity="0.9"
           >
@@ -80,7 +83,7 @@ export default function AnalogClock({ cols }: WidgetProps) {
         x2="50"
         y2="28"
         stroke="currentColor"
-        strokeWidth="3.4"
+        strokeWidth="4"
         strokeLinecap="round"
       />
       <line
@@ -90,7 +93,7 @@ export default function AnalogClock({ cols }: WidgetProps) {
         x2="50"
         y2="17"
         stroke="currentColor"
-        strokeWidth="2.2"
+        strokeWidth="2.6"
         strokeLinecap="round"
       />
       <g ref={secRef}>
@@ -99,20 +102,20 @@ export default function AnalogClock({ cols }: WidgetProps) {
           y1="58"
           x2="50"
           y2="12"
-          stroke="#ff9f0a"
+          stroke="#f44b2e"
           strokeWidth="0.9"
           strokeLinecap="round"
         />
-        <circle cx="50" cy="50" r="2.2" fill="#ff9f0a" />
+        <circle cx="50" cy="50" r="2.2" fill="#f44b2e" />
       </g>
-      <circle cx="50" cy="50" r="0.9" fill="var(--w-bg)" />
+      <circle cx="50" cy="50" r="1" fill="#fffdf6" />
     </svg>
   );
 
   if (cols >= 4) {
     const li = lunarInfo(now);
     return (
-      <WidgetShell className="flex items-center gap-5 p-4">
+      <WidgetShell className="clock-card flex items-center gap-5 p-3">
         <div className="h-full">{face}</div>
         <div className="flex min-w-0 flex-col">
           <span className="font-display text-[40px] font-semibold leading-none tracking-tight tabular-nums">
@@ -131,5 +134,7 @@ export default function AnalogClock({ cols }: WidgetProps) {
     );
   }
 
-  return <WidgetShell className="flex items-center justify-center p-3">{face}</WidgetShell>;
+  return (
+    <WidgetShell className="clock-card flex items-center justify-center p-2.5">{face}</WidgetShell>
+  );
 }

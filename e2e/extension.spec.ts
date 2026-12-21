@@ -76,7 +76,10 @@ test('右键保存的网页和文字，在没有打开新标签页时先进收�
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(origin + '/newtab.html');
-  await expect(page.getByRole('status')).toContainText('已并入从其他网页保存的 2 项');
+  // 热搜与趋势卡片也有独立的加载状态，只匹配收件箱通知。
+  await expect(
+    page.getByRole('status').filter({ hasText: '已并入从其他网页保存的 2 项' }),
+  ).toBeVisible();
   await expect.poll(() => stored(worker, 'perch:inbox')).toBeUndefined();
   const data = await page.evaluate(() => JSON.parse(localStorage['lifetab:data']).state);
   expect(data.reading).toMatchObject([
@@ -153,6 +156,13 @@ test('工具栏弹窗：保存当前网页、识别待办日期，并与新标�
     tab.evaluate((k) => JSON.parse(localStorage[k] ?? 'null')?.state, key);
   await expect.poll(async () => (await state('lifetab:data'))?.todos[0].text).toBe('写总结');
   await expect.poll(async () => (await state('lifetab:projects'))?.items[0].links.length).toBe(1);
+  await popup.clock.setFixedTime(new Date());
+  await popup.getByRole('button', { name: '专注 25 分钟' }).click();
+  await popup.clock.setFixedTime(new Date(Date.now() + 65000));
+  await popup.getByRole('button', { name: '暂停' }).click();
+  await expect(popup.getByRole('button', { name: '继续' })).toContainText('23:');
+  await popup.getByRole('button', { name: '继续' }).click();
+  await expect(popup.getByRole('button', { name: '暂停' })).toContainText('23:');
   await tab.bringToFront();
   await tab.getByRole('button', { name: '稍后读', exact: true }).click();
   await expect(tab.getByRole('dialog').getByRole('link')).toContainText('示例文章');
@@ -226,6 +236,11 @@ test.describe('已授予可选权限', () => {
           items: [{ title: '示例文章', url: 'https://page.test/found' }],
         },
       });
+      const calls: chrome.search.QueryInfo[] = [];
+      Object.assign(globalThis, { searches: calls });
+      chrome.search.query = (async (opts: chrome.search.QueryInfo) => {
+        calls.push(opts);
+      }) as typeof chrome.search.query;
       const enter = (text: string) =>
         (
           chrome.omnibox.onInputEntered as unknown as { dispatch: (...a: unknown[]) => void }
@@ -243,10 +258,10 @@ test.describe('已授予可选权限', () => {
             .sort(),
         ),
       )
-      .toEqual([
-        'https://page.test/found',
-        'https://search.test/?q=' + encodeURIComponent('没有匹配'),
-      ]);
+      .toEqual(['https://page.test/found']);
+    await expect
+      .poll(() => worker.evaluate(() => Reflect.get(globalThis, 'searches')))
+      .toEqual([{ text: '没有匹配', disposition: 'NEW_TAB' }]);
     await expect.poll(() => stored(worker, 'perch:inbox')).toHaveLength(1);
     const page = await context.newPage();
     await page.goto(origin + '/newtab.html');
@@ -305,4 +320,127 @@ test.describe('已授予可选权限', () => {
       .toBeNull();
     expect(await shown()).toBe(0);
   });
+});
+
+test('扩展网页搜索跟随浏览器，忽略旧引擎和联想设置，保留站内搜索', async ({ context, origin }) => {
+  const page = await context.newPage();
+  await page.goto(origin + '/newtab.html');
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'lifetab:settings',
+      JSON.stringify({
+        version: 2,
+        state: {
+          language: 'zh',
+          engine: 'old',
+          suggest: true,
+          customEngines: [
+            { id: 'old', name: 'Old engine', url: 'https://search.test/?q=%s', color: '#000' },
+          ],
+        },
+      }),
+    );
+  });
+  const leaks: string[] = [];
+  page.on('request', (r) => {
+    if (/search\.test|suggestion\.baidu|api\.bing|perchsecret/i.test(r.url())) leaks.push(r.url());
+  });
+  await page.reload();
+  await page.evaluate(() => {
+    const calls: chrome.search.QueryInfo[] = [];
+    Object.assign(window, { searches: calls });
+    chrome.search.query = (async (opts: chrome.search.QueryInfo) => {
+      calls.push(opts);
+    }) as typeof chrome.search.query;
+  });
+  const search = page.locator('.search-bar input');
+  await search.fill('perchsecret');
+  await page.waitForTimeout(350);
+  await search.press('Enter');
+  const calls = () => page.evaluate(() => Reflect.get(window, 'searches'));
+  await expect.poll(calls).toEqual([{ text: 'perchsecret', disposition: 'CURRENT_TAB' }]);
+  await search.press('Alt+ArrowDown');
+  await expect(page.locator('[data-engines]')).toContainText('GitHub');
+  await expect(page.locator('[data-engines]')).not.toContainText(
+    /Old engine|百度|Google|必应|DuckDuckGo/,
+  );
+  await search.press('Escape');
+  await search.fill('');
+  await search.press('Escape');
+  await page.keyboard.press('Control+k');
+  const command = page.getByRole('dialog').locator('input').first();
+  await command.fill('perchsecret2');
+  await page.getByText('用浏览器默认搜索「perchsecret2」').click();
+  await expect.poll(calls).toHaveLength(2);
+  expect(leaks).toEqual([]);
+});
+
+test('旧版每日壁纸迁移后可在本地轮换，不再请求必应或镜像', async ({ context, origin }) => {
+  const page = await context.newPage();
+  const remote: string[] = [];
+  page.on('request', (r) => {
+    if (/HPImageArchive|bing.img.run/.test(r.url())) remote.push(r.url());
+  });
+  await page.goto(origin + '/newtab.html');
+  await page.locator('.search-bar').waitFor();
+  await page.evaluate(() => {
+    localStorage.setItem(
+      'lifetab:settings',
+      JSON.stringify({
+        version: 2,
+        state: { wallpaper: { type: 'bing', value: 'today' }, favorites: ['wall:bing:today'] },
+      }),
+    );
+  });
+  await page.reload();
+  await page.locator('.search-bar').waitFor();
+  await page.keyboard.press('Alt+Comma');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByText('壁纸', { exact: true }).first().click();
+  await expect(dialog.getByText('手动选择壁纸会暂停每日轮换')).toBeVisible();
+  await expect(dialog.getByText('每日必应')).toHaveCount(0);
+  expect(remote).toEqual([]);
+});
+
+test('自定义数据只请求指定主机，拒绝后不访问地址', async ({ context, origin }) => {
+  const page = await context.newPage();
+  const requests: string[] = [];
+  page.on('request', (r) => {
+    if (r.url().startsWith('https://api.test/')) requests.push(r.url());
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      'lifetab:desktop',
+      JSON.stringify({
+        version: 1,
+        state: {
+          groups: [
+            {
+              id: 'g1',
+              name: '主页',
+              icon: 'House',
+              items: [{ id: 'custom', kind: 'custom', type: 'widget', size: '2x2' }],
+            },
+          ],
+        },
+      }),
+    );
+    localStorage.setItem('lifetab:onboarded', '1');
+    const calls: chrome.permissions.Permissions[] = [];
+    Object.assign(window, { grants: calls });
+    chrome.permissions.request = (async (opts: chrome.permissions.Permissions) => {
+      calls.push(opts);
+      return false;
+    }) as typeof chrome.permissions.request;
+  });
+  await page.goto(origin + '/newtab.html');
+  await page.locator('.wskin[aria-label="自定义数据"]').click();
+  const url = page.getByLabel('粘贴返回 JSON 的 https 地址');
+  await url.fill('https://api.test/x');
+  await url.press('Enter');
+  await expect
+    .poll(() => page.evaluate(() => Reflect.get(window, 'grants')))
+    .toEqual([{ origins: ['https://api.test/*'] }]);
+  await expect(page.getByText('需要允许访问这个网站才能读取数据')).toBeVisible();
+  expect(requests).toEqual([]);
 });

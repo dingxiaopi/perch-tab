@@ -148,3 +148,78 @@ test('从日历指定卡片添加、编辑倒数日，配色也按卡片独立�
   await expect(first).not.toContainText('海边度假');
   expect(errors).toEqual([]);
 });
+
+test('卡片上直接置顶，按时间筛选和搜索，新建可快捷跳至下个月月末', async ({ page, errors }) => {
+  await page.clock.setFixedTime(new Date('2026-01-31T12:00:00+08:00'));
+  await ready(page);
+  await page.evaluate(() => {
+    const desk = JSON.parse(localStorage['lifetab:desktop']);
+    desk.state.groups[0].items = [{ type: 'widget', kind: 'countdown', id: 'cd', size: '2x2' }];
+    localStorage['lifetab:desktop'] = JSON.stringify(desk);
+    const countdowns = ['生日', '旅行', '新年', '入职', '毕业'].map((title, i) => ({
+      id: String(i),
+      title,
+      calendar: 'solar',
+      date: ['2026-01-31', '2026-02-12', '2027-01-01', '2025-04-01', '2024-06-01'][i],
+      color: '#5b8cff',
+      repeat: 'none',
+    }));
+    localStorage['lifetab:data'] = JSON.stringify({ version: 1, state: { countdowns } });
+  });
+  await page.reload();
+  const card = page.locator('[data-tile-id=cd]');
+  const row = card.getByRole('listitem').filter({ hasText: '旅行' });
+  await row.getByRole('button', { name: '置顶' }).click();
+  await expect(card.getByRole('listitem').first()).toContainText('旅行');
+  await card.locator('.wskin').press('Enter');
+  const panel = page.getByRole('dialog');
+  await panel.getByRole('button', { name: '已过去' }).click();
+  await expect(panel.getByRole('listitem')).toHaveCount(2);
+  await panel.getByRole('searchbox').fill('毕业');
+  await expect(panel.getByRole('listitem')).toHaveCount(1);
+  await panel.getByRole('button', { name: '新建' }).click();
+  await panel.getByRole('textbox').fill('结算');
+  await panel.getByRole('button', { name: '一个月后' }).click();
+  await panel.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(panel.getByRole('listitem').filter({ hasText: '结算' })).toContainText(
+    '2026年2月28日',
+  );
+  expect(errors).toEqual([]);
+});
+
+test('倒数日同格显示公农历与节假日，切换记日方式时保留实际日期', async ({ page, errors }) => {
+  await ready(page);
+  await page.evaluate(() => {
+    const desk = JSON.parse(localStorage['lifetab:desktop']);
+    desk.state.groups[0].items = [{ type: 'widget', kind: 'countdown', size: '2x2', id: 'cd' }];
+    localStorage['lifetab:desktop'] = JSON.stringify(desk);
+    localStorage['lifetab:data'] = JSON.stringify({ version: 1, state: { countdowns: [] } });
+  });
+  await page.reload();
+  await page.locator('[data-tile-id=cd] .wskin').press('Enter');
+  const d = page.getByRole('dialog');
+  await d.getByLabel('年份').selectOption('2026');
+  await d.getByLabel('月份').selectOption('2');
+  const cell = (date: string) => d.locator('[data-date="' + date + '"]');
+  await expect(cell('2026-02-04')).toContainText('立春');
+  await expect(cell('2026-02-14')).toContainText('班');
+  await cell('2026-02-07').click();
+  await expect(d.getByText('周末', { exact: true })).toBeVisible();
+  const spring = cell('2026-02-17');
+  await expect(spring).toContainText('休');
+  await expect(spring).toContainText('春节');
+  await spring.click();
+  await expect(d).toContainText('农历正月初一');
+  await d.getByRole('button', { name: '农历', exact: true }).click();
+  await expect(spring).toHaveAttribute('aria-pressed', 'true');
+  await expect(spring).toContainText('2/17');
+  await d.getByRole('button', { name: '公历', exact: true }).click();
+  await expect(spring).toHaveAttribute('aria-pressed', 'true');
+  await d.getByLabel('年份').selectOption('2025');
+  await d.getByLabel('月份').selectOption('7');
+  await cell('2025-07-25').click();
+  await d.getByRole('button', { name: '农历', exact: true }).click();
+  await expect(page.getByRole('status')).toContainText('闰月');
+  await expect(cell('2025-07-25')).toHaveAttribute('aria-pressed', 'true');
+  expect(errors).toEqual([]);
+});

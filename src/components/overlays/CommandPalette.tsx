@@ -39,20 +39,19 @@ import { dueLabel, repeatLabel } from '@/components/ui/TodoDue';
 import { ymd } from '@/lib/date';
 import { parseTodoInput } from '@/lib/todoInput';
 import { useProjects } from '@/store/projects';
-import { WIDGETS, openWidget, hasDetail } from '@/widgets/registry';
+import { widgetDef, WIDGET_LIST, openWidget, hasDetail } from '@/widgets/registry';
 import { startFocus } from '@/lib/focus';
 import { calculate } from '@/lib/quickActions';
 import { GRADIENTS, rotateWallpaper, dayNumber } from '@/data/wallpapers';
 import { bestScore } from '@/lib/fuzzy';
 import { usePinyinReady } from '@/lib/usePinyin';
-import { buildSearchUrl } from '@/lib/search';
 import { hostOf, looksLikeUrl, normalizeUrl } from '@/lib/url';
 import { cn } from '@/lib/utils';
 import { activeGroup, useDesktop } from '@/store/desktop';
 import { useSettings } from '@/store/settings';
 import type { SiteItem } from '@/store/types';
 import { useUI } from '@/store/ui';
-import { openUrl, setMinimal } from '../shell/actions';
+import { openSearch, openUrl, setMinimal } from '../shell/actions';
 import { GroupIcon } from '../shell/Sidebar';
 import { SiteIcon } from '../shell/SiteIcon';
 import { EngineIcon, useEngines } from '../shell/SearchBox';
@@ -372,7 +371,7 @@ function useLocalCommands() {
     for (const group of groups)
       for (const item of group.items) {
         if (item.type !== 'widget') continue;
-        const def = WIDGETS[item.kind];
+        const def = widgetDef(item.kind);
         found.add(item.kind);
         const dates =
           item.kind === 'countdown'
@@ -409,14 +408,15 @@ function useLocalCommands() {
           },
         });
       }
-    for (const kind of ['pomodoro', 'todo', 'calendar', 'reading'] as const)
+    const standalone = WIDGET_LIST.filter((def) => def.standalone).map((def) => def.kind);
+    for (const kind of ['pomodoro', 'todo', 'calendar', 'reading', ...standalone])
       if (!found.has(kind)) {
-        const def = WIDGETS[kind];
+        const def = widgetDef(kind);
         list.push({
           id: 'tool:' + kind,
           section: 'local',
           title: def.name,
-          keywords: [kind],
+          keywords: [kind, t(`widgets.cat.${def.category}`)],
           icon: <def.icon size={16} />,
           run: () => openWidget(kind, kind),
         });
@@ -529,7 +529,7 @@ export function CommandPalette({ query: initial }: { query?: string }) {
             <EngineIcon engine={engine} size={24} />
           </span>
         ),
-        run: (newTab) => openUrl(buildSearchUrl(engine, query), newTab || undefined),
+        run: (newTab) => openSearch(engine, query, newTab || undefined),
       });
     return out;
   }, [q, sites, groups, actions, engine, local, initial, pinyinReady]);

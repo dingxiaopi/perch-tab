@@ -5,10 +5,11 @@
  * 新标签页一旦因为坏数据崩溃，每次打开都会白屏——所以读入时一律「尽量修复，修不了就丢弃」，
  * 永远不让非法结构进入 store。
  */
+import { isWidgetKind } from './widgetData';
 import {
   TILE_SIZES,
-  WIDGET_KINDS,
   WIDGET_SKINS,
+  type Cell,
   type DesktopItem,
   type FolderItem,
   type Group,
@@ -78,8 +79,9 @@ function sanitizeFolder(v: Obj, ids: Set<string>): FolderItem | null {
 }
 
 function sanitizeWidget(v: Obj, ids: Set<string>): WidgetItem | null {
-  const kind = v.kind as WidgetItem['kind'];
-  if (!WIDGET_KINDS.includes(kind)) return null;
+  // 不认识的组件可能来自更新的版本。丢掉它，同步时会连别的设备上的也删掉
+  const { kind } = v;
+  if (!isWidgetKind(kind)) return null;
   const size = TILE_SIZES.includes(v.size as TileSize) ? (v.size as TileSize) : '2x2';
   // 便签的内容按组件 id 存储，id 合法时必须原样保留
   const widget: WidgetItem = { id: freshId(v.id, ids, 'w'), type: 'widget', kind, size };
@@ -89,8 +91,7 @@ function sanitizeWidget(v: Obj, ids: Set<string>): WidgetItem | null {
     widget.surface = v.surface;
   if (typeof v.radius === 'number' && Number.isFinite(v.radius) && v.radius >= 0 && v.radius <= 36)
     widget.radius = v.radius;
-  if (!['almanac', 'notes', 'weather'].includes(kind))
-    widget.skin = WIDGET_SKINS.find((s) => s === v.skin);
+  widget.skin = WIDGET_SKINS.find((s) => s === v.skin);
   return widget;
 }
 
@@ -116,6 +117,22 @@ function sanitizeItem(v: unknown, ids: Set<string>): DesktopItem | null {
   }
 }
 
+function readCell(value: unknown): Cell | undefined {
+  if (!isObj(value)) return;
+  const { col, row } = value;
+  if (
+    typeof col === 'number' &&
+    Number.isInteger(col) &&
+    col >= 0 &&
+    col <= 99 &&
+    typeof row === 'number' &&
+    Number.isInteger(row) &&
+    row >= 0 &&
+    row <= 5000
+  )
+    return { col, row };
+}
+
 /**
  * 修复分组数据。输入完全不可用（不是数组 / 没有任何分组）时返回 null，
  * 调用方应回退到默认布局。
@@ -133,25 +150,18 @@ export function sanitizeGroups(input: unknown): Group[] | null {
     const positions = isObj(saved)
       ? Object.fromEntries(
           items.flatMap(({ id }) => {
-            const cell = saved[id];
-            if (!isObj(cell)) return [];
-            const { row, col } = cell;
-            if (
-              typeof row !== 'number' ||
-              typeof col !== 'number' ||
-              !Number.isInteger(row) ||
-              !Number.isInteger(col) ||
-              row < 0 ||
-              col < 0 ||
-              col > 99 ||
-              row > 5000
-            )
-              return [];
-            return [[id, { row, col }]];
+            const cell = readCell(saved[id]);
+            return cell ? [[id, cell]] : [];
           }),
         )
       : undefined;
+    const addCell = readCell(g.addCell);
     groups.push({
+      ...(addCell && { addCell }),
+      ...(typeof g.addIndex === 'number' &&
+        Number.isInteger(g.addIndex) &&
+        g.addIndex >= 0 &&
+        g.addIndex < items.length && { addIndex: g.addIndex }),
       ...(g.free === true && { free: true }),
       ...(positions && { positions }),
       ...(typeof g.gradient === 'string' &&

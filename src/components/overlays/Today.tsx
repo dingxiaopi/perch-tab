@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
+  ListChecks,
   Check,
   CornerDownRight,
   PanelsTopLeft,
@@ -26,6 +27,7 @@ import { useSubscribedEvents } from '@/store/calendars';
 import { markRead } from '@/store/reading';
 import { useUI } from '@/store/ui';
 import { addQuickTodo, sortedTodos } from '@/store/widgetActions';
+import HabitsToday from '@/widgets/habit/Today';
 import { useCalendarEvents } from '@/widgets/useCalendarEvents';
 
 const shiftDay = (day: string, n: number) => {
@@ -46,7 +48,7 @@ export default function Today() {
 
   return (
     <Modal onClose={close} title={fmtDate(date)} subtitle={fmtWeekday(date)} width={860}>
-      <div className="scroll-thin grid min-h-0 gap-x-7 gap-y-5 overflow-y-auto border-t border-line px-6 pb-6 pt-4 md:grid-cols-[1.15fr_1fr]">
+      <div className="scroll-thin grid min-h-0 gap-x-6 gap-y-5 overflow-y-auto border-t border-line px-6 pb-6 pt-5 max-sm:px-4 md:grid-cols-[1.15fr_1fr]">
         <div className="min-w-0">
           <AddTask today={today} />
           {overdue.length > 0 && (
@@ -75,7 +77,12 @@ export default function Today() {
           <section className="mt-4" aria-label={t('today.tasks')}>
             <Heading label={t('today.tasks')} count={tasks.filter((x) => !x.done).length} />
             {!tasks.length && (
-              <p className="px-1 py-2 text-[13px] text-muted">{t('today.empty')}</p>
+              <div className="mt-3 flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line bg-card px-5 py-7 text-center text-[13px] text-muted">
+                <span className="grid size-11 place-items-center rounded-2xl bg-accent-soft text-accent">
+                  <ListChecks size={23} />
+                </span>
+                <p>{t('today.empty')}</p>
+              </div>
             )}
             <ul>
               {tasks.map((x) => (
@@ -83,8 +90,9 @@ export default function Today() {
               ))}
             </ul>
           </section>
+          <HabitsToday />
         </div>
-        <div className="min-w-0 space-y-5">
+        <div className="min-w-0 space-y-5 rounded-2xl bg-card p-4">
           <CurrentProject />
           <Week today={today} />
           <div className="px-1">

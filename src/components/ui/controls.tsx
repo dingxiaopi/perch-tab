@@ -108,7 +108,7 @@ export function Slider({
       <input
         type="range"
         aria-label={label}
-        className="range flex-1"
+        className="range min-w-0 flex-1"
         min={min}
         max={max}
         step={step}
@@ -135,7 +135,9 @@ export function Segmented<T extends string>({
   className?: string;
 }) {
   return (
-    <div className={cn('relative inline-flex rounded-[10px] bg-field p-[3px]', className)}>
+    <div
+      className={cn('segmented relative inline-flex rounded-[10px] bg-field p-[3px]', className)}
+    >
       {options.map((o) => {
         const active = o.value === value;
         return (
@@ -171,7 +173,7 @@ export const TextInput = forwardRef<
   return (
     <label
       className={cn(
-        'flex h-10 items-center gap-2 rounded-[11px] bg-field px-3 text-[14px] text-fg ring-accent/40 transition-shadow focus-within:ring-2',
+        'flex h-10 min-w-0 items-center gap-2 rounded-[11px] bg-field px-3 text-[14px] text-fg ring-accent/40 transition-shadow focus-within:ring-2',
         className,
       )}
     >

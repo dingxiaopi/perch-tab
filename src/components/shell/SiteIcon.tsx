@@ -1,8 +1,11 @@
 import { memo, useEffect, useRef, useState } from 'react';
+import { Cloud, FileText, Mail, Send, BookOpen, type LucideIcon } from 'lucide-react';
+import { fin, whale } from '@/data/perchMarks';
+import { perchIcon } from '@/lib/perchIcons';
 import { lookupBrand } from '@/data/sites';
 import { brandPath, faviconUrl, iconLetters, isLightColor, letterGradient } from '@/lib/icons';
 import { hostOf } from '@/lib/url';
-import { useSettings } from '@/store/settings';
+import { useSettings, type IconStyle } from '@/store/settings';
 import { cn } from '@/lib/utils';
 import type { SiteIcon as SiteIconSpec } from '@/store/types';
 
@@ -10,6 +13,7 @@ interface Props {
   name: string;
   url: string;
   icon: SiteIconSpec;
+  previewStyle?: IconStyle;
   onImageError?: () => void;
   onImageLoad?: () => void;
   className?: string;
@@ -18,12 +22,13 @@ interface Props {
 
 /**
  * 网站图标。外层容器尺寸由父级决定（填满），圆角取 --radius。
- * 渲染优先级：文字 / 图片 → 官方 App 图标 → 品牌矢量 → favicon → 字母。
+ * 文字、图片和自选底色优先。只有自动图标使用全局风格。
  */
 export const SiteIcon = memo(function SiteIcon({
   name,
   url,
   icon,
+  previewStyle,
   className,
   style,
   onImageError,
@@ -58,7 +63,17 @@ export const SiteIcon = memo(function SiteIcon({
       />
     );
   }
-  return <AutoTile key={url} name={name} url={url} bg={icon.bg} className={base} style={radius} />;
+  return (
+    <AutoTile
+      previewStyle={previewStyle}
+      key={url}
+      name={name}
+      url={url}
+      bg={icon.bg}
+      className={base}
+      style={radius}
+    />
+  );
 });
 
 function TextTile({
@@ -133,7 +148,17 @@ function ImageTile({
   );
 }
 
+// 没有本地图标包时，也能按用途分辨常用工具；手动指定的图标始终优先。
+const toolSymbols: Partial<Record<string, LucideIcon>> = {
+  'QQ 邮箱': Mail,
+  百度网盘: Cloud,
+  腾讯文档: FileText,
+  飞书: Send,
+  语雀: BookOpen,
+};
+
 function AutoTile({
+  previewStyle,
   name,
   url,
   bg,
@@ -142,6 +167,7 @@ function AutoTile({
 }: {
   name: string;
   url: string;
+  previewStyle?: IconStyle;
   bg?: string;
   className: string;
   style: React.CSSProperties;
@@ -150,23 +176,51 @@ function AutoTile({
   const path = brandPath(brand?.slug);
   const [favFailed, setFavFailed] = useState(false);
   const [appFailed, setAppFailed] = useState(false);
-  const iconStyle = useSettings((s) => s.iconStyle);
+  const iconStyle = useSettings((s) => previewStyle ?? s.iconStyle);
   const color = bg ?? brand?.color;
 
-  // 0) 官方 App 图标（本地打包，满铺正方形，由容器统一裁圆角）；自定义了背景色时尊重用户选择
-  if (iconStyle === 'app' && brand?.appIcon && !bg && !appFailed) {
+  if (!bg && (iconStyle === 'glass' || iconStyle === 'mono')) {
+    const stencil = brand?.name && perchIcon(brand.name, 'stencil');
     return (
-      <div className={className} style={{ background: color ?? '#fff', ...style }}>
-        <img
-          src={brand.appIcon}
-          alt=""
-          draggable={false}
-          decoding="async"
-          className="size-full object-cover"
-          onError={() => setAppFailed(true)}
-        />
+      <div
+        className={cn(className, 'site-symbol')}
+        data-icon-style={iconStyle}
+        data-preview={previewStyle ? true : undefined}
+        style={{ '--site-color': brand?.color ?? '#8ba9d5', ...style } as React.CSSProperties}
+      >
+        {stencil ? (
+          <span aria-hidden style={{ maskImage: `url("${stencil}")` }} />
+        ) : path ? (
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden>
+            <path d={path} />
+          </svg>
+        ) : (
+          <b className="font-display">{iconLetters(brand?.name ?? name)}</b>
+        )}
       </div>
     );
+  }
+
+  // 保留开发者本机图标包的优先级。简约样式与自选底色沿用原来的渲染链。
+  if (iconStyle === 'app' && brand?.name && !bg) {
+    const src = (!appFailed && brand.appIcon) || perchIcon(brand.name);
+    if (src) {
+      return (
+        <div className={className} style={style}>
+          <img
+            src={src}
+            alt=""
+            draggable={false}
+            className="size-full object-cover"
+            onError={brand.appIcon && !appFailed ? () => setAppFailed(true) : undefined}
+          />
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-0 rounded-[inherit] ring-inset ring-1 ring-white/15"
+          />
+        </div>
+      );
+    }
   }
 
   // 1) 品牌矢量
@@ -185,6 +239,36 @@ function AutoTile({
         >
           <path d={path} />
         </svg>
+        <Sheen />
+      </div>
+    );
+  }
+  const symbol = brand?.name;
+  if (symbol && !bg && (symbol === 'DeepSeek' || Object.hasOwn(toolSymbols, symbol))) {
+    const Icon = toolSymbols[symbol];
+    const large = iconStyle === 'app';
+    return (
+      <div
+        className={cn(className, 'grid place-items-center')}
+        style={{
+          background: large && !Icon ? '#fff' : color,
+          color: large && !Icon ? color : '#fff',
+          ...style,
+        }}
+      >
+        {Icon ? (
+          <Icon aria-hidden className={large ? 'size-[60%]' : 'size-1/2'} strokeWidth={2.2} />
+        ) : (
+          <svg
+            viewBox="0 0 48 40"
+            fill="currentColor"
+            aria-hidden
+            className={large ? 'w-[78%]' : 'w-[60%]'}
+          >
+            <path fillRule="evenodd" d={whale} />
+            <path d={fin} />
+          </svg>
+        )}
         <Sheen />
       </div>
     );

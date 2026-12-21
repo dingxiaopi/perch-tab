@@ -12,7 +12,6 @@ import {
 import { activeGroup, useDesktop } from '@/store/desktop';
 import { backgroundPalette, dominantHue } from '@/lib/wallColor';
 import { idbGet } from '@/lib/idb';
-import { isExtension } from '@/lib/utils';
 import { useSettings } from '@/store/settings';
 import { useUI } from '@/store/ui';
 
@@ -41,22 +40,6 @@ interface Resolved {
   objectUrl?: string;
 }
 
-async function resolveBing(): Promise<string> {
-  try {
-    const res = await fetch(
-      'https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=1&mkt=zh-CN',
-    );
-    const data = (await res.json()) as { images: Array<{ urlbase: string }> };
-    const base = data.images[0]?.urlbase;
-    if (base) return `https://www.bing.com${base}_UHD.jpg`;
-  } catch {
-    /* 网页模式下有跨域限制，走公共镜像 */
-  }
-  return isExtension
-    ? 'https://www.bing.com/th?id=OHR.BingWallpaper_UHD.jpg'
-    : 'https://bing.img.run/uhd.php';
-}
-
 async function resolve(wp: WP): Promise<Resolved> {
   switch (wp.type) {
     case 'gradient': {
@@ -77,10 +60,6 @@ async function resolve(wp: WP): Promise<Resolved> {
         grain: false,
         objectUrl: url,
       };
-    }
-    case 'bing': {
-      const url = await resolveBing();
-      return { bg: `center / cover no-repeat url("${url}")`, image: url, grain: false };
     }
     case 'live': {
       const l = liveById(wp.value);

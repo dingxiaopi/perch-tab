@@ -1,69 +1,46 @@
-import { lazy, type ComponentType, type LazyExoticComponent } from 'react';
+import { onlineWeather } from '@/lib/weatherApi';
+import { lazy } from 'react';
 import {
   BookOpen,
   Braces,
   CalendarDays,
   Clock,
   Coffee,
-  Coins,
   Earth,
   Flame,
   GitBranch,
   PartyPopper,
   ScrollText,
   CloudSun,
-  Gauge,
   Hourglass,
   ListTodo,
   Quote,
   StickyNote,
   Timer,
-  type LucideIcon,
+  PackageOpen,
 } from 'lucide-react';
-import { useUI, type MenuEntry, type ModalState } from '@/store/ui';
+import { useUI } from '@/store/ui';
 import type { TileSize, WidgetKind } from '@/store/types';
-import { t, type Lang } from '@/i18n';
+import { t } from '@/i18n';
+import type { WidgetDef } from './define';
+import ambient from './ambient';
+import fx from './fx';
+import game2048 from './game2048';
+import habit from './habit';
+import minesweeper from './minesweeper';
+import progress from './progress';
+import snake from './snake';
+import sudoku from './sudoku';
 
-export interface WidgetProps {
-  preview?: boolean;
-  id: string;
-  size: TileSize;
-  cols: number;
-  rows: number;
-}
+export {
+  WIDGET_CATEGORIES,
+  type PanelProps,
+  type WidgetCategory,
+  type WidgetDef,
+  type WidgetProps,
+} from './define';
 
-export interface PanelProps {
-  /** 组件实例 id（便签等按实例存数据） */
-  id: string;
-}
-
-/** 组件商店里的分类 */
-export type WidgetCategory = 'efficiency' | 'time' | 'info';
-export const WIDGET_CATEGORIES: WidgetCategory[] = ['efficiency', 'time', 'info'];
-
-export interface WidgetDef {
-  kind: WidgetKind;
-  category: WidgetCategory;
-  name: string;
-  desc: string;
-  icon: LucideIcon;
-  /** 组件商店里的封面配色 */
-  tint: string;
-  sizes: TileSize[];
-  defaultSize: TileSize;
-  component: LazyExoticComponent<ComponentType<WidgetProps>>;
-  /** 单击 / 展开时打开的已有弹窗（日历、倒数日管理） */
-  detail?: (id: string) => ModalState;
-  /** 单击 / 展开时在通用详情弹窗里显示的面板（按需加载） */
-  panel?: LazyExoticComponent<ComponentType<PanelProps>>;
-  /** 详情弹窗宽度 */
-  panelWidth?: number;
-  /** 只在这些语言下出现在组件商店（例如放假安排、黄历只对中文用户有意义） */
-  langs?: Lang[];
-  /** 右键菜单里的额外操作 */
-  menu?: () => MenuEntry[];
-}
-
+/** 全部组件。新组件写在自己的文件夹里，在这里登记一行；键名必须与 kind 一致。 */
 export const WIDGETS: Record<WidgetKind, WidgetDef> = {
   weather: {
     kind: 'weather',
@@ -72,12 +49,15 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
       return t('widget.weather.name');
     },
     get desc() {
-      return t('widget.weather.desc');
+      return t(onlineWeather ? 'widget.weather.desc' : 'weather.disabled');
     },
     icon: CloudSun,
     tint: 'linear-gradient(135deg,#93b7db,#c7e6f9)',
     sizes: ['2x2', '4x2'],
     defaultSize: '2x2',
+    sample: true,
+    skins: false,
+    surfaces: [],
     component: lazy(() => import('./Weather')),
     panel: lazy(() => import('./panels/WeatherPanel')),
     panelWidth: 720,
@@ -111,6 +91,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     tint: 'linear-gradient(135deg,#639e94,#afcfc1)',
     sizes: ['2x2', '2x4', '4x2'],
     defaultSize: '2x2',
+    sample: true,
     component: lazy(() => import('./Todo')),
     panel: lazy(() => import('./panels/TodoPanel')),
     panelWidth: 520,
@@ -128,6 +109,9 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     tint: 'linear-gradient(135deg,#d3a569,#f5dcb4)',
     sizes: ['2x2', '4x2', '2x4'],
     defaultSize: '2x2',
+    sample: true,
+    skins: false,
+    surfaces: [],
     component: lazy(() => import('./Notes')),
     panel: lazy(() => import('./panels/NotesPanel')),
     panelWidth: 640,
@@ -145,6 +129,8 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     tint: 'linear-gradient(135deg,#9488c5,#d8bfda)',
     sizes: ['2x2', '4x2'],
     defaultSize: '2x2',
+    sample: true,
+    surfaces: [],
     component: lazy(() => import('./Countdown')),
     detail: (id) => ({ type: 'countdowns', id }),
   },
@@ -179,22 +165,10 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     sizes: ['4x2', '2x2'],
     defaultSize: '4x2',
     component: lazy(() => import('./QuoteWidget')),
+    panel: lazy(() => import('./panels/QuotePanel')),
+    panelWidth: 560,
   },
-  progress: {
-    kind: 'progress',
-    category: 'efficiency',
-    get name() {
-      return t('widget.progress.name');
-    },
-    get desc() {
-      return t('widget.progress.desc');
-    },
-    icon: Gauge,
-    tint: 'linear-gradient(135deg,#589890,#92bfc9)',
-    sizes: ['2x2', '4x2'],
-    defaultSize: '2x2',
-    component: lazy(() => import('./Progress')),
-  },
+  progress,
   clock: {
     kind: 'clock',
     category: 'time',
@@ -223,6 +197,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     tint: 'linear-gradient(135deg,#d49080,#f2b79d)',
     sizes: ['2x2', '4x2'],
     defaultSize: '2x2',
+    surfaces: [],
     component: lazy(() => import('./Holiday')),
     panel: lazy(() => import('./panels/HolidayPanel')),
     langs: ['zh'],
@@ -240,6 +215,8 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     tint: 'linear-gradient(135deg,#cfa377,#f5d6ac)',
     sizes: ['2x2', '4x2'],
     defaultSize: '2x2',
+    skins: false,
+    surfaces: ['light', 'dark'],
     component: lazy(() => import('./Almanac')),
     detail: () => ({ type: 'calendar', almanac: true }),
     langs: ['zh'],
@@ -278,22 +255,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     panel: lazy(() => import('./panels/WorldClockPanel')),
     panelWidth: 680,
   },
-  fx: {
-    kind: 'fx',
-    category: 'info',
-    get name() {
-      return t('widget.fx.name');
-    },
-    get desc() {
-      return t('widget.fx.desc');
-    },
-    icon: Coins,
-    tint: 'linear-gradient(135deg,#8d987b,#d5cc9c)',
-    sizes: ['2x2', '4x2', '2x4'],
-    defaultSize: '2x2',
-    component: lazy(() => import('./Fx')),
-    panel: lazy(() => import('./panels/FxPanel')),
-  },
+  fx,
   reading: {
     kind: 'reading',
     category: 'efficiency',
@@ -307,6 +269,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     tint: 'linear-gradient(130deg,#497876,#adcebb)',
     sizes: ['2x2', '4x2', '2x4', '4x4'],
     defaultSize: '4x2',
+    sample: true,
     component: lazy(() => import('./Reading')),
     panel: lazy(() => import('./panels/ReadingPanel')),
     panelWidth: 620,
@@ -324,6 +287,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     tint: 'linear-gradient(135deg,#b67582,#e9b39d)',
     sizes: ['2x2', '4x2', '2x4', '4x4'],
     defaultSize: '4x2',
+    sample: true,
     component: lazy(() => import('./Hot')),
     panel: lazy(() => import('./panels/HotPanel')),
     panelWidth: 860,
@@ -341,6 +305,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     tint: 'linear-gradient(135deg,#395769,#8bc7bc)',
     sizes: ['4x2', '4x4', '2x2', '2x4'],
     defaultSize: '4x2',
+    sample: true,
     component: lazy(() => import('./Trending')),
     panel: lazy(() => import('./panels/TrendingPanel')),
     panelWidth: 680,
@@ -358,12 +323,39 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     tint: 'linear-gradient(135deg,#4d5f8a,#a9bfe0)',
     sizes: ['2x2', '4x2', '2x4', '4x4'],
     defaultSize: '2x2',
+    sample: true,
     component: lazy(() => import('./Custom')),
     panel: lazy(() => import('./panels/CustomPanel')),
   },
+  habit,
+  ambient,
+  game2048,
+  minesweeper,
+  snake,
+  sudoku,
 };
 
 export const WIDGET_LIST = Object.values(WIDGETS);
+
+const UNKNOWN: WidgetDef = {
+  kind: 'unknown',
+  category: 'info',
+  get name() {
+    return t('widget.unknown.name');
+  },
+  get desc() {
+    return t('widget.unknown.desc');
+  },
+  icon: PackageOpen,
+  tint: 'linear-gradient(135deg,#7b879b,#b6c0cf)',
+  sizes: [],
+  defaultSize: '2x2',
+  component: lazy(() => import('./Unknown')),
+};
+
+/** 取组件定义。桌面上可能有本机版本还不认识的组件，此时返回占位定义 */
+export const widgetDef = (kind: WidgetKind): WidgetDef =>
+  Object.hasOwn(WIDGETS, kind) ? WIDGETS[kind]! : UNKNOWN;
 
 export const SIZE_LABEL: Record<TileSize, string> = {
   '1x1': '1×1',
@@ -380,7 +372,7 @@ export const hasDetail = (def: WidgetDef) => !!(def.panel || def.detail);
 
 /** 打开组件详情：面板型用通用详情弹窗，其余打开各自的弹窗 */
 export function openWidget(kind: WidgetKind, id: string) {
-  const def = WIDGETS[kind];
+  const def = widgetDef(kind);
   if (def.panel) useUI.getState().openModal({ type: 'widget', kind, id });
   else if (def.detail) useUI.getState().openModal(def.detail(id));
 }

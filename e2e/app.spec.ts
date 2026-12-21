@@ -19,6 +19,7 @@ test('recovers from corrupted storage instead of crashing', async ({ page, error
               id: 'x',
               items: [
                 { id: 'w', type: 'widget', kind: 'does-not-exist' },
+                { id: 'bad', type: 'widget', kind: '<img>' },
                 { id: 'evil', type: 'site', url: 'javascript:alert(1)' },
                 { id: 'ok', type: 'site', name: 'OK', url: 'https://ok.example.com' },
               ],
@@ -30,7 +31,8 @@ test('recovers from corrupted storage instead of crashing', async ({ page, error
   });
   await page.reload();
   await expect(page.locator('[data-tile-id="ok"]')).toBeVisible();
-  expect(await tileIds(page)).toEqual(['ok']);
+  // 格式合法但不认识的组件显示占位卡片，其余损坏内容丢弃
+  expect(await tileIds(page)).toEqual(['w', 'ok']);
   await expect(page.getByRole('alert')).toHaveCount(0);
   expect(errors).toEqual([]);
 });

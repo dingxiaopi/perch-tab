@@ -37,7 +37,7 @@ import type { Group, IconMode, SiteIcon as SiteIconSpec, SiteItem } from '@/stor
 import { useUI } from '@/store/ui';
 import { deleteItem } from '@/components/shell/actions';
 import { t } from '@/i18n';
-import { AppStorePicker } from './AppStorePicker';
+import { LocalIconPicker } from './LocalIconPicker';
 
 const QUICK_STYLES = [
   ['add.original', undefined],
@@ -391,18 +391,12 @@ export function CustomForm({
                       {t('add.badImage')}
                     </p>
                   )}
-                  <details
-                    onToggle={(e) => setBrowse(e.currentTarget.open)}
-                    className="mt-2 text-[12px] text-accent"
-                  >
-                    <summary className="cursor-pointer">{t('add.appIcons')}</summary>
-                    {browse && (
-                      <AppStorePicker
-                        initial={name || suggested}
-                        onPick={(src) => update({ src, bg: undefined })}
-                      />
-                    )}
-                  </details>
+                  <div className="mt-2 text-[12px] text-accent">
+                    <button type="button" aria-expanded={browse} onClick={() => setBrowse(!browse)}>
+                      {t('add.appIcons')}
+                    </button>
+                    {browse && <LocalIconPicker onPick={(src) => update({ src, bg: undefined })} />}
+                  </div>
                 </>
               )}
             </Field>

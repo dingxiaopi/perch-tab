@@ -1,5 +1,5 @@
-import { BookOpen, Check, Maximize2, Plus } from 'lucide-react';
-import { t } from '@/i18n';
+import { Bookmark, Check, Maximize2, Plus } from 'lucide-react';
+import { getLang, t } from '@/i18n';
 import { hostOf } from '@/lib/url';
 import { useData } from '@/store/data';
 import { markRead, openReading } from '@/store/reading';
@@ -18,11 +18,13 @@ export default function Reading({ preview, cols }: WidgetProps) {
       ]
     : saved.filter((x) => !x.read);
   return (
-    <WidgetShell className="flex flex-col px-2 py-2.5">
-      <div className="flex shrink-0 items-center gap-1.5 px-1.5 pb-1.5">
-        <BookOpen size={16} className="shrink-0" />
-        <span className="truncate text-[13px] font-semibold">{t('reading.title')}</span>
-        <span className="rounded-full bg-[#13866c] px-1.5 text-[11px] font-semibold text-white tabular-nums">
+    <WidgetShell className="reading-card paper-card flex flex-col px-2 py-2.5">
+      <div className="flex shrink-0 items-center gap-1 px-1 pb-1.5">
+        {(cols >= 4 || getLang() === 'zh') && (
+          <Bookmark size={16} fill="currentColor" className="shrink-0 text-[#e46a43]" />
+        )}
+        <span className="truncate text-[13px] font-bold">{t('reading.title')}</span>
+        <span className="rounded-full bg-[#c9502b] px-1.5 text-[11px] font-semibold text-white tabular-nums">
           {items.length}
         </span>
         <button
@@ -30,7 +32,7 @@ export default function Reading({ preview, cols }: WidgetProps) {
           onClick={openReading}
           aria-label={t('reading.view')}
           title={t('reading.view')}
-          className="ml-auto grid size-6 shrink-0 place-items-center rounded-full text-[var(--w-muted)] hover:bg-[var(--w-field)]"
+          className="ml-auto grid h-6 w-5 shrink-0 place-items-center rounded-full text-[var(--w-muted)] hover:bg-[var(--w-field)]"
         >
           <Maximize2 size={13} />
         </button>
@@ -40,7 +42,7 @@ export default function Reading({ preview, cols }: WidgetProps) {
           {items.map((item) => (
             <li
               key={item.url}
-              className="flex h-[33.333%] min-h-[34px] max-h-10 items-center gap-1 rounded-lg pl-1.5 pr-1 hover:bg-[var(--w-soft)]"
+              className="flex h-[33.333%] min-h-[34px] max-h-10 items-center gap-1 border-t border-[var(--w-line)] pl-1.5 pr-1 hover:bg-[var(--w-soft)]"
             >
               <a
                 title={item.title}
@@ -62,9 +64,9 @@ export default function Reading({ preview, cols }: WidgetProps) {
                 aria-label={t('reading.markRead')}
                 title={t('reading.markRead')}
                 onClick={() => markRead(item.url, true)}
-                className="grid size-5 shrink-0 place-items-center rounded-full text-[var(--w-muted)] hover:bg-[#13866c] hover:text-white"
+                className="grid size-[17px] shrink-0 place-items-center rounded-full border border-current text-[var(--w-faint)] hover:bg-[#13866c] hover:text-white"
               >
-                <Check size={13} />
+                <Check size={11} />
               </button>
             </li>
           ))}
@@ -74,7 +76,7 @@ export default function Reading({ preview, cols }: WidgetProps) {
           onClick={openReading}
           className="mx-auto flex flex-1 flex-col items-center justify-center gap-2 px-2 text-xs text-[var(--w-muted)]"
         >
-          <span className="grid size-8 place-items-center rounded-full bg-[var(--w-field)]">
+          <span className="grid size-9 place-items-center rounded-full bg-[#dc6c47]/15 text-[#e46a43]">
             {saved.length ? <Check size={17} /> : <Plus size={18} />}
           </span>
           {t(saved.length ? 'reading.finished' : 'reading.empty')}

@@ -35,32 +35,13 @@ export interface FolderItem {
   children: SiteItem[];
 }
 
-export const WIDGET_KINDS = [
-  'weather',
-  'calendar',
-  'todo',
-  'notes',
-  'countdown',
-  'pomodoro',
-  'quote',
-  'progress',
-  'clock',
-  'holiday',
-  'almanac',
-  'offwork',
-  'worldclock',
-  'fx',
-  'reading',
-  'hot',
-  'trending',
-  'custom',
-] as const;
-
-export type WidgetKind = (typeof WIDGET_KINDS)[number];
+/** 组件标识，登记在 widgets/registry.tsx。可能来自更新的版本，所以不限定取值 */
+export type WidgetKind = string;
 
 export const TILE_SIZES: readonly TileSize[] = ['1x1', '2x1', '1x2', '2x2', '4x2', '2x4', '4x4'];
 
-export type WidgetStyle = 'glass' | 'light' | 'dark';
+export const WIDGET_SURFACES = ['glass', 'light', 'dark'] as const;
+export type WidgetStyle = (typeof WIDGET_SURFACES)[number];
 
 export const WIDGET_SKINS = ['night', 'lagoon', 'berry', 'ember', 'iris', 'slate'] as const;
 export type WidgetSkin = (typeof WIDGET_SKINS)[number];
@@ -84,6 +65,9 @@ export interface Cell {
 }
 
 export interface Group {
+  /** 「添加」入口不属于 items，未移动时始终排在末尾。 */
+  addIndex?: number;
+  addCell?: Cell;
   gradient?: string;
   free?: boolean;
   positions?: Record<string, Cell>;

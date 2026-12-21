@@ -3,11 +3,13 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { parseYmd, ymd, type CountdownEvent } from '@/lib/date';
 import { readCustomConfig, type CustomConfig } from '@/lib/customData';
+import { sitePattern } from '@/lib/siteAccess';
 import { calendarUrl } from '@/lib/ics';
 import { sanitizeByDefaults } from '@/lib/schema';
 import { nextDue, TODO_REPEATS, type ParsedTodo, type TodoRepeat } from '@/lib/todoInput';
 import { readReadingList, type ReadingItem } from '@/lib/reading';
 import { uid } from '@/lib/utils';
+import { readWidgetData, type WidgetData } from '@/lib/widgetData';
 import { persistStorage, reportHydration } from './storage';
 import { syncAcrossTabs } from './sync';
 import { getLang, t } from '@/i18n';
@@ -45,6 +47,7 @@ export interface FocusDay {
 }
 
 export interface Note {
+  ruled?: boolean;
   text: string;
   color: NoteColor;
 }
@@ -95,13 +98,23 @@ export interface PomodoroState {
   doneDay: string;
 }
 
+export interface Quote {
+  text: string;
+  who?: string;
+  from?: string;
+}
+
 export interface DataStore {
+  savedQuotes: Quote[];
+  toggleQuote: (quote: Quote) => void;
   todos: Todo[];
   notes: Record<string, Note>;
   /** 旧版共享列表只作为尚未编辑过的旧卡片的初值。 */
   countdowns: CountdownEvent[];
   countdownsByWidget: Record<string, CountdownEvent[]>;
   city: City;
+  savedCities: City[];
+  toggleCity: (city: City) => void;
   pomodoro: PomodoroState;
   /** YYYY-MM-DD → 当天专注记录，保留最近一年，只存本机 */
   focusLog: Record<string, FocusDay>;
@@ -117,6 +130,8 @@ export interface DataStore {
   feedChoices: Record<string, string>;
   /** 「自定义数据」组件的地址和字段，按组件 id 存。地址可能有令牌，不参与云同步 */
   customWidgets: Record<string, CustomConfig>;
+  /** 新规范组件的配置，通过 useWidgetConfig 读写 */
+  widgetData: WidgetData;
   /** 稍后读只保存在本机，不加入浏览器云同步。 */
   reading: ReadingItem[];
 
@@ -164,6 +179,19 @@ export function countdownsFor(
 
 const FOCUS_LOG_DAYS = 366;
 
+export const cityKey = (c: City) => c.lat.toFixed(2) + ',' + c.lon.toFixed(2);
+function validCity(c: City): boolean {
+  return (
+    typeof c?.name === 'string' &&
+    !!c.name.trim() &&
+    (c.admin === undefined || typeof c.admin === 'string') &&
+    Number.isFinite(c.lat) &&
+    Math.abs(c.lat) <= 90 &&
+    Number.isFinite(c.lon) &&
+    Math.abs(c.lon) <= 180
+  );
+}
+
 const DEFAULT_CITY: Record<'zh' | 'en', City> = {
   zh: { name: '北京', lat: 39.9042, lon: 116.4074, admin: '北京市' },
   en: { name: 'New York', lat: 40.7128, lon: -74.006, admin: 'New York' },
@@ -181,6 +209,14 @@ export const useData = create<DataStore>()(
       countdowns: [],
       countdownsByWidget: {},
       city: DEFAULT_CITY[getLang()],
+      savedCities: [],
+      savedQuotes: [],
+      toggleQuote: (quote) =>
+        set(({ savedQuotes }) => ({
+          savedQuotes: savedQuotes.some((q) => q.text === quote.text)
+            ? savedQuotes.filter((q) => q.text !== quote.text)
+            : [quote, ...savedQuotes],
+        })),
       pomodoro: {
         mode: 'focus',
         endAt: null,
@@ -204,12 +240,15 @@ export const useData = create<DataStore>()(
 
       hot: {
         sources:
-          getLang() === 'zh' ? ['weibo', 'zhihu', 'baidu', 'toutiao'] : ['hackernews', 'github'],
+          getLang() === 'zh'
+            ? ['weibo', 'zhihu', 'baidu', 'toutiao', 'bilibili', 'douyin', 'juejin', 'sspai']
+            : ['hackernews', 'github'],
         api: '',
       },
       reading: [],
       feedChoices: {},
       customWidgets: {},
+      widgetData: {},
       hotByWidget: {},
       setHot: (id, p) =>
         set((s) => ({ hotByWidget: { ...s.hotByWidget, [id]: { ...hotFor(s, id), ...p } } })),
@@ -265,6 +304,11 @@ export const useData = create<DataStore>()(
         })),
 
       setCity: (city) => set({ city }),
+      toggleCity: (city) =>
+        set(({ savedCities }) => {
+          const other = savedCities.filter((c) => cityKey(c) !== cityKey(city));
+          return { savedCities: other.length === savedCities.length ? [...other, city] : other };
+        }),
       setPomodoro: (p) => set((s) => ({ pomodoro: { ...s.pomodoro, ...p } })),
       logFocus: (day, minutes, projectId) =>
         set((s) => {
@@ -311,6 +355,14 @@ syncAcrossTabs(useData, 'lifetab:data');
 /** 校验组件数据（读入本地存储、应用云端同步时使用） */
 export function sanitizeData(input: unknown, current: DataStore): Partial<DataStore> {
   const p = sanitizeByDefaults(input, current);
+  if (p.savedQuotes)
+    p.savedQuotes = p.savedQuotes.filter(
+      (q) =>
+        typeof q?.text === 'string' &&
+        q.text.trim() &&
+        (q.from === undefined || typeof q.from === 'string') &&
+        (q.who === undefined || typeof q.who === 'string'),
+    );
   if (p.todos)
     p.todos = p.todos
       .filter((t) => t && typeof t.id === 'string' && typeof t.text === 'string')
@@ -360,6 +412,7 @@ export function sanitizeData(input: unknown, current: DataStore): Partial<DataSt
         return config ? [[id, config]] : [];
       }),
     );
+  if (p.widgetData) p.widgetData = readWidgetData(p.widgetData);
   if (p.feedChoices)
     p.feedChoices = Object.fromEntries(
       Object.entries(p.feedChoices).filter(([, v]) => typeof v === 'string'),
@@ -380,7 +433,12 @@ export function sanitizeData(input: unknown, current: DataStore): Partial<DataSt
         ? p.fx.quotes.filter((q) => typeof q === 'string')
         : current.fx.quotes,
     };
-  if (p.city && !(Number.isFinite(p.city.lat) && Number.isFinite(p.city.lon))) delete p.city;
+  if (!p.city || !validCity(p.city)) delete p.city;
+  if (Array.isArray(p.savedCities)) {
+    p.savedCities = [
+      ...new Map(p.savedCities.filter(validCity).map((c) => [cityKey(c), c])).values(),
+    ];
+  } else delete p.savedCities;
   if (p.notes)
     p.notes = Object.fromEntries(
       Object.entries(p.notes).filter(([, n]) => n && typeof n.text === 'string'),
@@ -466,6 +524,6 @@ function readHot(value: HotConfig, fallback: HotConfig): HotConfig {
     sources: Array.isArray(value?.sources)
       ? [...new Set(value.sources.filter((s) => typeof s === 'string'))]
       : fallback.sources,
-    api: typeof value?.api === 'string' && /^https?:\/\//.test(value.api) ? value.api : '',
+    api: typeof value?.api === 'string' && sitePattern(value.api) ? value.api : '',
   };
 }

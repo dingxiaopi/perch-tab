@@ -1,3 +1,4 @@
+import { isExtension } from '@/lib/utils';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DEFAULT_WALLPAPER, type Wallpaper } from '@/data/wallpapers';
@@ -10,6 +11,9 @@ import { getLang, type LangSetting } from '@/i18n';
 import { validScene, type SceneRule } from '@/lib/scenes';
 export type PanelTheme = 'auto' | 'light' | 'dark';
 import type { WidgetStyle } from './types';
+
+export const ICON_STYLES = ['app', 'glass', 'mono', 'glyph'] as const;
+export type IconStyle = (typeof ICON_STYLES)[number];
 
 export interface Settings {
   wallpaper: Wallpaper;
@@ -68,8 +72,8 @@ export interface Settings {
   language: LangSetting;
   /** 温度单位（华氏度时风速用 mph） */
   tempUnit: 'c' | 'f';
-  /** 网站图标风格：官方 App 图标 / 品牌色 + 矢量 logo */
-  iconStyle: 'app' | 'glyph';
+  /** 自动网站图标的外观，自定义图标独立保留。 */
+  iconStyle: IconStyle;
   /** 闲置后自动进入待机（全屏时钟） */
   standbyAuto: boolean;
   /** 闲置多少分钟进入待机 */
@@ -106,9 +110,9 @@ export const DEFAULT_SETTINGS: Settings = {
   clockSize: 76,
   searchShow: true,
   // 英文用户默认 Google；中文用户默认必应（国内可用）
-  engine: zhDefault ? 'bing' : 'google',
+  engine: isExtension ? 'browser' : zhDefault ? 'bing' : 'google',
   customEngines: [],
-  suggest: true,
+  suggest: false,
   searchHistory: true,
   searchNewTab: false,
   openInNewTab: false,
@@ -139,7 +143,6 @@ interface SettingsStore extends Settings {
 const WALLPAPER_TYPES: Wallpaper['type'][] = [
   'gradient',
   'photo',
-  'bing',
   'color',
   'upload',
   'url',
@@ -181,6 +184,12 @@ syncAcrossTabs(useSettings, 'lifetab:settings');
 /** 校验设置：类型不符的键回退默认，壁纸和自定义引擎做结构校验 */
 export function sanitizeSettings(input: unknown): Partial<Settings> {
   const s = sanitizeByDefaults(input, DEFAULT_SETTINGS);
+  // 旧版每日必应迁移到现有的本地渐变轮换，不再访问在线壁纸接口。
+  if ((s.wallpaper as { type?: string } | undefined)?.type === 'bing') {
+    s.wallpaper = DEFAULT_WALLPAPER;
+    if (!s.wallpaperDaily) s.wallpaperFavoritesOnly = false;
+    s.wallpaperDaily = true;
+  }
   const wp = s.wallpaper as Partial<Wallpaper> | undefined;
   if (
     wp &&
@@ -193,13 +202,13 @@ export function sanitizeSettings(input: unknown): Partial<Settings> {
     delete s.wallpaper;
   if (s.language && !['auto', 'zh', 'en'].includes(s.language)) delete s.language;
   if (s.tempUnit && !['c', 'f'].includes(s.tempUnit)) delete s.tempUnit;
-  if (s.iconStyle && !['app', 'glyph'].includes(s.iconStyle)) delete s.iconStyle;
+  if (s.iconStyle !== undefined && !ICON_STYLES.includes(s.iconStyle)) delete s.iconStyle;
   if (s.favorites)
     s.favorites = [
       ...new Set(
-        s.favorites.filter(
-          (id) => typeof id === 'string' && /^(widget|site|wall):.{1,180}$/.test(id),
-        ),
+        s.favorites
+          .map((id) => (id === 'wall:bing:today' ? 'wall:gradient:' + DEFAULT_WALLPAPER.value : id))
+          .filter((id) => typeof id === 'string' && /^(widget|site|wall):.{1,180}$/.test(id)),
       ),
     ];
   if (s.iconColors)

@@ -11,7 +11,6 @@ import {
 } from '@/lib/bridge';
 import { allSites } from '@/lib/layout';
 import { projectLinks } from '@/lib/projects';
-import { BUILTIN_ENGINES } from '@/lib/search';
 import { parseTodoInput } from '@/lib/todoInput';
 import { useData } from './data';
 import { useDesktop } from './desktop';
@@ -90,13 +89,9 @@ export function buildMirror(): Mirror {
   for (const site of allSites(useDesktop.getState().groups)) add(site.name, site.url);
   for (const p of useProjects.getState().items) for (const l of p.links) add(l.title, l.url);
   for (const r of useData.getState().reading) add(r.title, r.url);
-  const { engine: id, customEngines } = useSettings.getState();
-  const engine =
-    [...BUILTIN_ENGINES, ...customEngines].find((e) => e.id === id) ?? BUILTIN_ENGINES[0]!;
   const project = currentProject();
   return {
     lang: getLang(),
-    engine: engine.url.includes('%s') ? engine.url : engine.url + '%s',
     ...(project && {
       project: { id: project.id, name: project.name.trim() || t('project.untitled') },
     }),

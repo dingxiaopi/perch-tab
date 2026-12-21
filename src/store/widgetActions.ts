@@ -66,6 +66,14 @@ export function deleteTodos(id?: string) {
   });
 }
 
+export function toggleCountdownPin(widgetId: string, eventId: string) {
+  useData
+    .getState()
+    .updateCountdowns(widgetId, (events) =>
+      events.map((ev) => ({ ...ev, pinned: ev.id === eventId && !ev.pinned })),
+    );
+}
+
 export function deleteCountdown(id: string, event: CountdownEvent) {
   const update = useData.getState().updateCountdowns;
   update(id, (events) => events.filter((c) => c.id !== event.id));

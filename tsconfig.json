@@ -16,5 +16,5 @@
     "types": ["chrome", "vite/client"],
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src"]
+  "include": ["src", "site"]
 }

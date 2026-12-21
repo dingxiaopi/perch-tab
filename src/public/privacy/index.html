@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>栖点 Perch · 隐私政策 / Privacy Policy</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f3f7fc;
+        --card: #fff;
+        --ink: #172842;
+        --dim: #51617a;
+        --link: #255bbb;
+        --line: #dfe8f3;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b1424;
+          --card: #101f32;
+          --ink: #edf4ff;
+          --dim: #c2cee3;
+          --link: #98c4ff;
+          --line: #263b55;
+        }
+      }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.85 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 740px;
+        margin: auto;
+        padding: clamp(20px, 6vw, 64px) 20px;
+      }
+      nav {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        margin: 0 0 24px;
+      }
+      strong {
+        margin-right: auto;
+        letter-spacing: 0.04em;
+      }
+      a {
+        color: var(--link);
+        text-underline-offset: 4px;
+      }
+      section {
+        background: var(--card);
+        padding: clamp(18px, 5vw, 48px);
+        border-radius: 24px;
+        margin-bottom: 26px;
+        box-shadow: 0 8px 30px #192d4a08;
+      }
+      h1 {
+        margin: 0;
+        line-height: 1.25;
+        font-size: clamp(26px, 5vw, 38px);
+        letter-spacing: -0.02em;
+      }
+      h2 {
+        margin: 1.55em 0 0.45em;
+        border-top: 1px solid var(--line);
+        padding-top: 1.3em;
+        font-size: 19px;
+      }
+      p,
+      li,
+      small {
+        color: var(--dim);
+        overflow-wrap: anywhere;
+      }
+      ul {
+        padding-left: 1.2em;
+      }
+      li {
+        margin: 0.55em 0;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav><strong>栖点 Perch</strong><a href="#zh">中文</a><a href="#en">English</a></nav>
+      <section id="zh">
+        <h1>隐私政策</h1>
+        <small>更新于 2026 年 12 月 20 日 · 栖点浏览器扩展、网页版和官网</small>
+        <p>
+          栖点用你选择的数据来提供个人新标签页。无需注册栖点账号，默认在当前浏览器中保存。我们不出售个人数据，不用这些数据投放广告、评估信用或训练模型，也没有在应用中接入行为分析工具。
+        </p>
+        <h2>桌面与本机数据</h2>
+        <p>
+          布局、网址、图标、便签、待办、日历、项目、稍后读、专注记录、习惯打卡、小游戏进度、偏好和可选搜索历史保存在浏览器存储中。上传的壁纸、日历缓存等使用
+          IndexedDB。扩展还在本机保存搜索索引、待处理的收藏和提醒。网页版与扩展分别存储。
+        </p>
+        <p>
+          点击工具栏、右键菜单或使用快捷键时，扩展可读取当前页标题、网址、选中的文字或链接来保存内容。导入书签、管理工作区标签页和使用系统通知时才请求对应权限。工作区功能可读取打开的标签页标题和网址，并按你的操作打开、切换或关闭标签页。提醒内容可能显示在锁屏上。扩展不向网页注入脚本，不读取浏览历史数据库。
+        </p>
+        <h2>搜索与位置</h2>
+        <p>
+          扩展的搜索框、命令面板和地址栏 p
+          模式无本地匹配时的网页搜索，提交后交给浏览器默认搜索服务。主动选择站内搜索时，查询会发给所选平台。扩展不提供联网搜索联想。使用
+          /
+          查找本机内容时，栖点在设备上匹配。网页版使用选定引擎，可单独开启百度联想，开启后百度会收到正在输入的搜索词。
+        </p>
+        <p>
+          城市搜索使用内置 GeoNames
+          地名库，输入的关键词保留在本机。默认天气预报会将所选城市（含默认城市）的坐标发给 MET
+          Norway。只有点击定位并获得浏览器许可后才读取设备位置，先在本机四舍五入到小数点后一位再保存和查询。可手动换城市或在浏览器撤销定位权限。
+        </p>
+        <p>
+          查看过去七天时，栖点在本机匹配附近站点，只向 Meteostat
+          发送站点编号和年份。站点编号可能反映大致位置。预报缓存、站点气温汇总及本机查看过的小时预报范围仅保存在本机，可清除本地数据删除。
+        </p>
+        <h2>第三方请求</h2>
+        <p>
+          加载桌面时，已添加的联网组件可能自动刷新。请求会让接收方看到 IP
+          地址、请求时间、浏览器信息及请求所需参数。官网托管方也可能接收常规访问日志。第三方根据各自的政策处理请求。
+        </p>
+        <ul>
+          <li>
+            中文榜单向 UAPI 发送榜单类别。GitHub、GitHub 上的趋势快照、Hacker News 的 Algolia 接口和
+            Frankfurter 分别提供公开内容或汇率。内置一言和图标库在本机运行。
+          </li>
+          <li>
+            查看或选择在线壁纸、网站图标时可能访问 Unsplash
+            或你指定的网址。扩展用浏览器本机的网站图标接口，网页版可能向 Google
+            提交网站来源获取图标。
+          </li>
+          <li>
+            订阅日历、配置自定义数据或热榜服务时，栖点按设置访问你填写的地址，可能包含访问令牌。请只连接可信服务。扩展对需要额外权限的站点逐个申请，授权范围是该主机，包含其他路径。可在扩展管理页撤销。
+          </li>
+        </ul>
+        <h2>同步、备份与删除</h2>
+        <p>
+          跨设备同步默认关闭。主动开启后，浏览器同步服务会处理布局、网站、设置、待办、便签、倒数日、城市和部分组件配置，包括热榜地址。请勿在热榜地址中填写密钥。搜索历史、项目、稍后读、习惯打卡、小游戏进度、日历订阅、独立的自定义数据组件地址和本地上传图片不参与这项同步。关闭同步不会自动删除浏览器账户中已有的副本。
+        </p>
+        <p>
+          数据保留到你修改、删除或清除相应存储时，部分记录可能仍在本地自动备份中。在设置的「数据」页可导出备份或清除本机数据。清除前请关闭其他栖点页面。浏览器同步副本需通过浏览器账户管理。导出的文件可能包含私人内容和订阅令牌，请独立保管或删除。卸载扩展前请按需备份。
+        </p>
+        <h2>数据使用承诺与联系</h2>
+        <p>
+          栖点对来自 Google API 的信息的使用和传输遵守 Chrome 应用商店用户数据政策，包括<a
+            href="https://developer.chrome.com/docs/webstore/program-policies/limited-use"
+            rel="noreferrer"
+            >有限使用要求</a
+          >。
+        </p>
+        <p>
+          隐私处理发生变化时会更新此页。如有疑问，请通过商店详情页的开发者联系方式联系栖点团队。也可在<a
+            href="https://github.com/dingxiaopi/perch-tab/issues"
+            rel="noreferrer"
+            >项目反馈页</a
+          >提一般问题，请勿公开个人信息、备份文件、令牌或安全漏洞。
+        </p>
+      </section>
+      <section id="en" lang="en">
+        <h1>Privacy policy</h1>
+        <small>Updated December 20, 2026 · Perch extension, web app and website</small>
+        <p>
+          Perch uses your data to provide a personal new tab. No Perch account is required. Data is
+          local by default. We do not sell personal data or use it for advertising, credit scoring
+          or model training. The app has no behavioral analytics.
+        </p>
+        <h2>Your desktop</h2>
+        <p>
+          Browser storage holds your layout, links, icons, notes, tasks, calendars, projects,
+          reading list, focus records, habits, game progress, preferences and optional search
+          history. IndexedDB stores uploads and calendar caches. The extension also keeps a local search index, pending saves
+          and reminders. The web app has separate storage.
+        </p>
+        <p>
+          When you invoke the toolbar, context menu or a shortcut, Perch can use the page title,
+          URL, selected text or link to save an item. Bookmark import, workspace tab access and
+          system notifications require separate permission. Workspace actions can read open tab
+          titles and URLs and open, switch or close tabs at your request. Reminders may appear on
+          the lock screen. Perch does not inject scripts or read the browser history database.
+        </p>
+        <h2>Search and location</h2>
+        <p>
+          Submitted web queries in the extension go to your browser’s default provider, including
+          command palette searches and unmatched p-mode address bar searches. Site searches go to
+          the platform you select. The extension does not send text for search suggestions. The /
+          command matches local content on device. The web app uses your chosen engine and can send
+          typed queries to Baidu if you enable suggestions.
+        </p>
+        <p>
+          City searches use bundled GeoNames data. Queries stay on this device. The default weather
+          service sends selected or default city coordinates to MET Norway. Device location is read
+          only after you choose Locate and grant permission. Coordinates are rounded locally to one
+          decimal place before storage and weather requests. You can change cities and revoke
+          permission in browser settings.
+        </p>
+        <p>
+          Opening the past week matches a station locally and sends its ID and year to Meteostat.
+          The station ID may reveal an approximate location. Forecast caches, station summaries and
+          ranges of previously viewed hourly forecasts stay on this device until cleared.
+        </p>
+        <h2>Network requests</h2>
+        <p>
+          Online widgets may refresh when the desktop opens. Providers can see your IP address,
+          request time, browser details and relevant parameters. The website host may receive
+          ordinary access logs. Providers apply their own policies.
+        </p>
+        <ul>
+          <li>
+            UAPI receives chart categories. GitHub, a GitHub-hosted trends snapshot, Hacker News via
+            Algolia and Frankfurter supply public feeds and currency data. Built-in quotes and the
+            icon library work offline.
+          </li>
+          <li>
+            Online wallpapers and icons may contact Unsplash or URLs you specify. The extension uses
+            local browser favicons. The web app may send site origins to Google for icons.
+          </li>
+          <li>
+            Calendars, custom data and custom charts contact configured URLs, which may contain
+            tokens. Use trusted sources only. Additional site access is requested per host,
+            including its other paths. You can review and revoke grants in extension settings.
+          </li>
+        </ul>
+        <h2>Sync, retention and deletion</h2>
+        <p>
+          Optional browser sync is off by default. If enabled, browser sync handles layout,
+          shortcuts, settings, tasks, notes, countdowns, city and selected widget settings including
+          chart URLs. Keep secrets out of chart URLs. Search history, projects, reading list,
+          habits, game progress, calendar subscriptions, custom JSON widget endpoints and local
+          image uploads are excluded from this sync. Disabling sync does not erase existing remote copies.
+        </p>
+        <p>
+          Records persist until edited, removed or cleared and may remain in local snapshots. Close
+          other Perch tabs and use Settings → Data to export or clear local data. Manage remote
+          copies in your browser account. Keep exported files private or delete them separately.
+          They may contain private subscription tokens. Back up your data before uninstalling.
+        </p>
+        <h2>Limited use and contact</h2>
+        <p>
+          Perch’s use and transfer of information from Google APIs adheres to the Chrome Web Store
+          User Data Policy, including its
+          <a
+            href="https://developer.chrome.com/docs/webstore/program-policies/limited-use"
+            rel="noreferrer"
+            >Limited Use requirements</a
+          >.
+        </p>
+        <p>
+          We update this page when our practices change. Contact the developer through the store
+          listing or post general questions on the
+          <a href="https://github.com/dingxiaopi/perch-tab/issues" rel="noreferrer"
+            >project issue tracker</a
+          >. Never post personal information, exports, tokens or security reports publicly.
+        </p>
+      </section>
+    </main>
+  </body>
+</html>

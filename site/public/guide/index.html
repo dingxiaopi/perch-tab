@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>使用帮助与更新日志 · 栖点 Perch</title>
+    <style>
+      body {
+        margin: 0;
+        background: #f2f7fe;
+        color: #192d4e;
+        font:
+          16px/1.85 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 740px;
+        margin: 0 auto;
+        padding: 36px 20px;
+      }
+      nav {
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+        align-items: center;
+      }
+      nav a:first-child {
+        margin-right: auto;
+        font-weight: 700;
+      }
+      a {
+        color: #2258af;
+        text-underline-offset: 4px;
+      }
+      section {
+        padding: clamp(20px, 5vw, 40px);
+        background: white;
+        margin: 18px 0;
+        border-radius: 22px;
+      }
+      h1 {
+        line-height: 1.3;
+        font-size: clamp(28px, 5vw, 38px);
+      }
+      h2 {
+        margin: 0;
+        font-size: 22px;
+      }
+      h3 {
+        font-size: 17px;
+        margin: 1.4em 0 0.25em;
+      }
+      p,
+      li {
+        color: #485e7b;
+        margin: 6px 0;
+      }
+      kbd {
+        padding: 2px 6px;
+        border-radius: 5px;
+        background: #eff4fc;
+        border-bottom: 2px solid #d0daeb;
+      }
+      ul {
+        padding-left: 20px;
+      }
+      small {
+        color: #5d7391;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav>
+        <a href="../">← 栖点 Perch</a><a href="#updates">更新日志</a><a href="#feedback">问题反馈</a
+        ><a href="../privacy/">隐私政策</a>
+      </nav>
+      <h1>从第一个新标签页开始</h1>
+      <section>
+        <h2>使用帮助</h2>
+        <h3>设置你的桌面</h3>
+        <p>
+          在空白处点右键，添加网站、组件或更换壁纸。拖动图标调整位置，将一个网站拖到另一个网站上稍作停留即可合成文件夹。用侧栏铅笔按钮进入批量编辑。
+        </p>
+        <h3>区分网页搜索和本机搜索</h3>
+        <p>
+          扩展使用浏览器默认搜索服务。按 <kbd>Tab</kbd> 切换站内搜索。按
+          <kbd>/</kbd> 查找本机内容，按 <kbd>⌘ K</kbd> 或
+          <kbd>Ctrl K</kbd> 执行命令。网页版可以选择自己的搜索引擎。
+        </p>
+        <h3>从测试版或网页版迁移</h3>
+        <p>
+          先在原桌面的设置 →
+          数据中导出备份。商店安装版、开发者加载版和网页版可能使用不同存储空间，请在目标桌面导入并确认内容完整，再停用旧版本。请另外保留原始壁纸文件。
+        </p>
+        <h3>更新与故障排查</h3>
+        <p>
+          从商店安装的扩展由 Chrome
+          自动更新。开发者模式下加载的测试版需要在原目录替换文件，再到扩展管理页面重新加载。请先导出备份。若新标签页未生效，请检查扩展是否启用、是否存在其他新标签页扩展。联网组件不可用时，请检查网络和对应站点的授权。
+        </p>
+      </section>
+      <section id="updates">
+        <h2>更新日志</h2>
+        <small>v0.9.1 · 发布前测试版</small>
+        <ul>
+          <li>打开组件库，添加习惯打卡或白噪音。已有桌面布局保持不变。</li>
+          <li>新增 2048、扫雷、贪吃蛇和数独四款小游戏。</li>
+        </ul>
+        <small>v0.9.0 · 发布前测试版</small>
+        <ul>
+          <li>
+            自定义桌面、分组、壁纸和小组件。支持天气预报、日历、倒数日、榜单、待办和专注计时。
+          </li>
+          <li>插件网页搜索跟随浏览器默认设置，保留站内搜索与本机命令。移除扩展联网搜索联想。</li>
+          <li>天气预报改用 MET Norway，城市搜索在本机完成。打开过去七天可查看附近气象站的温度记录。</li>
+          <li>一言和图标搜索改为内置内容。旧版每日必应迁移为本地渐变轮换。天气和榜单复用缓存。</li>
+          <li>精简网站授权，移除请求头修改规则。书签、标签页与通知按需授权。</li>
+          <li>新增中英文隐私政策，设备定位先在本机降低精度。</li>
+        </ul>
+      </section>
+      <section id="feedback">
+        <h2>问题反馈</h2>
+        <p>
+          请提供浏览器版本、栖点版本、复现步骤和预期效果。请勿公开个人信息、备份、订阅链接或安全漏洞。
+        </p>
+        <a href="https://github.com/dingxiaopi/perch-tab/issues" rel="noreferrer"
+          >打开 GitHub 反馈页 ↗</a
+        >
+      </section>
+    </main>
+  </body>
+</html>

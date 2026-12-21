@@ -6,7 +6,7 @@
 
 <p align="center">A local-first new tab for your favorite sites, projects and daily focus.</p>
 
-![Perch desktop in English, with site shortcuts, calendar, Pomodoro timer, to-dos and world clock](docs/desktop-en.png)
+![Perch desktop with Glow icons, weather, calendar, headlines and to-dos](store/assets/en/01-home.png)
 
 ## Quick start
 
@@ -39,7 +39,7 @@ The repo ships with a [GitHub Pages workflow](.github/workflows/pages.yml). Push
 - **Favorites and colors** Star any card in the widget or site gallery, then filter by "Favorites". Once you've picked a background for a custom icon, click "Save color" to reuse it for other icons and bulk adds.
 
 - **Add panel** Click "+" on the desktop to switch between widgets, the site gallery and custom icons. While the panel is open, it remembers the target group, filters, size and icon draft. Click a widget preview to enlarge it and press Esc to go back. Previews marked "Sample" use demo data.
-- **Sites and icons** Click "+" in the site gallery to add a site directly, or click its name to customize it first. Choose from quick styles, text icons, a dropped-in image, or an App Store icon search on demand. Sites already in the group are marked as added; to add one again, confirm it from the custom icon panel.
+- **Sites and icons** [Glow](docs/perch-icons.png) is the default icon style. Preview [Frosted or Mono](docs/icon-styles.png) and Minimal under Settings → Icons & grid. Only automatic icons change. Custom images, text and backgrounds stay as set. Click "+" in the site gallery to add a site directly, or click its name to customize it first. Choose from quick styles, text icons, a dropped-in image, or a searchable offline icon library. Sites already in the group are marked as added; to add one again, confirm it from the custom icon panel.
 
 - **Desktops and scenes** Open from a right-click on the desktop, from Settings or from the command palette. The Study, Development and Design templates each create a new group and leave your current desktop untouched. To-dos and the Pomodoro timer keep their existing data.
 - **Free layout** Turn it on per group and drag tiles anywhere; they snap to the grid. In edit mode, marquee-select several tiles and move them together with the arrow keys or the arrows in the bottom bar; undo with `⌘Z` / `Ctrl Z` or "Undo desktop change" in the desktop's right-click menu. Narrow windows reflow temporarily. Turning it off restores the automatic layout, turning it back on brings your positions back, and "Close gaps" clears the saved positions.
@@ -78,12 +78,14 @@ The repo ships with a [GitHub Pages workflow](.github/workflows/pages.yml). Push
 - **Widget appearance** Right-click a card and choose "Customize widget" to preview and save its name, corner radius and material. Six gradient color schemes are available, and Countdowns and Holidays cards can change color too. Weather, Notes and Almanac keep their own backgrounds.
 - **To-dos and notes** Star a task in the to-do details to keep important unfinished tasks at the top. After deleting a to-do, clearing completed ones or deleting a countdown, click "Undo" within 5 seconds. Drag a note by its top edge, and click the top-right corner to expand it.
 - **Widgets**: Weather, calendar (with lunar dates, public holidays and almanac hints), to-do, notes, countdowns (lunar dates supported), Pomodoro, quotes, time progress, analog clock,
-  holiday schedule, almanac, end-of-workday countdown, world clock, exchange rates, trending lists (Weibo / Zhihu / Baidu / Toutiao / The Paper / Juejin / SSPAI / Bilibili / Douyin / V2EX / Hacker News / new GitHub repos), GitHub Trending and Read later, each in several sizes. **Click a widget to open its details** (hourly and 7-day forecasts plus air quality for weather,
+  holiday schedule, almanac, end-of-workday countdown, world clock, exchange rates, trending lists (Weibo / Zhihu / Baidu / Toutiao / The Paper / Juejin / SSPAI / Bilibili / Douyin / V2EX / Hacker News / new GitHub repos), GitHub Trending, Read later, Habits and Ambient sounds, each in several sizes. **Click a widget to open its details** (hourly and 7-day forecasts, recent station temperatures and [offline city search](docs/WEATHER.md),
   a converter for exchange rates, a larger editor for to-dos and notes)
-- **Search**: 12 built-in engines plus your own. Press `Tab` to switch, or type a prefix and a space (`gh `, `bd `, `yt `…). Suggestions, local icon matches, direct URL navigation and search history;
+- **Habits and ambient sounds**: Check off habits on the card or in Today and keep a streak going. Mix six sounds, set a stop timer or let them follow Pomodoro. They are generated on your device, with no network use
+- **Games**: 2048, Minesweeper, Snake and Sudoku with a daily puzzle. Add them from the Games category, or press `/` and search by name. Play with the keyboard or touch. Progress and best scores stay on the device
+- **Search**: The extension respects the browser default. Press `Tab` to switch to a site or use a prefix such as `gh ` or `yt `. The web app supports custom engines and optional Baidu suggestions. Both include local matches, direct navigation and history.
   start typing anywhere on the page to search
 - **Wallpapers**: 12 built-in flowing gradients (instant and offline), 4 animated wallpapers (flow / starfield / aurora / snowfall, generated on the fly and offline),
-  landscape photos, Bing daily image, solid colors, your own image or video upload, or a video URL, with adjustable blur and dimming. Star built-in wallpapers to save them; with two or more saved, the daily rotation can cycle through them across categories. Picking a wallpaper by hand or shuffling pauses the rotation. Click the expand button at the top-left of a thumbnail to try it full screen, switch with the arrow keys or a swipe, and press Esc to discard the preview.
+  landscape photos, solid colors, your own image or video upload, or a video URL, with adjustable blur and dimming. Star built-in wallpapers to save them; with two or more saved, the daily rotation can cycle through them across categories. Picking a wallpaper by hand or shuffling pauses the rotation. Click the expand button at the top-left of a thumbnail to try it full screen, switch with the arrow keys or a swipe, and press Esc to discard the preview.
 - **Standby**: After a period of inactivity (or on demand), switch to a full-screen clock with the date, lunar date and weather. Press any key to return; the clock drifts slowly to prevent burn-in
 - **Appearance**: Icon size, corner radius, spacing and columns; widget material (frosted glass / light / dark); panel theme; minimal mode (double-click the desktop)
 - **Site library**: 80+ popular sites one click away, with brand logos bundled locally — no network requests
@@ -106,6 +108,8 @@ Perch started as a Chinese product, and some features are built specifically for
 The default layout depends on the language. English users start with YouTube, Reddit, X, Gmail, Netflix, Spotify, Wikipedia and similar sites, with holidays and countdowns such as Christmas and Halloween. Chinese users start with Bilibili, Zhihu, Weibo, Xiaohongshu and other Chinese sites, along with Chinese holidays. Switching the language later doesn't replace a layout you already have.
 
 ## Development and testing
+
+For a new development session, start with [the contributor and agent entry point](AGENTS.md) and [the project handoff](docs/HANDOFF.md). These notes cover release status, product decisions, source locations and regression tests.
 
 ```sh
 npm run dev:ext
@@ -135,7 +139,7 @@ src/
     shell/      desktop: grid, icons, drag engine (drag.ts), search, clock, sidebar, wallpaper
     overlays/   dialogs: add/edit icon, widget gallery, settings, calendar, folders, context menu
   widgets/      widgets (lazy-loaded), registered in registry.tsx
-  data/         site library, wallpapers, default layouts, brand icons (generated by scripts/gen-brand-icons.mjs)
+  data/         site library, wallpapers, default layouts, Glow artwork, brand paths
 ```
 
 - **Layout model**: Each group holds an ordered list of sites, folders and widgets. Free layout stores grid positions separately.
@@ -147,7 +151,7 @@ src/
 - **Fault tolerance**: The root, every widget and every dialog have their own error boundary. If an extension update leaves an old page unable to load a chunk, it asks you to refresh instead of going blank.
 - **Security**: Executable schemes such as `javascript:` and `data:` are blocked at input, on load and when opening links.
 
-To add a widget, write a component in `src/widgets/` that takes `WidgetProps` and register it in `registry.tsx`.
+To add a widget, run `npm run widget:new <kind>` to create and register it, then follow the [widget guide](docs/WIDGETS.en.md).
 
 To add UI text, add the key to `src/i18n/zh.ts` first, then to `en.ts` (a missing key fails the build), and use `t('key', { vars })` in code.
 Don't call `t()` directly in module-level constants (it's evaluated only once at load time); use a getter or store the key instead.
@@ -158,12 +162,12 @@ Don't call `t()` directly in module-level constants (it's evaluated only once at
 - In the extension, you can turn on browser sync manually; it uses `chrome.storage.sync`. Projects, search history, focus history, calendar subscriptions, custom data addresses and local images are not synced. JSON backups include calendar and custom data addresses, which may contain private tokens, so do not share them publicly.
 - The extension reads the current page's title and URL only when you click its icon, use its context menu or press its shortcut. It injects no scripts and keeps no browsing history. Permissions for bookmarks, tabs and notifications are requested only when you use those features.
 - For address bar search, the extension keeps a local copy of the titles and URLs of your sites, reading list and projects for the background script. It is never uploaded.
-- Searches and search suggestions may send what you type to the corresponding service. Use `/` local search to look things up on your device. When the web app fetches an icon for a site that isn't built in, it sends the site's origin to Google.
-- Online features call third-party services on demand, including Open-Meteo, Frankfurter, Bing, Baidu, Hitokoto, Unsplash, the App Store and trending-list providers. Weather requests send the location you chose. Availability and update frequency of these services may change.
-- In the web app, the Chinese trending lists use [UAPI](https://uapis.cn/docs/api-reference/get-misc-hotboard?type=weibo); you can also point it at your own DailyHotApi instance. GitHub Trending uses snapshots from [github-trending-data](https://github.com/chenrongjian/github-trending-data), and the detail view shows when the snapshot was taken.
+- The extension sends queries on submission. Optional suggestions in the web app send typed queries to Baidu and are off by default. Use `/` local search to look things up on your device. When the web app fetches an icon for a site that isn't built in, it sends the site's origin to Google.
+- Online features call third-party services on demand, including MET Norway / Meteostat, Frankfurter, Baidu, Unsplash and trending-list providers. Built-in quotes, icons and gradient rotation work offline. See [API costs and licensing](docs/API-COSTS.md) before release. Weather requests send the location you chose. Availability and update frequency of these services may change.
+- Chinese trending lists use [UAPI](https://uapis.cn/docs/api-reference/get-misc-hotboard?type=weibo); you can also point it at your own DailyHotApi instance. GitHub Trending uses snapshots from [github-trending-data](https://github.com/chenrongjian/github-trending-data), and the detail view shows when the snapshot was taken.
 
 ## License and credits
 
-Perch is released under the [MIT License](LICENSE). Brand vector icons come from [Simple Icons](https://simpleicons.org) (CC0); trademarks belong to their respective owners. The public release doesn't include third-party App Store icon packs. You can pick an icon for each site when editing it, or use images you have the right to use.
+Perch is released under the [MIT License](LICENSE). Glow combines custom illustrations with brand paths from [Simple Icons](https://simpleicons.org) (CC0). Trademarks belong to their respective owners. The public release doesn't include third-party App Store icon packs. You can pick an icon for each site when editing it, or use images you have the right to use.
 
 The trending-list APIs and data formats are based on [DailyHotApi](https://github.com/imsyy/DailyHotApi) (MIT, © imsyy).

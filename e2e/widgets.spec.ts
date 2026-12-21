@@ -136,6 +136,10 @@ test('日历新增、待办改期、刷新后勾选同步到日历标记', async
     .getByRole('listitem')
     .filter({ has: page.locator('input[value="确认设计稿"]') })
     .getByLabel('安排日期');
+  await dialog.getByRole('button', { name: '标为重要', exact: true }).first().click();
+  await dialog.getByRole('button', { name: '重要', exact: true }).click();
+  await expect(schedule).toBeVisible();
+  await dialog.getByRole('button', { name: '全部', exact: true }).click();
   await schedule.click();
   await dialog.getByRole('button', { name: '12', exact: true }).click();
   await dialog.getByRole('button', { name: '保存', exact: true }).click();

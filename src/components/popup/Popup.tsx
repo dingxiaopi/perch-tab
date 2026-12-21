@@ -19,7 +19,7 @@ import { Remaining } from '@/components/shell/ResumeProject';
 import { dueLabel, RepeatIcon, repeatLabel } from '@/components/ui/TodoDue';
 import { t } from '@/i18n';
 import { ymd } from '@/lib/date';
-import { startFocus, useFocusClock } from '@/lib/focus';
+import { startFocus, useFocusClock, isTimerPaused, toggleTimer, timeLeft } from '@/lib/focus';
 import { projectLinks, type ProjectLink } from '@/lib/projects';
 import { parseTodoInput } from '@/lib/todoInput';
 import { hostOf } from '@/lib/url';
@@ -243,16 +243,11 @@ function Today() {
 function FocusButton() {
   const timer = useData((s) => s.pomodoro);
   const running = timer.endAt !== null;
+  const paused = isTimerPaused(timer);
   return (
     <button
-      onClick={() => {
-        if (running)
-          useData
-            .getState()
-            .setPomodoro({ endAt: null, remaining: Math.max(0, timer.endAt! - Date.now()) });
-        else startFocus(timer.durations.focus);
-      }}
-      aria-label={running ? t('pomo.pause') : undefined}
+      onClick={() => (running || paused ? toggleTimer() : startFocus(timer.durations.focus))}
+      aria-label={running ? t('pomo.pause') : paused ? t('pomo.resume') : undefined}
       className="flex h-8 items-center gap-1.5 rounded-full bg-[#ff6b5e]/12 px-3 text-[13px] font-medium text-[#d8453a] hover:bg-[#ff6b5e]/20 dark:text-[#ff8a7f]"
     >
       <Timer size={14} />
@@ -262,7 +257,10 @@ function FocusButton() {
         </>
       ) : (
         <>
-          {t('popup.focus', { n: timer.durations.focus })} <Play size={11} fill="currentColor" />
+          {paused
+            ? t('pomo.resume') + ' · ' + timeLeft(timer.remaining)
+            : t('popup.focus', { n: timer.durations.focus })}{' '}
+          <Play size={11} fill="currentColor" />
         </>
       )}
     </button>

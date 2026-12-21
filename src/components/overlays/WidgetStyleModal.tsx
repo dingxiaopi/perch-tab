@@ -5,9 +5,9 @@ import { findItem } from '@/lib/layout';
 import { useDesktop } from '@/store/desktop';
 import { useSettings } from '@/store/settings';
 import { SKINS, skinStyle } from '@/widgets/skins';
-import { WIDGET_SKINS, parseSize, type WidgetItem } from '@/store/types';
+import { WIDGET_SKINS, WIDGET_SURFACES, parseSize, type WidgetItem } from '@/store/types';
 import { useUI } from '@/store/ui';
-import { WIDGETS, widgetRadius } from '@/widgets/registry';
+import { widgetDef, widgetRadius } from '@/widgets/registry';
 import { Button, Segmented, Slider, TextInput } from '../ui/controls';
 import { Modal } from '../ui/Modal';
 
@@ -22,16 +22,17 @@ export default function WidgetStyleModal({ id }: { id: string }) {
 }
 
 function Editor({ widget, close }: { widget: WidgetItem; close: () => void }) {
-  const def = WIDGETS[widget.kind];
+  const def = widgetDef(widget.kind);
   const [name, setName] = useState(widget.name ?? '');
-  const [skin, setSkin] = useState(widget.skin);
+  const [skin, setSkin] = useState(def.skins === false ? undefined : widget.skin);
   const [surface, setSurface] = useState(widget.surface);
   const [radius, setRadius] = useState(widget.radius);
   const global = useSettings((s) => s.widgetStyle);
   const defaultRadius = useSettings((s) =>
     Math.round(Math.min(30, Math.max(10, (s.iconSize * s.iconRadius) / 80))),
   );
-  const own = ['notes', 'weather', 'countdown', 'holiday'].includes(widget.kind);
+  const skins = def.skins !== false;
+  const surfaces = def.surfaces ?? WIDGET_SURFACES;
   const { cols, rows } = parseSize(widget.size);
   const Comp = def.component;
   const stage = useRef<HTMLDivElement>(null);
@@ -79,6 +80,7 @@ function Editor({ widget, close }: { widget: WidgetItem; close: () => void }) {
           className="wskin pointer-events-none"
           data-wstyle={skin ? 'glass' : (surface ?? global)}
           data-skin={skin}
+          data-surface={surface}
           style={{
             ...widgetRadius(radius),
             ...skinStyle(skin),
@@ -111,7 +113,7 @@ function Editor({ widget, close }: { widget: WidgetItem; close: () => void }) {
           placeholder={def.name}
         />
       </div>
-      {!['almanac', 'notes', 'weather'].includes(widget.kind) && (
+      {skins && (
         <div className="space-y-2">
           <div className="flex items-center justify-between text-xs text-muted">
             <span>{t('style.skin')}</span>
@@ -142,10 +144,8 @@ function Editor({ widget, close }: { widget: WidgetItem; close: () => void }) {
           </div>
         </div>
       )}
-      {own ? (
-        ['weather', 'notes'].includes(widget.kind) && (
-          <p className="text-xs text-muted">{t('style.own')}</p>
-        )
+      {!surfaces.length ? (
+        !skins && <p className="text-xs text-muted">{t('style.own')}</p>
       ) : (
         <div className="space-y-1.5">
           <div className="text-xs font-medium text-muted">{t('set.widgetStyle')}</div>
@@ -158,11 +158,7 @@ function Editor({ widget, close }: { widget: WidgetItem; close: () => void }) {
             }}
             options={[
               { value: 'default', label: t('style.follow') },
-              ...(widget.kind === 'almanac'
-                ? []
-                : [{ value: 'glass' as const, label: t('set.glass') }]),
-              { value: 'light', label: t('set.light') },
-              { value: 'dark', label: t('set.dark') },
+              ...surfaces.map((value) => ({ value, label: t(`set.${value}`) })),
             ]}
           />
         </div>

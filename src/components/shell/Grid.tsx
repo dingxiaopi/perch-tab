@@ -1,12 +1,12 @@
 import { skinStyle } from '@/widgets/skins';
-import { arrange, gridColumns } from '@/lib/freeGrid';
+import { arrange, availableAddCell, gridColumns } from '@/lib/freeGrid';
 import { memo, Suspense, useLayoutEffect, useMemo, useState, useRef } from 'react';
 import { m as motion } from 'motion/react';
 import { Check, Globe, LayoutGrid, Minus, Plus, PencilRuler, ListPlus } from 'lucide-react';
 import { isSafeUrl } from '@/lib/url';
 import { hashString, cn } from '@/lib/utils';
 import { useDesktop } from '@/store/desktop';
-import { useSettings } from '@/store/settings';
+import { DEFAULT_SETTINGS, useSettings } from '@/store/settings';
 import {
   itemSize,
   parseSize,
@@ -17,7 +17,7 @@ import {
   type WidgetItem,
 } from '@/store/types';
 import { useUI } from '@/store/ui';
-import { hasDetail, openWidget, WIDGETS, widgetRadius } from '@/widgets/registry';
+import { hasDetail, openWidget, widgetDef, widgetRadius } from '@/widgets/registry';
 import { deleteItem, itemMenu, openUrl } from './actions';
 import { beginPointer } from './drag';
 import { ErrorBoundary, retry } from '@/components/ui/ErrorBoundary';
@@ -27,13 +27,15 @@ import { t } from '@/i18n';
 export const LAYOUT_SPRING = { type: 'spring', stiffness: 520, damping: 42, mass: 0.9 } as const;
 
 export function Grid({
-  items,
+  items: savedItems,
   containerId,
   inFolder = false,
   showAdd = false,
+  addIndex,
+  addCell,
   cols,
   free,
-  positions,
+  positions: savedPositions,
 }: {
   free?: boolean;
   positions?: Record<string, Cell>;
@@ -41,26 +43,86 @@ export function Grid({
   containerId: string;
   inFolder?: boolean;
   showAdd?: boolean;
+  addIndex?: number;
+  addCell?: Cell;
   cols: number;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  const drop = useUI((s) => (s.widgetDrop?.groupId === containerId ? s.widgetDrop : undefined));
+  // 预览只参与网格排版，不挂载真实组件，也不改写桌面数据。
+  const items = useMemo(() => {
+    if (!drop) return savedItems;
+    const preview = savedItems.slice();
+    preview.splice(drop.index, 0, drop.item);
+    return preview;
+  }, [drop, savedItems]);
+  const addDrop = useUI((s) => (s.addDrop?.groupId === containerId ? s.addDrop : undefined));
+  const positions = addDrop?.positions ?? drop?.positions ?? savedPositions;
   const icon = useSettings((s) => s.iconSize);
   const gap = useSettings((s) => s.iconGap);
+  // 默认主页为三个四列区。小屏只临时收紧间距和图标，保留自定义尺寸和自由布局。
+  const fitHome =
+    !free &&
+    !inFolder &&
+    containerId === 'home' &&
+    cols === DEFAULT_SETTINGS.maxCols &&
+    icon === DEFAULT_SETTINGS.iconSize &&
+    gap === DEFAULT_SETTINGS.iconGap &&
+    items.some((it) => it.type === 'widget' && it.kind === 'trending') &&
+    items.some((it) => it.type === 'widget' && it.kind === 'hot');
   useLayoutEffect(() => {
     const grid = ref.current;
-    if (!free || !grid) return;
+    if ((!free && !fitHome) || !grid) return;
     const measure = () => setWidth(grid.getBoundingClientRect().width);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(grid);
     return () => observer.disconnect();
-  }, [free]);
+  }, [free, fitHome]);
   const columns = gridColumns(width, icon, gap);
   const cells = useMemo(
     () => (free && width ? arrange(items, columns, positions) : undefined),
     [free, !!width, columns, positions, items],
   );
+  const count = fitHome && width ? (width >= 850 ? cols : width >= 560 ? 8 : 4) : cols;
+  const fit = fitHome && width ? homeGridStyle(width, count, icon, gap) : {};
+  // 只有几个网站的分组收起空列，保持整排居中。自由布局仍保留空位。
+  const centerSites = !free && !inFolder && items.every((it) => it.type === 'site');
+  // 八列时让热搜另起一行，后面的四个网站自动补齐第一组。用户挪动卡片后交回自动排布。
+  const wrapFeed =
+    count === 8 &&
+    fitHome &&
+    items[6]?.type === 'widget' &&
+    items[6].kind === 'hot' &&
+    items[6].size === '4x2' &&
+    items.slice(0, 2).every((it) => itemSize(it) === '2x2') &&
+    items.slice(2, 6).every((it) => itemSize(it) === '1x1');
+  const tiles = items.map((item, index) => (
+    <Tile
+      placeholder={drop?.item === item}
+      cell={wrapFeed && index === 6 ? { col: 0, row: 2 } : cells?.[item.id]}
+      columns={cells ? columns : count}
+      key={item.id}
+      item={item}
+      containerId={containerId}
+      inFolder={inFolder}
+    />
+  ));
+  if (showAdd) {
+    const index = free ? items.length : (addDrop?.index ?? addIndex ?? items.length);
+    const cell = availableAddCell(addDrop?.cell ?? addCell, columns, items, cells);
+    tiles.splice(
+      index,
+      0,
+      <AddTile
+        key={'add:' + containerId}
+        containerId={containerId}
+        cell={cell}
+        dragging={!!addDrop}
+      />,
+    );
+  }
   return (
     <div
       ref={ref}
@@ -69,31 +131,44 @@ export function Grid({
       data-drop-container={containerId}
       style={{
         ['--cols' as string]: cols,
-        width: inFolder ? 'calc(var(--cols) * (var(--icon) + var(--gap)) - var(--gap))' : undefined,
+        gridTemplateColumns: centerSites ? 'repeat(auto-fit, var(--icon))' : undefined,
+        ...fit,
+        width: inFolder
+          ? 'min(100%, calc(var(--cols) * (var(--icon) + var(--gap)) - var(--gap)))'
+          : undefined,
       }}
     >
-      {items.map((item) => (
-        <Tile
-          cell={cells?.[item.id]}
-          columns={cells ? columns : undefined}
-          key={item.id}
-          item={item}
-          containerId={containerId}
-          inFolder={inFolder}
-        />
-      ))}
-      {showAdd && <AddTile />}
+      {tiles}
     </div>
   );
 }
 
+function homeGridStyle(width: number, count: number, icon: number, gap: number) {
+  const cols = DEFAULT_SETTINGS.maxCols;
+  const full = cols * icon + (cols - 1) * gap;
+  if (width >= full) return {};
+  const scale = Math.min(1, width / (count * icon + (count - 1) * gap));
+  const size = Math.min(Math.floor(width / count), Math.round(icon * Math.sqrt(scale)));
+  const spacing = Math.floor((width - count * size) / (count - 1));
+  const space = Math.max(0, Math.min(spacing, gap));
+  return {
+    '--icon': size + 'px',
+    '--gap': space + 'px',
+    '--widget-scale': Math.min((2 * size + space) / 154, (4 * size + 3 * space) / 342),
+    gridTemplateColumns: `repeat(${count}, var(--icon))`,
+    maxWidth: full + 'px',
+  };
+}
+
 const Tile = memo(function Tile({
+  placeholder,
   item,
   containerId,
   inFolder,
   cell,
   columns,
 }: {
+  placeholder?: boolean;
   cell?: Cell;
   columns?: number;
   item: DesktopItem;
@@ -108,9 +183,23 @@ const Tile = memo(function Tile({
   const isSelected = useUI((s) => selectable && s.selected.includes(item.id));
   const showLabels = useSettings((s) => s.showLabels);
   const { cols, rows } = parseSize(itemSize(item));
-  const label = item.type === 'widget' ? item.name || WIDGETS[item.kind].name : item.name;
+  const label = item.type === 'widget' ? item.name || widgetDef(item.kind).name : item.name;
   const delay = `${-((hashString(item.id) % 300) / 1000)}s`;
 
+  const placement = {
+    gridColumn: cell ? `${cell.col + 1} / span ${Math.min(cols, columns!)}` : `span ${cols}`,
+    gridRow: cell ? `${cell.row + 1} / span ${rows}` : `span ${rows}`,
+  };
+  if (placeholder)
+    return (
+      <div
+        data-widget-placeholder=""
+        className="grid place-items-center rounded-2xl border-2 border-dashed border-white/90 bg-white/20 text-white shadow-lg"
+        style={{ ...placement, marginBottom: 'var(--label-h)' }}
+      >
+        <Plus size={24} />
+      </div>
+    );
   return (
     <motion.div
       ref={ref}
@@ -119,10 +208,7 @@ const Tile = memo(function Tile({
       data-tile-id={item.id}
       data-container={containerId}
       className="tile"
-      style={{
-        gridColumn: cell ? `${cell.col + 1} / span ${Math.min(cols, columns!)}` : `span ${cols}`,
-        gridRow: cell ? `${cell.row + 1} / span ${rows}` : `span ${rows}`,
-      }}
+      style={placement}
       onPointerDown={(e) => beginPointer(e, item.id, ref.current!)}
       onClickCapture={(e) => {
         // 多选：⌘/Ctrl/Shift 点击，或已有选中项时，点击即切换选中
@@ -248,7 +334,7 @@ function SiteTile({ site, editing }: { site: SiteItem; editing: boolean }) {
       className="group/site block size-full outline-none"
     >
       <div
-        className="size-full shadow-[0_6px_16px_-6px_rgb(0_0_0/0.35)] transition-transform duration-200 ease-out-expo group-hover/site:-translate-y-0.5 group-hover/site:scale-[1.05] group-active/site:scale-95"
+        className="size-full shadow-[0_6px_16px_-6px_rgb(5_12_30/0.38),0_2px_5px_-2px_rgb(5_12_30/0.16)] transition-transform duration-200 ease-out-expo group-hover/site:-translate-y-0.5 group-hover/site:scale-[1.05] group-active/site:scale-95"
         style={{ borderRadius: 'var(--radius)', opacity: 'var(--icon-opacity)' }}
       >
         <SiteIcon name={site.name} url={site.url} icon={site.icon} />
@@ -275,13 +361,17 @@ function FolderTile({
   return (
     <div
       role="button"
+      aria-label={folder.name}
+      data-merge={highlight || undefined}
       tabIndex={0}
       onClick={open}
-      onKeyDown={(e) => e.key === 'Enter' && open()}
-      className={cn(
-        'glass group/folder size-full p-[12%] transition-[transform,background] duration-200 ease-out-expo hover:scale-[1.04]',
-        highlight ? 'bg-white/35' : 'bg-white/18',
-      )}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          open();
+        }
+      }}
+      className="glass folder-tile group/folder size-full p-[12%] transition-[transform,background] duration-200 ease-out-expo hover:scale-[1.04]"
       style={{ borderRadius: big ? 'calc(var(--radius-px) * 1.25)' : 'var(--radius)' }}
     >
       <div
@@ -324,8 +414,9 @@ const WIDGET_INTERACTIVE =
   'input, textarea, select, button, a, [contenteditable="true"], [data-no-open]';
 
 function WidgetTile({ widget, editing }: { widget: WidgetItem; editing: boolean }) {
-  const def = WIDGETS[widget.kind];
+  const def = widgetDef(widget.kind);
   const style = useSettings((s) => widget.surface ?? s.widgetStyle);
+  const skin = def.skins === false ? undefined : widget.skin;
   const { cols, rows } = parseSize(widget.size);
   const Comp = def.component;
   // 单击打开详情（iTab 的交互）；拖拽结束后的 click 已被拖拽引擎吞掉
@@ -334,9 +425,10 @@ function WidgetTile({ widget, editing }: { widget: WidgetItem; editing: boolean 
   return (
     <div
       className={cn('wskin size-full', openable && 'cursor-pointer')}
-      data-wstyle={widget.skin ? 'glass' : style}
-      data-skin={widget.skin}
-      style={{ zoom: 'var(--widget-scale)', ...skinStyle(widget.skin) }}
+      data-wstyle={skin ? 'glass' : style}
+      data-skin={skin}
+      data-surface={widget.surface}
+      style={{ zoom: 'var(--widget-scale)', ...skinStyle(skin) }}
       role={openable ? 'button' : undefined}
       tabIndex={openable ? 0 : undefined}
       aria-label={openable ? widget.name || def.name : undefined}
@@ -374,14 +466,28 @@ function WidgetTile({ widget, editing }: { widget: WidgetItem; editing: boolean 
   );
 }
 
-function AddTile() {
+function AddTile({
+  containerId,
+  cell,
+  dragging,
+}: {
+  containerId: string;
+  cell?: Cell;
+  dragging: boolean;
+}) {
   const showLabels = useSettings((s) => s.showLabels);
   return (
-    <motion.div layout="position" transition={LAYOUT_SPRING} className="tile">
+    <motion.div
+      layout="position"
+      transition={LAYOUT_SPRING}
+      className={cn('tile touch-none', dragging && 'opacity-40')}
+      style={cell ? { gridColumn: cell.col + 1, gridRow: cell.row + 1 } : undefined}
+      onPointerDown={(e) => beginPointer(e, 'add:' + containerId, e.currentTarget, containerId)}
+    >
       <button
         onClick={(e) => openAddMenu(e.currentTarget)}
         aria-haspopup="menu"
-        className="tile-box glass flex items-center justify-center bg-white/10 text-white/80 transition-[transform,background] duration-200 hover:scale-[1.05] hover:bg-white/20 active:scale-95"
+        className="tile-box glass add-tile flex items-center justify-center text-white/90 transition-[transform,background] duration-200 hover:scale-[1.05] hover:text-white active:scale-95"
         style={{ borderRadius: 'var(--radius)' }}
         aria-label={t('desk.add')}
       >
