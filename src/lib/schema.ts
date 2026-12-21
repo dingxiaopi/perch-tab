@@ -5,9 +5,9 @@
  * 新标签页一旦因为坏数据崩溃，每次打开都会白屏——所以读入时一律「尽量修复，修不了就丢弃」，
  * 永远不让非法结构进入 store。
  */
+import { isWidgetKind } from './widgetData';
 import {
   TILE_SIZES,
-  WIDGET_KINDS,
   WIDGET_SKINS,
   type Cell,
   type DesktopItem,
@@ -79,8 +79,9 @@ function sanitizeFolder(v: Obj, ids: Set<string>): FolderItem | null {
 }
 
 function sanitizeWidget(v: Obj, ids: Set<string>): WidgetItem | null {
-  const kind = v.kind as WidgetItem['kind'];
-  if (!WIDGET_KINDS.includes(kind)) return null;
+  // 不认识的组件可能来自更新的版本。丢掉它，同步时会连别的设备上的也删掉
+  const { kind } = v;
+  if (!isWidgetKind(kind)) return null;
   const size = TILE_SIZES.includes(v.size as TileSize) ? (v.size as TileSize) : '2x2';
   // 便签的内容按组件 id 存储，id 合法时必须原样保留
   const widget: WidgetItem = { id: freshId(v.id, ids, 'w'), type: 'widget', kind, size };
@@ -90,8 +91,7 @@ function sanitizeWidget(v: Obj, ids: Set<string>): WidgetItem | null {
     widget.surface = v.surface;
   if (typeof v.radius === 'number' && Number.isFinite(v.radius) && v.radius >= 0 && v.radius <= 36)
     widget.radius = v.radius;
-  if (!['almanac', 'notes', 'weather'].includes(kind))
-    widget.skin = WIDGET_SKINS.find((s) => s === v.skin);
+  widget.skin = WIDGET_SKINS.find((s) => s === v.skin);
   return widget;
 }
 

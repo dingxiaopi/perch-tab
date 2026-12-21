@@ -78,8 +78,10 @@ The repo ships with a [GitHub Pages workflow](.github/workflows/pages.yml). Push
 - **Widget appearance** Right-click a card and choose "Customize widget" to preview and save its name, corner radius and material. Six gradient color schemes are available, and Countdowns and Holidays cards can change color too. Weather, Notes and Almanac keep their own backgrounds.
 - **To-dos and notes** Star a task in the to-do details to keep important unfinished tasks at the top. After deleting a to-do, clearing completed ones or deleting a countdown, click "Undo" within 5 seconds. Drag a note by its top edge, and click the top-right corner to expand it.
 - **Widgets**: Weather, calendar (with lunar dates, public holidays and almanac hints), to-do, notes, countdowns (lunar dates supported), Pomodoro, quotes, time progress, analog clock,
-  holiday schedule, almanac, end-of-workday countdown, world clock, exchange rates, trending lists (Weibo / Zhihu / Baidu / Toutiao / The Paper / Juejin / SSPAI / Bilibili / Douyin / V2EX / Hacker News / new GitHub repos), GitHub Trending and Read later, each in several sizes. **Click a widget to open its details** (hourly and 7-day forecasts, recent station temperatures and [offline city search](docs/WEATHER.md),
+  holiday schedule, almanac, end-of-workday countdown, world clock, exchange rates, trending lists (Weibo / Zhihu / Baidu / Toutiao / The Paper / Juejin / SSPAI / Bilibili / Douyin / V2EX / Hacker News / new GitHub repos), GitHub Trending, Read later, Habits and Ambient sounds, each in several sizes. **Click a widget to open its details** (hourly and 7-day forecasts, recent station temperatures and [offline city search](docs/WEATHER.md),
   a converter for exchange rates, a larger editor for to-dos and notes)
+- **Habits and ambient sounds**: Check off habits on the card or in Today and keep a streak going. Mix six sounds, set a stop timer or let them follow Pomodoro. They are generated on your device, with no network use
+- **Games**: 2048, Minesweeper, Snake and Sudoku with a daily puzzle. Add them from the Games category, or press `/` and search by name. Play with the keyboard or touch. Progress and best scores stay on the device
 - **Search**: The extension respects the browser default. Press `Tab` to switch to a site or use a prefix such as `gh ` or `yt `. The web app supports custom engines and optional Baidu suggestions. Both include local matches, direct navigation and history.
   start typing anywhere on the page to search
 - **Wallpapers**: 12 built-in flowing gradients (instant and offline), 4 animated wallpapers (flow / starfield / aurora / snowfall, generated on the fly and offline),
@@ -149,7 +151,7 @@ src/
 - **Fault tolerance**: The root, every widget and every dialog have their own error boundary. If an extension update leaves an old page unable to load a chunk, it asks you to refresh instead of going blank.
 - **Security**: Executable schemes such as `javascript:` and `data:` are blocked at input, on load and when opening links.
 
-To add a widget, write a component in `src/widgets/` that takes `WidgetProps` and register it in `registry.tsx`.
+To add a widget, run `npm run widget:new <kind>` to create and register it, then follow the [widget guide](docs/WIDGETS.en.md).
 
 To add UI text, add the key to `src/i18n/zh.ts` first, then to `en.ts` (a missing key fails the build), and use `t('key', { vars })` in code.
 Don't call `t()` directly in module-level constants (it's evaluated only once at load time); use a getter or store the key instead.

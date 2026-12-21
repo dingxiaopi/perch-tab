@@ -28,17 +28,11 @@
     ),
     #211a31eb;
 }
-.progress-card {
-  --card-glass: linear-gradient(140deg, #172843e8, #0d1528ef);
-}
 .clock-card {
   --card-glass: linear-gradient(140deg, #35445ee6, #111c30f2);
 }
 .world-card {
   --card-glass: linear-gradient(160deg, #13244dea, #263e75c9);
-}
-.fx-card {
-  --card-glass: linear-gradient(135deg, #086260ed, #072e37eb);
 }
 .hot-card {
   --card-glass: linear-gradient(125deg, #1b2035d6, #303148b5);
@@ -57,4 +51,35 @@
 }
 .wskin[data-wstyle='glass']:not([data-skin], [data-surface]) .quote-landscape {
   opacity: 1;
+}
+/* 小游戏：新数字出现、合并时弹一下 */
+@media (prefers-reduced-motion: no-preference) {
+  .game-appear {
+    animation: game-appear 0.16s 0.07s both ease-out;
+  }
+  .game-pop {
+    animation: game-pop 0.18s 0.06s both ease-out;
+  }
+  .ambient-bar {
+    animation: ambient-bar 1.1s infinite alternate ease-in-out;
+  }
+}
+@keyframes game-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+@keyframes game-pop {
+  from {
+    transform: scale(0.9);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+@keyframes ambient-bar {
+  from {
+    transform: scaleY(0.35);
+  }
 }

@@ -1,13 +1,12 @@
 /** 汇率换算：输入金额即时换算，可选择基准货币和要显示的货币。 */
 import { useState } from 'react';
-import { CURRENCIES, currencyName, flag, fmtRate, useRates } from '@/lib/fx';
-import { locale, t } from '@/i18n';
+import { locale } from '@/i18n';
 import { cn } from '@/lib/utils';
-import { useData } from '@/store/data';
+import { CURRENCIES, currencyName, flag, fmtRate, useFxSettings, useRates } from './data';
+import { t } from './messages';
 
 export default function FxPanel() {
-  const fx = useData((s) => s.fx);
-  const setFx = useData((s) => s.setFx);
+  const [fx, setFx] = useFxSettings();
   const { data, error } = useRates(fx.base);
   const [amount, setAmount] = useState('100');
   const n = Number(amount.replace(/,/g, '')) || 0;
@@ -23,13 +22,13 @@ export default function FxPanel() {
           value={amount}
           onChange={(e) => setAmount(e.target.value)}
           className="h-12 min-w-0 flex-1 rounded-[12px] bg-field px-4 text-[22px] font-semibold tabular-nums outline-none focus:ring-2 focus:ring-accent/40"
-          aria-label={t('fx.amount')}
+          aria-label={t('amount')}
         />
         <select
           value={fx.base}
           onChange={(e) => setFx({ base: e.target.value })}
           className="h-12 rounded-[12px] bg-field px-3 text-[15px] font-medium outline-none"
-          aria-label={t('fx.base')}
+          aria-label={t('base')}
         >
           {CURRENCIES.map((c) => (
             <option key={c} value={c}>
@@ -63,10 +62,10 @@ export default function FxPanel() {
           );
         })}
       </ul>
-      {error && !data && <p className="text-[12.5px] text-muted">{t('fx.unavailable')}</p>}
+      {error && !data && <p className="text-[12.5px] text-muted">{t('unavailable')}</p>}
 
       <div>
-        <h4 className="mb-2 text-[12.5px] font-medium text-muted">{t('fx.pick')}</h4>
+        <h4 className="mb-2 text-[12.5px] font-medium text-muted">{t('pick')}</h4>
         <div className="flex flex-wrap gap-1.5">
           {CURRENCIES.filter((c) => c !== fx.base).map((c) => {
             const on = fx.quotes.includes(c);
@@ -90,7 +89,7 @@ export default function FxPanel() {
         </div>
       </div>
       <p className="text-[11.5px] text-faint">
-        {t('fx.source')}
+        {t('source')}
         {data && ` · ${data.date}`}
       </p>
     </div>

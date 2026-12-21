@@ -4,7 +4,7 @@ import { Button, IconButton, Switch } from '@/components/ui/controls';
 import { SiteIcon } from '@/components/shell/SiteIcon';
 import { SITE_LIBRARY, siteName } from '@/data/sites';
 import { GRADIENTS, gradientById } from '@/data/wallpapers';
-import { WIDGETS } from '@/widgets/registry';
+import { widgetDef } from '@/widgets/registry';
 import { t, type MessageKey } from '@/i18n';
 import { cn, uid } from '@/lib/utils';
 import { validScene, type SceneRule } from '@/lib/scenes';
@@ -47,7 +47,7 @@ const templates: Template[] = [
 function TemplateCard({ template }: { template: Template }) {
   const title = t(template.title);
   const sites = template.sites.map((name) => SITE_LIBRARY.find((s) => s.name === name)!);
-  const widgets = template.widgets.map((kind) => WIDGETS[kind]);
+  const widgets = template.widgets.map((kind) => widgetDef(kind));
   const add = () => {
     const desk = useDesktop.getState();
     const items: DesktopItem[] = [

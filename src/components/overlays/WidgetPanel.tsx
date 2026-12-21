@@ -1,17 +1,17 @@
 import { useChoiceStrip } from '@/components/ui/useChoiceStrip';
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { Loader2, MapPin } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { cityKey, useData } from '@/store/data';
 import { t } from '@/i18n';
 import type { WidgetKind } from '@/store/types';
 import { useUI } from '@/store/ui';
-import { WIDGETS } from '@/widgets/registry';
+import { widgetDef } from '@/widgets/registry';
 
 /** 组件详情：单击组件后打开，内容由各组件的 panel 提供 */
 export function WidgetPanel({ kind, id }: { kind: WidgetKind; id: string }) {
   const close = useUI((s) => s.closeModal);
-  const def = WIDGETS[kind];
+  const def = widgetDef(kind);
   const Panel = def.panel;
   const Icon = def.icon;
   if (!Panel) return null;
@@ -38,9 +38,22 @@ export function WidgetPanel({ kind, id }: { kind: WidgetKind; id: string }) {
         }
       >
         <Panel id={id} />
+        <FocusWhenReady />
       </Suspense>
     </Modal>
   );
+}
+
+/** 面板按需加载，可能比弹窗晚到。到了再把焦点交给它标记的位置，打开就能打字或操作 */
+function FocusWhenReady() {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    const dialog = ref.current?.closest('[role="dialog"]');
+    const focused = document.activeElement;
+    if (dialog && (focused === dialog || !dialog.contains(focused)))
+      dialog.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
+  }, []);
+  return <span ref={ref} hidden />;
 }
 
 function Favorites({ compact = false }: { compact?: boolean }) {

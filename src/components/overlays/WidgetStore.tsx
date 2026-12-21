@@ -192,17 +192,6 @@ function WidgetCard({
   const drag = (e: React.PointerEvent<HTMLButtonElement>) =>
     beginWidgetDrag(e, group, createItem(), add);
   const Comp = def.component;
-  const sample = [
-    'weather',
-    'todo',
-    'notes',
-    'fx',
-    'reading',
-    'hot',
-    'trending',
-    'custom',
-    'countdown',
-  ].includes(def.kind);
   return (
     <article
       aria-label={def.name}
@@ -216,7 +205,7 @@ function WidgetCard({
         )}
         style={{ background: def.tint }}
       >
-        {sample && (
+        {def.sample && (
           <span className="absolute left-3 top-2 rounded-md bg-black/30 px-1.5 py-0.5 text-[10px] font-medium text-white">
             {t('add.sample')}
           </span>

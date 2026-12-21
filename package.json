@@ -1,6 +1,6 @@
 {
   "name": "perch-tab",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "private": true,
   "description": "栖点 Perch — 一个精致、本地优先的浏览器新标签页",
   "license": "MIT",
@@ -22,6 +22,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
+    "widget:new": "node scripts/new-widget.mjs",
     "format": "prettier --write .",
     "test:e2e": "playwright test"
   },

@@ -20,6 +20,7 @@ import { merge3, type OnConflict } from '@/lib/merge3';
 import { snapshotBeforeChange } from '@/lib/snapshots';
 import { decodeChunks, encodeChunks, fingerprint, stableStringify } from '@/lib/syncCodec';
 import { uid } from '@/lib/utils';
+import { applySyncedWidgetData, syncedWidgetData } from '@/lib/widgetData';
 import { sanitizeData, useData } from './data';
 import { useDesktop } from './desktop';
 import { sanitizeSettings, useSettings, type Settings } from './settings';
@@ -145,6 +146,7 @@ function snapshot(ns: Namespace): unknown {
         fx: d.fx,
         hot: d.hot,
         hotByWidget: d.hotByWidget,
+        widgetData: syncedWidgetData(d.widgetData),
       };
     }
   }
@@ -170,9 +172,14 @@ function apply(ns: Namespace, value: unknown, silent: boolean) {
     case 'settings':
       useSettings.getState().patch(sanitizeSettings(value));
       return;
-    case 'data':
-      useData.setState(sanitizeData(value, useData.getState()));
+    case 'data': {
+      const current = useData.getState();
+      const data = sanitizeData(value, current);
+      if (data.widgetData)
+        data.widgetData = applySyncedWidgetData(current.widgetData, data.widgetData);
+      useData.setState(data);
       return;
+    }
   }
 }
 
@@ -467,7 +474,8 @@ export class CloudSync {
             s.zones !== p.zones ||
             s.fx !== p.fx ||
             s.hotByWidget !== p.hotByWidget ||
-            s.hot !== p.hot) &&
+            s.hot !== p.hot ||
+            s.widgetData !== p.widgetData) &&
           this.schedule('data'),
       ),
       this.area.onChanged((keys) => {

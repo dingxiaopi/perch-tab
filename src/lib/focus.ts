@@ -41,6 +41,15 @@ export function startFocus(minutes: number, projectId?: string) {
   return true;
 }
 
+/** 专注开始或停止（暂停、结束、转入休息）时回调 */
+export function watchFocus(run: (focusing: boolean) => void) {
+  const focusing = (p: PomodoroState) => p.mode === 'focus' && p.endAt !== null;
+  return useData.subscribe((s, p) => {
+    const now = focusing(s.pomodoro);
+    if (now !== focusing(p.pomodoro)) run(now);
+  });
+}
+
 // Keep one clock per page even when no timer tile is mounted (minimal mode, new layouts).
 export function useFocusClock() {
   const endAt = useData((s) => s.pomodoro.endAt);

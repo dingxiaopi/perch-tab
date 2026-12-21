@@ -27,6 +27,7 @@ import { useSubscribedEvents } from '@/store/calendars';
 import { markRead } from '@/store/reading';
 import { useUI } from '@/store/ui';
 import { addQuickTodo, sortedTodos } from '@/store/widgetActions';
+import HabitsToday from '@/widgets/habit/Today';
 import { useCalendarEvents } from '@/widgets/useCalendarEvents';
 
 const shiftDay = (day: string, n: number) => {
@@ -89,6 +90,7 @@ export default function Today() {
               ))}
             </ul>
           </section>
+          <HabitsToday />
         </div>
         <div className="min-w-0 space-y-5 rounded-2xl bg-card p-4">
           <CurrentProject />

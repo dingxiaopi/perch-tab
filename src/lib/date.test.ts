@@ -1,5 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
-import { computeProgress } from '@/widgets/Progress';
+import { computeProgress } from '@/widgets/progress/data';
 import {
   daysUntil,
   ensureLunar,

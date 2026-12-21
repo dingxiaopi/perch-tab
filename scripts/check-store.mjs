@@ -4,6 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { copyFile, cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 
+import { checkSite } from './check-site.mjs';
+
 const pkg = JSON.parse(await readFile('package.json', 'utf8'));
 const version = pkg.version;
 assert.match(version, /^\d+\.\d+\.\d+$/, 'Store releases need a numeric version');
@@ -83,17 +85,8 @@ assert.doesNotMatch(
 for (const file of files.filter((f) => f.endsWith('.html')))
   assert.doesNotMatch(read(file).toString(), /<script[^>]+src=["'](?:https?:)?\/\//i);
 for (const dir of ['dist-site', 'dist-public']) {
-  assert.deepEqual(await readFile(dir + '/privacy/index.html'), read('privacy/index.html'));
-  const guide = await readFile(dir + '/guide/index.html', 'utf8');
-  const home = await readFile(dir + '/index.html', 'utf8');
-  assert.match(guide, /id="feedback"/);
-  const latest = /id="updates"[\s\S]*?<small>v([\d.]+)\s/.exec(guide)?.[1];
-  assert.equal(latest, version, `${dir}: update the latest changelog entry`);
-  assert.ok(home.includes(`栖点 Perch · v${version}<`), `${dir}: incorrect footer version`);
-  assert.doesNotMatch(home, /__ZIP__|__VERSION__/);
+  await checkSite(dir, version, read('privacy/index.html'));
 }
-assert.doesNotMatch(await readFile('dist-public/index.html', 'utf8'), /\.zip|开发者模式/);
-assert.ok(!(await readdir('dist-public', { recursive: true })).some((f) => f.endsWith('.zip')));
 const bytes = await readFile(zip);
 assert.deepEqual(await readFile('dist-site/' + filename), bytes);
 const out = 'release/chrome-' + version;

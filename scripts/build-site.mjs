@@ -1,5 +1,6 @@
 import { copyFile, cp, readFile } from 'node:fs/promises';
 import { build } from 'vite';
+import { checkSite } from './check-site.mjs';
 
 const { name, version } = JSON.parse(await readFile('package.json', 'utf8'));
 const zip = `${name}-${version}-chrome.zip`;
@@ -33,3 +34,4 @@ await build({
 await build({ base: './', build: { outDir: outDir + '/app' } });
 await cp('src/public/privacy', outDir + '/privacy', { recursive: true });
 if (!hosted) await copyFile(`.output/${zip}`, `${outDir}/${zip}`);
+await checkSite(outDir, version, await readFile('src/public/privacy/index.html'));

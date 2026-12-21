@@ -9,6 +9,7 @@ import { sanitizeByDefaults } from '@/lib/schema';
 import { nextDue, TODO_REPEATS, type ParsedTodo, type TodoRepeat } from '@/lib/todoInput';
 import { readReadingList, type ReadingItem } from '@/lib/reading';
 import { uid } from '@/lib/utils';
+import { readWidgetData, type WidgetData } from '@/lib/widgetData';
 import { persistStorage, reportHydration } from './storage';
 import { syncAcrossTabs } from './sync';
 import { getLang, t } from '@/i18n';
@@ -129,6 +130,8 @@ export interface DataStore {
   feedChoices: Record<string, string>;
   /** 「自定义数据」组件的地址和字段，按组件 id 存。地址可能有令牌，不参与云同步 */
   customWidgets: Record<string, CustomConfig>;
+  /** 新规范组件的配置，通过 useWidgetConfig 读写 */
+  widgetData: WidgetData;
   /** 稍后读只保存在本机，不加入浏览器云同步。 */
   reading: ReadingItem[];
 
@@ -245,6 +248,7 @@ export const useData = create<DataStore>()(
       reading: [],
       feedChoices: {},
       customWidgets: {},
+      widgetData: {},
       hotByWidget: {},
       setHot: (id, p) =>
         set((s) => ({ hotByWidget: { ...s.hotByWidget, [id]: { ...hotFor(s, id), ...p } } })),
@@ -408,6 +412,7 @@ export function sanitizeData(input: unknown, current: DataStore): Partial<DataSt
         return config ? [[id, config]] : [];
       }),
     );
+  if (p.widgetData) p.widgetData = readWidgetData(p.widgetData);
   if (p.feedChoices)
     p.feedChoices = Object.fromEntries(
       Object.entries(p.feedChoices).filter(([, v]) => typeof v === 'string'),

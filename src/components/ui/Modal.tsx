@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useId, useRef, type ReactNode } from 'react';
-import { AnimatePresence, m as motion, useIsPresent } from 'motion/react';
+import { AnimatePresence, m as motion, useIsPresent, PresenceContext } from 'motion/react';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { t } from '@/i18n';
@@ -81,7 +81,11 @@ export function Modal({
             </button>
           </div>
         )}
-        {children}
+        {/*
+         * 内容里的动画元素不参与弹窗的退场等待。否则动画引擎加载较晚时，分段按钮的滑块
+         * 会让退场一直不结束，透明的弹窗留在页面上挡住桌面。回归测试见 e2e/rest.spec.ts。
+         */}
+        <PresenceContext.Provider value={null}>{children}</PresenceContext.Provider>
       </motion.div>
     </motion.div>
   );

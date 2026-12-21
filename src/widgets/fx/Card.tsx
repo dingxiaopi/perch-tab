@@ -1,11 +1,12 @@
 /** 汇率：以一种货币为基准，显示几种常用货币的参考汇率。 */
 import { ArrowRightLeft, RefreshCw } from 'lucide-react';
-import { t } from '@/i18n';
-import { currencyName, flag, fmtRate, useRates, type Rates } from '@/lib/fx';
 import { cn } from '@/lib/utils';
-import { useData } from '@/store/data';
-import type { WidgetProps } from './registry';
-import { WidgetShell } from './shell';
+import type { WidgetProps } from '../define';
+import { WidgetShell } from '../shell';
+import { currencyName, flag, fmtRate, useFxSettings, useRates, type Rates } from './data';
+import { t } from './messages';
+
+const GLASS = 'linear-gradient(135deg, #086260ed, #072e37eb)';
 
 export default function Fx({ cols, rows, preview }: WidgetProps) {
   if (preview) {
@@ -31,7 +32,7 @@ export default function Fx({ cols, rows, preview }: WidgetProps) {
   return <LiveRates cols={cols} rows={rows} />;
 }
 function LiveRates({ cols, rows }: { cols: number; rows: number }) {
-  const fx = useData((s) => s.fx);
+  const [fx] = useFxSettings();
   const { data, error } = useRates(fx.base);
   return <RatesFace cols={cols} rows={rows} fx={fx} data={data} error={error} />;
 }
@@ -53,7 +54,7 @@ function RatesFace({
   const quotes = fx.quotes.filter((q) => q !== fx.base).slice(0, wide ? 6 : rows >= 4 ? 8 : 4);
 
   return (
-    <WidgetShell className="fx-card flex flex-col px-3.5 py-2.5">
+    <WidgetShell glass={GLASS} className="flex flex-col px-3.5 py-2.5">
       <div className="flex items-center gap-1.5 border-b border-[var(--w-line)] pb-1 text-[11px] text-[var(--w-muted)]">
         <span className="text-[14px]">{flag(fx.base)}</span>
         <span className="shrink-0 text-[13px] font-bold text-[var(--w-fg)]">1 {fx.base}</span>
@@ -64,7 +65,7 @@ function RatesFace({
       </div>
       {!data ? (
         <div className="flex flex-1 items-center justify-center text-[12px] text-[var(--w-muted)]">
-          {error ? t('fx.unavailable') : <RefreshCw size={16} className="animate-spin" />}
+          {error ? t('unavailable') : <RefreshCw size={16} className="animate-spin" />}
         </div>
       ) : (
         <>

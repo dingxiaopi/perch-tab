@@ -1,6 +1,7 @@
 /** 汇率：Frankfurter（欧洲央行参考汇率，工作日更新，免费、无需 key、支持 CORS）。 */
-import { useFeed } from './feed';
+import { useFeed } from '@/lib/feed';
 import { locale } from '@/i18n';
+import { useData } from '@/store/data';
 
 /** Frankfurter 支持的货币 */
 export const CURRENCIES = [
@@ -110,4 +111,9 @@ export function useRates(base: string) {
     },
     TTL,
   );
+}
+
+/** 沿用旧版的存储字段和同步行为，已有用户不需要迁移 */
+export function useFxSettings() {
+  return [useData((s) => s.fx), useData((s) => s.setFx)] as const;
 }

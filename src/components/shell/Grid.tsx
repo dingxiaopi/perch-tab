@@ -17,7 +17,7 @@ import {
   type WidgetItem,
 } from '@/store/types';
 import { useUI } from '@/store/ui';
-import { hasDetail, openWidget, WIDGETS, widgetRadius } from '@/widgets/registry';
+import { hasDetail, openWidget, widgetDef, widgetRadius } from '@/widgets/registry';
 import { deleteItem, itemMenu, openUrl } from './actions';
 import { beginPointer } from './drag';
 import { ErrorBoundary, retry } from '@/components/ui/ErrorBoundary';
@@ -183,7 +183,7 @@ const Tile = memo(function Tile({
   const isSelected = useUI((s) => selectable && s.selected.includes(item.id));
   const showLabels = useSettings((s) => s.showLabels);
   const { cols, rows } = parseSize(itemSize(item));
-  const label = item.type === 'widget' ? item.name || WIDGETS[item.kind].name : item.name;
+  const label = item.type === 'widget' ? item.name || widgetDef(item.kind).name : item.name;
   const delay = `${-((hashString(item.id) % 300) / 1000)}s`;
 
   const placement = {
@@ -414,8 +414,9 @@ const WIDGET_INTERACTIVE =
   'input, textarea, select, button, a, [contenteditable="true"], [data-no-open]';
 
 function WidgetTile({ widget, editing }: { widget: WidgetItem; editing: boolean }) {
-  const def = WIDGETS[widget.kind];
+  const def = widgetDef(widget.kind);
   const style = useSettings((s) => widget.surface ?? s.widgetStyle);
+  const skin = def.skins === false ? undefined : widget.skin;
   const { cols, rows } = parseSize(widget.size);
   const Comp = def.component;
   // 单击打开详情（iTab 的交互）；拖拽结束后的 click 已被拖拽引擎吞掉
@@ -424,10 +425,10 @@ function WidgetTile({ widget, editing }: { widget: WidgetItem; editing: boolean 
   return (
     <div
       className={cn('wskin size-full', openable && 'cursor-pointer')}
-      data-wstyle={widget.skin ? 'glass' : style}
-      data-skin={widget.skin}
+      data-wstyle={skin ? 'glass' : style}
+      data-skin={skin}
       data-surface={widget.surface}
-      style={{ zoom: 'var(--widget-scale)', ...skinStyle(widget.skin) }}
+      style={{ zoom: 'var(--widget-scale)', ...skinStyle(skin) }}
       role={openable ? 'button' : undefined}
       tabIndex={openable ? 0 : undefined}
       aria-label={openable ? widget.name || def.name : undefined}

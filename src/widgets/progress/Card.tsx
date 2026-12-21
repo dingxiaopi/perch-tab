@@ -1,63 +1,11 @@
 import { useId } from 'react';
 import { useSettings } from '@/store/settings';
 import { useNow } from '@/lib/hooks';
-import type { WidgetProps } from './registry';
-import { WidgetShell } from './shell';
-import { t } from '@/i18n';
+import type { WidgetProps } from '../define';
+import { WidgetShell } from '../shell';
+import { computeProgress, type Bar } from './data';
 
-interface Bar {
-  label: string;
-  pct: number;
-  detail: string;
-  color: [string, string];
-}
-
-export function computeProgress(now: Date, weekStartsMonday = true): Bar[] {
-  const y = now.getFullYear();
-  const m = now.getMonth();
-  const dayStart = new Date(y, m, now.getDate());
-  const dayPct = (now.getTime() - dayStart.getTime()) / 86400000;
-
-  const minutesLeft = 1440 - now.getHours() * 60 - now.getMinutes();
-  const dow = (now.getDay() - (weekStartsMonday ? 1 : 0) + 7) % 7;
-  const weekPct = (dow + dayPct) / 7;
-
-  const daysInMonth = new Date(y, m + 1, 0).getDate();
-  const monthPct = (now.getDate() - 1 + dayPct) / daysInMonth;
-
-  const yearStart = new Date(y, 0, 1).getTime();
-  const yearEnd = new Date(y + 1, 0, 1).getTime();
-  const yearPct = (now.getTime() - yearStart) / (yearEnd - yearStart);
-  const dayOfYear = Math.floor((dayStart.getTime() - yearStart) / 86400000) + 1;
-  const daysInYear = Math.round((yearEnd - yearStart) / 86400000);
-
-  return [
-    {
-      label: t('progress.today'),
-      pct: dayPct,
-      detail: t('progress.left', { h: Math.floor(minutesLeft / 60), m: minutesLeft % 60 }),
-      color: ['#ffb347', '#ff7152'],
-    },
-    {
-      label: t('progress.week'),
-      pct: weekPct,
-      detail: t('progress.dayOf', { n: dow + 1, total: 7 }),
-      color: ['#43e97b', '#2bc88f'],
-    },
-    {
-      label: t('progress.month'),
-      pct: monthPct,
-      detail: t('progress.dayOf', { n: now.getDate(), total: daysInMonth }),
-      color: ['#4facfe', '#548fff'],
-    },
-    {
-      label: `${y}`,
-      pct: yearPct,
-      detail: t('progress.dayOf', { n: dayOfYear, total: daysInYear }),
-      color: ['#c471f5', '#986eff'],
-    },
-  ];
-}
+const GLASS = 'linear-gradient(140deg, #172843e8, #0d1528ef)';
 
 export default function Progress({ cols }: WidgetProps) {
   const now = useNow(60_000);
@@ -67,7 +15,7 @@ export default function Progress({ cols }: WidgetProps) {
 
   if (wide) {
     return (
-      <WidgetShell className="progress-card grid grid-cols-4 px-2">
+      <WidgetShell glass={GLASS} className="grid grid-cols-4 px-2">
         {bars.map((b) => (
           <Gauge key={b.label} bar={b} />
         ))}
@@ -76,7 +24,7 @@ export default function Progress({ cols }: WidgetProps) {
   }
 
   return (
-    <WidgetShell className="progress-card flex flex-col justify-evenly px-3.5 py-1">
+    <WidgetShell glass={GLASS} className="flex flex-col justify-evenly px-3.5 py-1">
       {bars.map((b, i) => (
         <div key={b.label}>
           <div className="mb-0.5 flex items-baseline justify-between text-[11.5px]">

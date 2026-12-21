@@ -1,0 +1,38 @@
+import { widgetMessages } from '../define';
+
+export const t = widgetMessages({
+  zh: {
+    name: '2048',
+    desc: '滑动合并相同的数字，看看能走多远',
+    score: '得分',
+    best: '最高分',
+    restart: '新游戏',
+    undo: '撤销',
+    over: '没有可走的格子了',
+    overDetail: '本局得分 {n}',
+    win: '达成 2048！',
+    winDetail: '还可以继续挑战更大的数字',
+    keepGoing: '继续玩',
+    hint: '按方向键或 WASD，也可以在棋盘上滑动。进度自动保存。',
+    board: '2048 棋盘，最大数字 {max}，得分 {score}',
+    play: '点开继续',
+    start: '点开开始',
+  },
+  en: {
+    name: '2048',
+    desc: 'Slide and merge matching numbers',
+    score: 'Score',
+    best: 'Best',
+    restart: 'New game',
+    undo: 'Undo',
+    over: 'No moves left',
+    overDetail: 'You scored {n}',
+    win: 'You made 2048!',
+    winDetail: 'Keep going for an even bigger tile',
+    keepGoing: 'Keep going',
+    hint: 'Use the arrow keys or WASD, or swipe on the board. Progress is saved.',
+    board: '2048 board, highest tile {max}, score {score}',
+    play: 'Continue',
+    start: 'Play',
+  },
+});

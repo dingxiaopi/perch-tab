@@ -31,7 +31,29 @@ export default tseslint.config(
   {
     files: ['**/*.{ts,tsx}'],
     rules: {
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
+      ],
+    },
+  },
+  {
+    // 新规范的组件：请求和存储只能写在 data.ts，见 docs/WIDGETS.md
+    files: ['src/widgets/*/**/*.{ts,tsx}'],
+    ignores: ['src/widgets/panels/**', 'src/widgets/*/data.ts', '**/*.test.ts'],
+    rules: {
+      'no-restricted-globals': [
+        'error',
+        ...['fetch', 'localStorage', 'sessionStorage', 'indexedDB', 'XMLHttpRequest'].map(
+          (name) => ({ name, message: '请求和存储请写在组件的 data.ts 里。' }),
+        ),
+      ],
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: '@/store/data', message: '请用 useWidgetConfig 读写组件配置。' }],
+        },
+      ],
     },
   },
 );

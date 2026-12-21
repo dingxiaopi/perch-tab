@@ -1,8 +1,18 @@
 # Contributing
 
+[简体中文](CONTRIBUTING.zh.md)
+
 ## Setup
 
 Use Node.js 24 and npm, then run `npm ci` and `npm run dev`.
+
+## Adding a widget
+
+Run `npm run widget:new <kind>` to create a working widget, then follow the
+[widget guide](docs/WIDGETS.en.md). Local widgets can go straight to a pull
+request. For widgets that use the network, open a
+[widget proposal](https://github.com/dingxiaopi/perch-tab/issues/new?template=widget_proposal.yml)
+first.
 
 ## Changes
 

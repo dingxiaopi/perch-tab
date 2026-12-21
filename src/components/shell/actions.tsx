@@ -33,7 +33,7 @@ import { useDesktop } from '@/store/desktop';
 import { useSettings } from '@/store/settings';
 import type { DesktopItem, FolderItem, SiteItem, TileSize, WidgetItem } from '@/store/types';
 import { useUI, type MenuEntry } from '@/store/ui';
-import { hasDetail, openWidget, WIDGETS } from '@/widgets/registry';
+import { hasDetail, openWidget, widgetDef } from '@/widgets/registry';
 import { t } from '@/i18n';
 import { isExtension } from '@/lib/utils';
 import { BUILTIN_ENGINES, buildSearchUrl, type SearchEngine } from '@/lib/search';
@@ -81,7 +81,7 @@ export function deleteItem(id: string) {
   const removed = desk.removeItem(id);
   if (!removed) return;
   const name =
-    removed.type === 'widget' ? removed.name || WIDGETS[removed.kind].name : removed.name;
+    removed.type === 'widget' ? removed.name || widgetDef(removed.kind).name : removed.name;
   useUI.getState().toast(t('common.deleted', { name }), {
     label: t('common.undo'),
     run: () => useDesktop.getState().undo(),
@@ -233,7 +233,7 @@ export function dissolveFolder(folderId: string) {
 }
 
 export function widgetMenu(w: WidgetItem): MenuEntry[] {
-  const def = WIDGETS[w.kind];
+  const def = widgetDef(w.kind);
   const extra = def.menu?.() ?? [];
   return [
     ...(hasDetail(def)
@@ -251,18 +251,22 @@ export function widgetMenu(w: WidgetItem): MenuEntry[] {
       icon: <Palette size={ICON} />,
       onSelect: () => useUI.getState().openModal({ type: 'widgetStyle', id: w.id }),
     },
-    {
-      type: 'sizes',
-      label: t('common.size'),
-      value: w.size,
-      options: def.sizes,
-      onSelect: (size: TileSize) => {
-        if (size === w.size) return;
-        const desk = useDesktop.getState();
-        desk.checkpoint();
-        desk.updateItem<WidgetItem>(w.id, { size });
-      },
-    },
+    ...(def.sizes.length
+      ? [
+          {
+            type: 'sizes',
+            label: t('common.size'),
+            value: w.size,
+            options: def.sizes,
+            onSelect: (size: TileSize) => {
+              if (size === w.size) return;
+              const desk = useDesktop.getState();
+              desk.checkpoint();
+              desk.updateItem<WidgetItem>(w.id, { size });
+            },
+          } satisfies MenuEntry,
+        ]
+      : []),
     { type: 'separator' },
     ...moveToEntries(w),
     { type: 'separator' },

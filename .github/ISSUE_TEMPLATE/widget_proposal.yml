@@ -1,0 +1,50 @@
+name: 组件提案 Widget proposal
+description: 提议一个新组件。联网组件请先在这里确认，再写代码。Propose a new widget. Please do this before coding a networked widget.
+title: '[组件] '
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        规则见[组件规范](https://github.com/dingxiaopi/perch-tab/blob/main/docs/WIDGETS.md)。纯本地的组件也可以直接提交 PR。
+        See the [widget guide](https://github.com/dingxiaopi/perch-tab/blob/main/docs/WIDGETS.en.md). Local widgets can also go straight to a pull request.
+  - type: textarea
+    id: purpose
+    attributes:
+      label: 它解决什么问题 Purpose
+      description: 卡片上显示什么，点开后能做什么。What the card shows and what the detail view does.
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: 是否联网 Network access
+      options:
+        - 纯本地 Local only
+        - 需要联网 Uses the network
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: 数据来源 Data source
+      description: 联网组件必填：接口地址、使用条款链接、是否需要密钥、是否支持 CORS、会发送哪些信息。For networked widgets, list the API address, terms, key and CORS requirements, and what data is sent.
+    validations:
+      required: false
+  - type: textarea
+    id: saved
+    attributes:
+      label: 保存的数据 Saved data
+      description: 会保存什么，是否包含私密内容。What is saved, and whether any of it is private.
+    validations:
+      required: false
+  - type: dropdown
+    id: author
+    attributes:
+      label: 由谁实现 Implementation
+      options:
+        - 我来写并维护 I will build and maintain it
+        - 我来写，需要有人维护 I will build it, but it needs a maintainer
+        - 只是提议 Just an idea
+    validations:
+      required: true
