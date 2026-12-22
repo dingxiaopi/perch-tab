@@ -110,14 +110,30 @@ function analyze(img: HTMLImageElement): { thumb?: string; luminance?: number; h
   }
 }
 
-function saveSnapshot(bg: string) {
+interface Tone {
+  key: string;
+  light: boolean;
+  hue?: number;
+}
+
+function saveSnapshot(bg: string, tone?: Tone) {
   try {
     localStorage.setItem(
       'lifetab:snapshot',
-      JSON.stringify({ bg, theme: document.documentElement.dataset.theme }),
+      JSON.stringify({ bg, theme: document.documentElement.dataset.theme, tone }),
     );
   } catch {
     /* noop */
+  }
+}
+
+/** 上次算好的明暗和主色。上传的图片不会变，不必每次开标签页都解码整张原图 */
+function savedTone(key: string): Tone | undefined {
+  try {
+    const tone = JSON.parse(localStorage.getItem('lifetab:snapshot') ?? 'null')?.tone;
+    if (tone?.key === key && typeof tone.light === 'boolean') return tone;
+  } catch {
+    /* 快照损坏时重新分析 */
   }
 }
 
@@ -199,11 +215,19 @@ export function WallpaperBackdrop({
         try {
           const img = await preload(r.image);
           if (!alive) return;
-          const a = analyze(img);
-          hue = a.hue;
-          if (a.luminance !== undefined) light = a.luminance > 0.62;
-          if (!onPreview)
-            saveSnapshot(a.thumb ? `center / cover no-repeat url("${a.thumb}")` : '#111');
+          const saved = wallpaper.type === 'upload' && !onPreview ? savedTone(key) : undefined;
+          if (saved) {
+            ({ light, hue } = saved);
+          } else {
+            const a = analyze(img);
+            hue = a.hue;
+            if (a.luminance !== undefined) light = a.luminance > 0.62;
+            if (!onPreview)
+              saveSnapshot(
+                a.thumb ? `center / cover no-repeat url("${a.thumb}")` : '#111',
+                a.thumb ? { key, light, hue } : undefined,
+              );
+          }
         } catch {
           if (!alive) return;
           if (onPreview) {

@@ -894,6 +894,8 @@ export const en: Messages = {
   'wind.W': 'W',
   'wind.NW': 'NW',
   'set.tempUnit': 'Temperature unit',
+  'todo.moreDone': '{n} more completed',
+  'todo.showMoreDone': 'Show more ({n} left)',
   'todo.doneCount': '{n} completed',
   'notes.chars': '{n} characters',
   'widget.holiday.name': 'Holidays',

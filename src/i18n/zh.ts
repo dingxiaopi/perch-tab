@@ -892,6 +892,8 @@ export const zh = {
   'wind.W': '西风',
   'wind.NW': '西北风',
   'set.tempUnit': '温度单位',
+  'todo.moreDone': '还有 {n} 项已完成',
+  'todo.showMoreDone': '显示更多（还有 {n} 项）',
   'todo.doneCount': '已完成 {n} 项',
   'notes.chars': '{n} 字',
   'widget.holiday.name': '节假日倒计时',

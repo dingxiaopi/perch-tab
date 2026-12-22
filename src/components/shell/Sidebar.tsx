@@ -283,7 +283,7 @@ function ActivePill({
     const el = navRef.current?.querySelector<HTMLElement>('[aria-current="page"]');
     if (!el) return;
     const measure = () => setBox({ y: el.offsetTop, h: el.offsetHeight });
-    measure();
+    // 观察开始时会在布局后回调一次，不必在切换分组的瞬间强制布局
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     // 首次定位不做动画，之后的切换才滑动
