@@ -6,6 +6,7 @@ import { markRead, openReading } from '@/store/reading';
 import { useSettings } from '@/store/settings';
 import type { WidgetProps } from './registry';
 import { WidgetShell } from './shell';
+import { useGrowingList } from './useGrowingList';
 
 export default function Reading({ preview, cols }: WidgetProps) {
   const saved = useData((s) => s.reading);
@@ -17,6 +18,7 @@ export default function Reading({ preview, cols }: WidgetProps) {
         { title: t('reading.sample3'), url: 'https://example.net' },
       ]
     : saved.filter((x) => !x.read);
+  const { shown, more } = useGrowingList(items);
   return (
     <WidgetShell className="reading-card paper-card flex flex-col px-2 py-2.5">
       <div className="flex shrink-0 items-center gap-1 px-1 pb-1.5">
@@ -39,7 +41,7 @@ export default function Reading({ preview, cols }: WidgetProps) {
       </div>
       {items.length ? (
         <ul data-scroll className="scroll-thin min-h-0 flex-1 overflow-y-auto overscroll-contain">
-          {items.map((item) => (
+          {shown.map((item) => (
             <li
               key={item.url}
               className="flex h-[33.333%] min-h-[34px] max-h-10 items-center gap-1 border-t border-[var(--w-line)] pl-1.5 pr-1 hover:bg-[var(--w-soft)]"
@@ -70,6 +72,7 @@ export default function Reading({ preview, cols }: WidgetProps) {
               </button>
             </li>
           ))}
+          {more}
         </ul>
       ) : (
         <button

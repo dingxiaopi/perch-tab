@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { useData, type Todo as TodoItem } from '@/store/data';
 import type { WidgetProps } from './registry';
 import { WidgetShell } from './shell';
+import { useDoneTodos } from './useDoneTodos';
 import { t } from '@/i18n';
 
 export default function Todo({ rows, cols, preview }: WidgetProps) {
@@ -33,7 +34,8 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
   const list = useRef<HTMLUListElement>(null);
   const left = todos.filter((item) => !item.done).length;
   // 未完成在前，已完成沉底
-  const sorted = sortedTodos(todos);
+  const { done, hidden } = useDoneTodos(todos, 20);
+  const sorted = sortedTodos([...todos.filter((item) => !item.done), ...done]);
 
   const add = () => {
     const v = text.trim();
@@ -165,6 +167,11 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
             </motion.li>
           ))}
         </AnimatePresence>
+        {hidden > 0 && (
+          <li className="px-2 py-1 text-[11px] text-[var(--w-muted)]">
+            {t('todo.moreDone', { n: hidden })}
+          </li>
+        )}
         {!todos.length && (
           <li className="grid h-full place-items-center px-2 text-center text-[12px] text-[var(--w-faint)]">
             {t('todo.empty')}

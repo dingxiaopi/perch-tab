@@ -4,6 +4,7 @@ import { suggestNotify } from '@/lib/notify';
 import { TODO_REPEATS, type TodoRepeat } from '@/lib/todoInput';
 import { addQuickTodo, deleteTodos, sortedTodos } from '@/store/widgetActions';
 import { useRef, useState } from 'react';
+import { useDoneTodos } from '../useDoneTodos';
 import { useNow } from '@/lib/hooks';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { Button } from '@/components/ui/controls';
@@ -23,7 +24,7 @@ export default function TodoPanel({ id }: { id: string }) {
   }>();
   const [draft, setDraft] = useState('');
   const open = sortedTodos(todos.filter((x) => !x.done));
-  const done = todos.filter((x) => x.done);
+  const { done, hidden, showMore } = useDoneTodos(todos, 50);
   const now = useNow(60000);
   const today = ymd(now);
   const [filter, setFilter] = useState<'all' | 'today' | 'important'>('all');
@@ -217,7 +218,7 @@ export default function TodoPanel({ id }: { id: string }) {
                   size={14}
                   className={cn('transition-transform', !expanded && '-rotate-90')}
                 />
-                {t('todo.doneCount', { n: done.length })}
+                {t('todo.doneCount', { n: done.length + hidden })}
               </button>
               <button
                 onClick={() => deleteTodos()}
@@ -233,6 +234,14 @@ export default function TodoPanel({ id }: { id: string }) {
                   <Row onSchedule={schedule} key={x.id} todo={x} />
                 ))}
             </ul>
+            {expanded && hidden > 0 && (
+              <button
+                onClick={showMore}
+                className="mx-auto mt-1 block rounded-lg px-3 py-1.5 text-[12px] text-muted hover:bg-hover hover:text-fg"
+              >
+                {t('todo.showMoreDone', { n: hidden })}
+              </button>
+            )}
           </>
         )}
       </div>

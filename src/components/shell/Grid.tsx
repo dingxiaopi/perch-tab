@@ -290,12 +290,9 @@ const Tile = memo(function Tile({
 
 function SelectBadge({ selected, onClick }: { selected: boolean; onClick: () => void }) {
   return (
-    <motion.button
+    <button
       data-no-drag
       data-no-select
-      initial={{ scale: 0 }}
-      animate={{ scale: 1 }}
-      transition={{ type: 'spring', stiffness: 600, damping: 30 }}
       aria-label={t(selected ? 'desk.deselect' : 'desk.select')}
       aria-pressed={selected}
       data-on={selected || undefined}
@@ -305,34 +302,30 @@ function SelectBadge({ selected, onClick }: { selected: boolean; onClick: () => 
         onClick();
       }}
       className={cn(
-        'select-badge absolute -right-2 -top-2 z-10 flex size-[22px] items-center justify-center rounded-full shadow-[0_2px_6px_rgb(0_0_0/0.3)] transition-[background-color,opacity]',
+        'badge-in select-badge absolute -right-2 -top-2 z-10 flex size-[22px] items-center justify-center rounded-full shadow-[0_2px_6px_rgb(0_0_0/0.3)] transition-[background-color,opacity]',
         selected
           ? 'bg-accent text-white'
           : 'bg-[rgb(60_60_67/0.45)] text-transparent shadow-[0_2px_6px_rgb(0_0_0/0.3),inset_0_0_0_1.5px_rgb(255_255_255/0.85)] backdrop-blur-md hover:bg-[rgb(60_60_67/0.65)]',
       )}
     >
       <Check size={13} strokeWidth={3.2} />
-    </motion.button>
+    </button>
   );
 }
 
 function RemoveBadge({ onClick }: { onClick: () => void }) {
   return (
-    <motion.button
+    <button
       data-no-drag
-      initial={{ scale: 0 }}
-      animate={{ scale: 1 }}
-      exit={{ scale: 0 }}
-      transition={{ type: 'spring', stiffness: 600, damping: 30 }}
       aria-label={t('common.delete')}
       onClick={(e) => {
         e.stopPropagation();
         onClick();
       }}
-      className="absolute -left-2 -top-2 z-10 flex size-[22px] items-center justify-center rounded-full bg-[rgb(60_60_67/0.72)] text-white shadow-[0_2px_6px_rgb(0_0_0/0.3),inset_0_0_0_0.5px_rgb(255_255_255/0.2)] backdrop-blur-md transition-colors hover:bg-[#ff453a]"
+      className="badge-in absolute -left-2 -top-2 z-10 flex size-[22px] items-center justify-center rounded-full bg-[rgb(60_60_67/0.72)] text-white shadow-[0_2px_6px_rgb(0_0_0/0.3),inset_0_0_0_0.5px_rgb(255_255_255/0.2)] backdrop-blur-md transition-colors hover:bg-[#ff453a]"
     >
       <Minus size={13} strokeWidth={3} />
-    </motion.button>
+    </button>
   );
 }
 

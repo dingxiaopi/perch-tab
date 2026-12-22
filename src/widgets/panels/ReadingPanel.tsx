@@ -10,6 +10,7 @@ import { useData } from '@/store/data';
 import { markRead, removeReading, saveForLater } from '@/store/reading';
 import { useSettings } from '@/store/settings';
 import { SiteIcon } from '@/components/shell/SiteIcon';
+import { useGrowingList } from '../useGrowingList';
 
 export default function ReadingPanel() {
   const items = useData((s) => s.reading);
@@ -28,11 +29,12 @@ export default function ReadingPanel() {
   };
   const [filter, setFilter] = useState<'unread' | 'read' | 'all'>('all');
   const unread = items.filter((x) => !x.read).length;
-  const shown = items.filter(
+  const matched = items.filter(
     (x) =>
       (filter === 'all' || x.read === (filter === 'read')) &&
       (x.title + ' ' + x.url).toLowerCase().includes(query.trim().toLowerCase()),
   );
+  const { shown, more } = useGrowingList(matched);
   const add = () => {
     const { entries } = parseSites(draft);
     if (!entries.length) {
@@ -182,6 +184,7 @@ export default function ReadingPanel() {
             </li>
           ),
         )}
+        {more}
         {!shown.length && (
           <li className="flex flex-col items-center gap-3 py-10 text-center text-[13px] text-muted">
             <BookOpen size={26} />
