@@ -35,6 +35,20 @@ describe('repeating todos', () => {
     expect(list).toEqual([{ ...daily, nextId: undefined }]);
   });
 
+  it('records when a task was completed, and forgets it when undone', () => {
+    const list = toggleTodoIn([todo({}), daily], 'a', now);
+    expect(list[0]).toMatchObject({ done: true, doneAt: now.getTime() });
+    expect(toggleTodoIn(list, 'a', now)[0]!.doneAt).toBeUndefined();
+    const [next, finished] = toggleTodoIn([daily], 'a', now);
+    expect([next!.doneAt, finished!.doneAt]).toEqual([undefined, now.getTime()]);
+    // 旧数据没有完成时间，未完成的不该有
+    const { todos } = sanitizeData(
+      { todos: [todo({ done: true }), todo({ id: 'b', doneAt: 5 })] },
+      useData.getState(),
+    );
+    expect(todos!.map((x) => x.doneAt)).toEqual([undefined, undefined]);
+  });
+
   it('keeps a single series when the next one is already done', () => {
     let list = toggleTodoIn([daily], 'a', now);
     list = toggleTodoIn(list, list[0]!.id, now);

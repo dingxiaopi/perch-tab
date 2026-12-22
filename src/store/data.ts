@@ -25,6 +25,8 @@ export interface Todo {
   repeat?: TodoRepeat;
   /** 重复任务完成后生成的下一条；取消完成时据此收回 */
   nextId?: string;
+  /** 完成时间（毫秒）。0.9.7 之前完成的没有 */
+  doneAt?: number;
   createdAt: number;
 }
 
@@ -472,9 +474,14 @@ function readTodo(t: Todo): Todo {
       : undefined;
   const repeat = due && TODO_REPEATS.includes(t.repeat!) ? t.repeat : undefined;
   const nextId = typeof t.nextId === 'string' ? t.nextId : undefined;
-  return due === t.due && time === t.time && repeat === t.repeat && nextId === t.nextId
+  const doneAt = t.done && Number.isFinite(t.doneAt) ? t.doneAt : undefined;
+  return due === t.due &&
+    time === t.time &&
+    repeat === t.repeat &&
+    nextId === t.nextId &&
+    doneAt === t.doneAt
     ? t
-    : { ...t, due, time, repeat, nextId };
+    : { ...t, due, time, repeat, nextId, doneAt };
 }
 
 /**
@@ -491,10 +498,13 @@ export function toggleTodoIn(todos: Todo[], id: string, now = new Date()): Todo[
       .filter((x) => x !== next)
       .map((x) =>
         // 下一条已经完成或删除时，这条只恢复为普通任务，避免同一规则生成两份
-        x === todo ? { ...x, done: false, nextId: undefined, repeat: next && x.repeat } : x,
+        x === todo
+          ? { ...x, done: false, doneAt: undefined, nextId: undefined, repeat: next && x.repeat }
+          : x,
       );
   }
-  if (!todo.due || !todo.repeat) return todos.map((x) => (x === todo ? { ...x, done: true } : x));
+  const finished = { ...todo, done: true, doneAt: now.getTime() };
+  if (!todo.due || !todo.repeat) return todos.map((x) => (x === todo ? finished : x));
   const next: Todo = {
     ...todo,
     id: uid('t'),
@@ -502,7 +512,7 @@ export function toggleTodoIn(todos: Todo[], id: string, now = new Date()): Todo[
     createdAt: now.getTime(),
   };
   const out = [...todos];
-  out.splice(i, 1, next, { ...todo, done: true, nextId: next.id });
+  out.splice(i, 1, next, { ...finished, nextId: next.id });
   return out;
 }
 

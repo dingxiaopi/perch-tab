@@ -62,6 +62,7 @@ export default defineWidget({
 | `skins: false`  | 不允许换渐变配色                                                  |
 | `surfaces`      | 能单独选择的材质，默认全部。自带背景的组件填空数组                |
 | `panelWidth`    | 详情弹窗宽度，默认 560                                            |
+| `extensionOnly` | 依赖扩展接口的组件，不在网页版的组件商店里出现                    |
 | `langs: ['zh']` | 只对中文用户有意义的组件                                          |
 | `menu`          | 右键菜单里的额外操作                                              |
 | `network`       | 联网组件必填，写明来源、用途和署名                                |

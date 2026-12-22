@@ -25,12 +25,15 @@ import { t } from '@/i18n';
 import type { WidgetDef } from './define';
 import agenda from './agenda';
 import ambient from './ambient';
+import bookmarks from './bookmarks';
 import fx from './fx';
 import game2048 from './game2048';
 import habit from './habit';
 import minesweeper from './minesweeper';
 import progress from './progress';
+import project from './project';
 import snake from './snake';
+import snippets from './snippets';
 import sudoku from './sudoku';
 
 export {
@@ -330,6 +333,9 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
   },
   habit,
   agenda,
+  bookmarks,
+  snippets,
+  project,
   ambient,
   game2048,
   minesweeper,

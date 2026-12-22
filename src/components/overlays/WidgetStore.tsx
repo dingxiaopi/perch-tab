@@ -1,6 +1,6 @@
 import { Suspense, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { Check, Plus, GripVertical, Maximize2, Minimize2, ArrowLeft } from 'lucide-react';
-import { uid, cn } from '@/lib/utils';
+import { uid, cn, isExtension } from '@/lib/utils';
 import { fuzzyScore } from '@/lib/fuzzy';
 import { beginWidgetDrag } from './widgetDrag';
 import { useUI, type WidgetDrop } from '@/store/ui';
@@ -53,7 +53,10 @@ export function WidgetStore({
     wasExpanded.current = expanded;
   }, [expanded, visible]);
   const available = useMemo(
-    () => WIDGET_LIST.filter((d) => !d.langs || d.langs.includes(getLang())),
+    () =>
+      WIDGET_LIST.filter(
+        (d) => (isExtension || !d.extensionOnly) && (!d.langs || d.langs.includes(getLang())),
+      ),
     [],
   );
   const favorites = useSettings((s) => s.favorites);

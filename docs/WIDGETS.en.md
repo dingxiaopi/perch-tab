@@ -62,6 +62,7 @@ Optional fields:
 | `skins: false`  | Turns off gradient color schemes                                                                     |
 | `surfaces`      | Materials the user can pick, all by default. Use an empty array if the widget has its own background |
 | `panelWidth`    | Width of the detail dialog, 560 by default                                                           |
+| `extensionOnly` | For widgets that rely on extension APIs. Hidden from the web app’s widget store                      |
 | `langs: ['zh']` | For widgets that only make sense to Chinese users                                                    |
 | `menu`          | Extra context menu actions                                                                           |
 | `network`       | Required for networked widgets: origin, purpose and credit                                           |

@@ -25,6 +25,7 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
         due: undefined,
         time: undefined,
         repeat: undefined,
+        doneAt: undefined,
       }))
     : actual;
   // 竖长卡片放不下并排的日期，换到文字下面
