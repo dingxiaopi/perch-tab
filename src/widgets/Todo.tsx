@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
 import { Star, Check, Plus, ArrowUp, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { useData } from '@/store/data';
+import { useData, type Todo as TodoItem } from '@/store/data';
 import type { WidgetProps } from './registry';
 import { WidgetShell } from './shell';
 import { t } from '@/i18n';
@@ -26,6 +26,8 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
         repeat: undefined,
       }))
     : actual;
+  // 竖长卡片放不下并排的日期，换到文字下面
+  const stacked = cols === 2 && rows >= 4;
   const [text, setText] = useState('');
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLUListElement>(null);
@@ -109,28 +111,28 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
               >
                 {item.done && <Check size={10} strokeWidth={3.5} />}
               </button>
-              <span
-                title={item.text}
-                className={cn(
-                  'ml-0.5 min-w-0 flex-1 break-words text-[12.5px] leading-[18px] transition-colors',
-                  rows === 2 && cols === 2 && 'truncate',
-                  item.done && 'text-[var(--w-faint)] line-through',
-                )}
-              >
-                {item.text}
-              </span>
-              {item.due && !item.done && (
+              <div className="ml-0.5 min-w-0 flex-1">
                 <span
+                  title={item.text}
                   className={cn(
-                    'shrink-0 rounded px-1 text-[10px] leading-[18px]',
-                    cols === 2 && 'group-hover/row:hidden group-focus-within/row:hidden',
-                    item.due < today ? 'bg-red-500/85 text-white' : 'bg-[var(--w-field)]',
+                    'block break-words text-[12.5px] leading-[18px] transition-colors',
+                    rows === 2 && cols === 2 && 'truncate',
+                    item.done && 'text-[var(--w-faint)] line-through',
                   )}
-                  title={[item.due, item.time].filter(Boolean).join(' ')}
                 >
-                  <RepeatIcon todo={item} size={9} />{' '}
-                  {item.due < today ? t('todo.overdue') : dueLabel(item, today, cols === 2)}
+                  {item.text}
                 </span>
+                {stacked && <Due item={item} today={today} />}
+              </div>
+              {!stacked && (
+                <Due
+                  item={item}
+                  today={today}
+                  compact={cols === 2}
+                  className={cn(
+                    cols === 2 && 'group-hover/row:hidden group-focus-within/row:hidden',
+                  )}
+                />
               )}
               {!item.done && (
                 <button
@@ -197,5 +199,33 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
         </div>
       </div>
     </WidgetShell>
+  );
+}
+
+function Due({
+  item,
+  today,
+  compact,
+  className,
+}: {
+  item: Pick<TodoItem, 'done' | 'due' | 'time' | 'repeat'>;
+  today: string;
+  compact?: boolean;
+  className?: string;
+}) {
+  if (!item.due || item.done) return null;
+  const late = item.due < today;
+  return (
+    <span
+      className={cn(
+        'inline-block shrink-0 rounded px-1 text-[10px] leading-[18px]',
+        late ? 'bg-red-500/85 text-white' : 'bg-[var(--w-field)]',
+        className,
+      )}
+      title={[item.due, item.time].filter(Boolean).join(' ')}
+    >
+      <RepeatIcon todo={item} size={9} />{' '}
+      {late ? t('todo.overdue') : dueLabel(item, today, compact)}
+    </span>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { guessName, hostOf, isSafeUrl, looksLikeUrl, normalizeUrl } from './url';
+import { guessName, hostOf, isSafeUrl, linksIn, looksLikeUrl, normalizeUrl } from './url';
 
 describe('url', () => {
   it('detects url-like input', () => {
@@ -10,6 +10,13 @@ describe('url', () => {
     expect(looksLikeUrl('react hooks')).toBe(false);
     expect(looksLikeUrl('今天天气')).toBe(false);
     expect(looksLikeUrl('node.js')).toBe(true);
+  });
+  it('finds links in notes without the punctuation around them', () => {
+    expect(
+      linksIn(
+        '见https://a.com/x，然后 (http://b.cn/y). https://a.com/x\nhttps://zh.wikipedia.org/wiki/A_(B) javascript:alert(1) c.com https://',
+      ),
+    ).toEqual(['https://a.com/x', 'http://b.cn/y', 'https://zh.wikipedia.org/wiki/A_(B)']);
   });
   it('normalizes', () => {
     expect(normalizeUrl('github.com')).toBe('https://github.com/');

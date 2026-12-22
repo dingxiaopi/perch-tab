@@ -207,7 +207,7 @@ test('待办卡片标星、今日筛选、折叠完成项和快速改期', async
   await panel.getByRole('button', { name: '重要', exact: true }).click();
   await expect(panel.getByRole('listitem')).toHaveCount(1);
   await panel.getByRole('button', { name: '今天', exact: true }).click();
-  await expect(panel.getByRole('listitem').locator('input')).toHaveValue('开会');
+  await expect(panel.getByRole('listitem').getByRole('textbox')).toHaveValue('开会');
   await panel.getByRole('button', { name: '安排日期' }).click();
   await panel.getByRole('button', { name: '下周一' }).click();
   await panel.getByRole('button', { name: '保存', exact: true }).click();

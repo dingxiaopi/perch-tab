@@ -3,7 +3,7 @@ import { useSettings } from '@/store/settings';
 import { useNow } from '@/lib/hooks';
 import type { WidgetProps } from '../define';
 import { WidgetShell } from '../shell';
-import { computeProgress, type Bar } from './data';
+import { computeProgress, fmtPct, type Bar } from './data';
 
 const GLASS = 'linear-gradient(140deg, #172843e8, #0d1528ef)';
 
@@ -16,8 +16,8 @@ export default function Progress({ cols }: WidgetProps) {
   if (wide) {
     return (
       <WidgetShell glass={GLASS} className="grid grid-cols-4 px-2">
-        {bars.map((b) => (
-          <Gauge key={b.label} bar={b} />
+        {bars.map((b, i) => (
+          <Gauge key={b.label} bar={b} digits={i === 0 ? 0 : 1} />
         ))}
       </WidgetShell>
     );
@@ -29,9 +29,7 @@ export default function Progress({ cols }: WidgetProps) {
         <div key={b.label}>
           <div className="mb-0.5 flex items-baseline justify-between text-[11.5px]">
             <span className="font-medium">{b.label}</span>
-            <span className="tabular-nums font-semibold">
-              {(b.pct * 100).toFixed(i === 0 ? 0 : 1)}%
-            </span>
+            <span className="tabular-nums font-semibold">{fmtPct(b.pct, i === 0 ? 0 : 1)}</span>
           </div>
           <div className="h-[6px] overflow-hidden rounded-full bg-[var(--w-field)]">
             <div
@@ -48,7 +46,7 @@ export default function Progress({ cols }: WidgetProps) {
   );
 }
 
-function Gauge({ bar }: { bar: Bar }) {
+function Gauge({ bar, digits }: { bar: Bar; digits: number }) {
   const size = 64;
   const stroke = 7;
   const r = (size - stroke) / 2;
@@ -85,7 +83,7 @@ function Gauge({ bar }: { bar: Bar }) {
           />
         </svg>
         <span className="absolute inset-0 flex items-center justify-center text-[13px] font-semibold tabular-nums">
-          {Math.floor(bar.pct * 100)}%
+          {fmtPct(bar.pct, digits)}
         </span>
       </div>
       <span className="text-[11.5px] font-medium">{bar.label}</span>

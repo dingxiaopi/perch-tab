@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react';
-import { AlignJustify, CalendarPlus, Copy, List, ListPlus } from 'lucide-react';
+import { AlignJustify, CalendarPlus, Copy, ExternalLink, List, ListPlus } from 'lucide-react';
 import { t } from '@/i18n';
 import { fmtDate } from '@/lib/date';
+import { linksIn } from '@/lib/url';
 import { useUI } from '@/store/ui';
 import { useData } from '@/store/data';
 import { PALETTE, NoteColors, ruledPaper } from '../Notes';
@@ -28,6 +29,7 @@ export default function NotesPanel({ id }: PanelProps) {
   const p = PALETTE[color] ?? PALETTE.yellow;
   const text = note?.text ?? '';
   const ruled = note?.ruled !== false;
+  const links = linksIn(text);
   const input = useRef<HTMLTextAreaElement>(null);
   const [selection, setSelection] = useState({ start: 0, end: 0 });
   const selected = text.slice(selection.start, selection.end);
@@ -162,6 +164,27 @@ export default function NotesPanel({ id }: PanelProps) {
           style={ruledPaper(ruled, 28, 16)}
         />
       </div>
+      {links.length > 0 && (
+        <ul
+          aria-label={t('notes.links')}
+          className="scroll-thin flex max-h-[68px] shrink-0 flex-wrap gap-1.5 overflow-y-auto px-1"
+        >
+          {links.map((url) => (
+            <li key={url} className="min-w-0 max-w-full">
+              <a
+                href={url}
+                target="_blank"
+                rel="noreferrer"
+                title={url}
+                className="flex h-[30px] items-center gap-1.5 rounded-full bg-accent-soft px-3 text-[12px] text-accent hover:bg-hover"
+              >
+                <ExternalLink size={12} className="shrink-0" aria-hidden />
+                <span className="max-w-[240px] truncate">{url.replace(/^https?:\/\//i, '')}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="flex flex-wrap items-center gap-2 px-1">
         <NoteColors id={id} color={color} />
         <span className="ml-auto text-[12px] text-muted tabular-nums">
