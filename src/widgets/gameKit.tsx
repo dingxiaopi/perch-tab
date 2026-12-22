@@ -1,5 +1,6 @@
 /** 小游戏共用的操作方式和界面零件。 */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Flag, Sparkles, Timer, Trophy, CircleCheck } from 'lucide-react';
 import { cn, hashString } from '@/lib/utils';
 
 export type Dir = 'up' | 'down' | 'left' | 'right';
@@ -35,7 +36,8 @@ export function useGameKeys(onDir: (dir: Dir) => void, onSpace?: () => void) {
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (e.defaultPrevented || e.isComposing || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey)
+        return;
       const el = e.target as HTMLElement | null;
       if (el?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
       const dir = KEYS[e.key] ?? KEYS[e.code];
@@ -62,7 +64,7 @@ export function useSwipe(onDir: (dir: Dir) => void) {
   };
   return {
     onPointerDown: (e: React.PointerEvent) => {
-      start.current = e.isPrimary ? { x: e.clientX, y: e.clientY } : null;
+      start.current = e.isPrimary && e.button === 0 ? { x: e.clientX, y: e.clientY } : null;
     },
     onPointerMove: (e: React.PointerEvent) => {
       if (!start.current || !e.isPrimary) return;
@@ -152,10 +154,30 @@ export function useGameClock(running: boolean, initial: number, game: unknown) {
   return { seconds, read };
 }
 
-export function GameStat({ label, value }: { label: string; value: ReactNode }) {
+const statIcons = {
+  score: [Sparkles, 'text-accent'],
+  best: [Trophy, 'text-amber-600 dark:text-amber-400'],
+  time: [Timer, 'text-accent'],
+  wins: [CircleCheck, 'text-emerald-600 dark:text-emerald-400'],
+  left: [Flag, 'text-rose-500 dark:text-rose-400'],
+} as const;
+
+export function GameStat({
+  kind,
+  label,
+  value,
+}: {
+  kind: keyof typeof statIcons;
+  label: string;
+  value: ReactNode;
+}) {
+  const [Icon, color] = statIcons[kind];
   return (
-    <div className="min-w-[68px] rounded-[12px] bg-field px-3 py-1.5 text-center">
-      <div className="text-[10.5px] text-muted">{label}</div>
+    <div className="min-w-[72px] rounded-[12px] bg-card px-2.5 py-1.5 text-center shadow-[inset_0_0_0_1px_var(--panel-line)]">
+      <div className="flex items-center justify-center gap-1 text-[11px] font-medium text-muted">
+        <Icon className={color} size={12} strokeWidth={2.3} aria-hidden />
+        {label}
+      </div>
       <div className="font-display text-[17px] font-semibold leading-tight tabular-nums">
         {value}
       </div>
@@ -178,7 +200,7 @@ export function GameOverlay({
   return (
     <div
       className={cn(
-        'absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-[inherit] bg-[#0b1220]/65 p-4 text-center text-white backdrop-blur-[3px]',
+        'absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 rounded-[inherit] bg-[radial-gradient(ellipse_at_center,#091327cd,#0b162989)] p-4 text-center text-white backdrop-blur-[1.5px]',
         className,
       )}
     >

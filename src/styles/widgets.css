@@ -54,6 +54,9 @@
 }
 /* 小游戏：新数字出现、合并时弹一下 */
 @media (prefers-reduced-motion: no-preference) {
+  .game-gain {
+    animation: game-gain 0.9s ease-out;
+  }
   .game-appear {
     animation: game-appear 0.16s 0.07s both ease-out;
   }
@@ -62,6 +65,20 @@
   }
   .ambient-bar {
     animation: ambient-bar 1.1s infinite alternate ease-in-out;
+  }
+}
+@keyframes game-gain {
+  0% {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  18%,
+  62% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-19px);
   }
 }
 @keyframes game-appear {

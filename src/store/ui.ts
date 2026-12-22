@@ -33,10 +33,10 @@ export type ModalState =
   | { type: 'calendar'; almanac?: boolean; date?: string; cardId?: string }
   | { type: 'widgetStyle'; id: string }
   | { type: 'countdowns'; id: string; fromCalendar?: string; eventId?: string }
-  | { type: 'city'; back?: ModalState }
+  | { type: 'city' }
   | { type: 'palette'; query?: string }
   | { type: 'projects'; projectId?: string }
-  | { type: 'widget'; kind: WidgetKind; id: string }
+  | { type: 'widget'; kind: WidgetKind; id: string; choosingCity?: boolean }
   | { type: 'today' }
   | { type: 'calendars' }
   | { type: 'import' }

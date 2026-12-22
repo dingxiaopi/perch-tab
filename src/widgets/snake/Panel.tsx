@@ -47,14 +47,16 @@ export default function SnakePanel({ id }: PanelProps) {
         const next = step(world.cur, world.queue.shift() ?? world.cur.dir);
         world.prev = world.cur;
         world.cur = next;
-        if (next.score !== world.prev.score) setScore(next.score);
+        if (next.score !== world.prev.score) {
+          setScore(next.score);
+          set((c) => (next.score > c.best ? { ...c, best: next.score } : c));
+        }
         if (next.over) {
           world.elapsed = interval;
           paint();
           setFull(next.over === 'full');
           setRecord(next.score > bestBefore.current);
           setPhase('over');
-          set((c) => (next.score > c.best ? { ...c, best: next.score } : c));
           return;
         }
       }
@@ -74,7 +76,12 @@ export default function SnakePanel({ id }: PanelProps) {
     };
   }, [phase, interval, world, set]);
 
+  function focusBoard() {
+    canvas.current?.parentElement?.focus({ preventScroll: true });
+  }
+
   function start(dir?: Dir) {
+    focusBoard();
     const snake = newSnake();
     world.prev = world.cur = snake;
     world.queue = dir && canTurn(snake.dir, dir) ? [dir] : [];
@@ -89,11 +96,13 @@ export default function SnakePanel({ id }: PanelProps) {
   function turn(dir: Dir) {
     if (phase === 'ready') return start(dir);
     if (phase !== 'playing') return;
+    focusBoard();
     // 最多预存两次转向，连按拐角也不会丢
     const from = world.queue.at(-1) ?? world.cur.dir;
     if (world.queue.length < 2 && canTurn(from, dir)) world.queue.push(dir);
   }
   function toggle() {
+    focusBoard();
     if (phase === 'playing') setPhase('paused');
     else if (phase === 'paused') setPhase('playing');
     else start();
@@ -102,21 +111,35 @@ export default function SnakePanel({ id }: PanelProps) {
   const swipe = useSwipe(turn);
 
   return (
-    <div className="scroll-thin flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <GameStat label={t('score')} value={score} />
-        <GameStat label={t('best')} value={Math.max(config.best, score)} />
-        <div role="group" aria-label={t('speed')} className="ml-auto">
+    <div className="scroll-thin flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-6 max-sm:px-4">
+      <div className="flex flex-wrap items-center gap-2 max-sm:grid max-sm:grid-cols-2">
+        <GameStat kind="score" label={t('score')} value={score} />
+        <GameStat kind="best" label={t('best')} value={Math.max(config.best, score)} />
+        <div
+          role="group"
+          aria-label={t('speed')}
+          className="ml-auto max-sm:ml-0 max-sm:col-span-2 max-sm:row-start-2"
+        >
           <Segmented
+            className="max-sm:w-full"
             value={config.speed}
-            onChange={(speed) => set((c) => ({ ...c, speed }))}
+            onChange={(speed) => {
+              set((c) => ({ ...c, speed }));
+              focusBoard();
+            }}
             options={SPEED_KEYS.map((value) => ({ value, label: t(value) }))}
           />
         </div>
-        <Button size="sm" disabled={phase !== 'playing'} onClick={toggle}>
-          <Pause size={13} aria-hidden />
-          {t('pause')}
-        </Button>
+        {phase === 'playing' && (
+          <Button
+            className="max-sm:absolute max-sm:right-20 max-sm:top-5"
+            size="sm"
+            onClick={toggle}
+          >
+            <Pause size={13} aria-hidden />
+            {t('pause')}
+          </Button>
+        )}
       </div>
       <div
         {...swipe}
@@ -126,7 +149,7 @@ export default function SnakePanel({ id }: PanelProps) {
         data-autofocus
         data-game="snake"
         data-phase={phase}
-        className="relative w-full touch-none select-none overflow-hidden rounded-[16px] outline-none ring-4 ring-[#7fb552]"
+        className="relative mx-auto w-full max-w-[max(250px,calc(125vh-325px))] shrink-0 touch-none select-none overflow-hidden rounded-[16px] outline-none ring-2 ring-[#7fb552]"
         style={{ aspectRatio: `${COLS} / ${ROWS}` }}
       >
         <canvas ref={canvas} className="block size-full" />

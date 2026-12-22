@@ -80,6 +80,11 @@ test('白噪音：点选即播放，音量和停止真实生效，刷新后记�
   await expect.poll(() => loudness(page)).toBeGreaterThan(0.01);
   await d.getByRole('button', { name: '15 分钟' }).click();
   await expect(d).toContainText(/1[45]:\d\d 后停止/);
+  await page.keyboard.press('Escape');
+  await expect(d).toHaveCount(0);
+  await openCard(page, 'ambient');
+  await expect(d.getByRole('button', { name: '15 分钟' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(d).toContainText(/1[45]:\d\d 后停止/);
   await d.getByRole('button', { name: '停止', exact: true }).click();
   await expect(d).not.toContainText('后停止');
   await expect.poll(() => loudness(page)).toBeLessThan(0.001);

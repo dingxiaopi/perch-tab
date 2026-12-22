@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Check, Flame, Sprout, Trash2 } from 'lucide-react';
 import { Button, IconButton, TextInput } from '@/components/ui/controls';
 import { t as common } from '@/i18n';
@@ -22,6 +22,7 @@ import {
 import { t } from './messages';
 
 export default function HabitPanel({ id }: PanelProps) {
+  const field = useRef<HTMLInputElement>(null);
   const now = useNow(60_000);
   const [config, set] = useWidgetConfig(habitConfig, id);
   const [draft, setDraft] = useState('');
@@ -35,6 +36,7 @@ export default function HabitPanel({ id }: PanelProps) {
     if (!name || full) return;
     set((c) => ({ items: [...c.items, { id: uid('h'), name, days: [] }] }));
     setDraft('');
+    field.current?.focus();
   }
   function rename(habit: Habit, value: string) {
     const name = value.trim();
@@ -58,6 +60,7 @@ export default function HabitPanel({ id }: PanelProps) {
     <div className="scroll-thin flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-6 pt-1">
       <form onSubmit={add} className="flex gap-2">
         <TextInput
+          ref={field}
           data-autofocus
           className="flex-1"
           value={draft}
@@ -76,6 +79,20 @@ export default function HabitPanel({ id }: PanelProps) {
         <div className="flex flex-col items-center gap-2 py-8 text-[13px] text-muted">
           <Sprout size={34} strokeWidth={1.5} aria-hidden />
           {t('emptyPanel')}
+          <div className="mt-2 grid grid-cols-2 gap-2">
+            {(['sample1', 'sample2', 'sample3', 'sample4'] as const).map((key) => (
+              <button
+                key={key}
+                className="rounded-full bg-accent-soft px-3 py-1.5 text-xs font-medium text-accent hover:bg-hover"
+                onClick={() => {
+                  setDraft(t(key));
+                  field.current?.focus();
+                }}
+              >
+                {t(key)}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 
@@ -112,7 +129,16 @@ export default function HabitPanel({ id }: PanelProps) {
                     if (!e.target.value.trim()) e.target.value = h.name;
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) e.currentTarget.blur();
+                    if (e.nativeEvent.isComposing) {
+                      e.stopPropagation();
+                      return;
+                    }
+                    if (e.key === 'Escape') {
+                      e.stopPropagation();
+                      e.currentTarget.value = h.name;
+                      e.currentTarget.blur();
+                    }
+                    if (e.key === 'Enter') e.currentTarget.blur();
                   }}
                   className="h-8 min-w-0 flex-1 rounded-lg bg-transparent px-1.5 text-[14.5px] font-medium outline-none hover:bg-field focus:bg-field"
                 />
@@ -124,7 +150,7 @@ export default function HabitPanel({ id }: PanelProps) {
                   <Trash2 size={15} />
                 </IconButton>
               </div>
-              <div className="mt-3 grid grid-cols-[repeat(35,minmax(0,1fr))] gap-[3px] max-sm:grid-cols-[repeat(18,minmax(0,1fr))]">
+              <div className="mt-3 grid grid-cols-[repeat(35,minmax(0,1fr))] gap-[3px] max-sm:grid-cols-7 max-sm:gap-1">
                 {days.map((d) => (
                   <button
                     key={d}
@@ -133,7 +159,7 @@ export default function HabitPanel({ id }: PanelProps) {
                     title={fmtMonthDay(parseYmd(d))}
                     onClick={() => set((c) => toggleDay(c, h.id, d))}
                     className={cn(
-                      'aspect-square rounded-[4px] transition hover:brightness-110',
+                      'aspect-square max-sm:aspect-auto max-sm:h-6 rounded-[4px] transition hover:brightness-110',
                       !done.has(d) && 'bg-field hover:bg-hover',
                       d === today && 'ring-1 ring-accent ring-offset-1 ring-offset-panel-solid',
                     )}

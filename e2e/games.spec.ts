@@ -146,9 +146,17 @@ test('习惯打卡：添加、打卡、补卡、删除可撤销，每张卡片�
   await expect(tile).toContainText('添加第一个习惯');
   await openCard(page, 'habit');
   const dialog = page.getByRole('dialog');
-  await page.keyboard.type('阅读');
+  await dialog.getByRole('button', { name: '阅读 20 分钟' }).click();
+  const draft = dialog.getByRole('textbox').first();
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveValue('阅读 20 分钟');
+  await draft.fill('阅读');
   await page.keyboard.press('Enter');
   await expect(dialog.locator('li')).toHaveCount(1);
+  const rename = dialog.locator('li').getByRole('textbox');
+  await rename.fill('新名字');
+  await rename.press('Escape');
+  await expect(rename).toHaveValue('阅读');
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
 
@@ -195,4 +203,65 @@ test.describe('触屏', () => {
     await expect(cell).toHaveAccessibleName(/已插旗/);
     expect(errors).toEqual([]);
   });
+});
+
+test('三款棋盘游戏只在有进度时确认重开，Esc 取消后可以继续', async ({ page, errors }) => {
+  await place(page, ['sudoku', 'minesweeper', 'game2048'], {
+    game2048: { shared: { cells: [4, 2, 2, ...Array(13).fill(0)], score: 4, best: 8 } },
+  });
+  const dialog = page.getByRole('dialog');
+  const action = (name: string) => dialog.getByRole('button', { name, exact: true });
+  for (const kind of ['sudoku', 'minesweeper', 'game2048']) {
+    await openCard(page, kind);
+    if (kind === 'sudoku') {
+      await page.keyboard.press('n');
+      await page.keyboard.press('4');
+      await expect.poll(async () => (await saved(page, kind))?.notes.some(Boolean)).toBe(true);
+      const before = (await saved(page, kind)).puzzle;
+      await action('简单').click();
+      expect((await saved(page, kind)).puzzle).toBe(before);
+      await expect(dialog.getByRole('alert')).toHaveCount(0);
+    }
+    if (kind === 'minesweeper') {
+      await page.keyboard.press('f');
+      await expect.poll(async () => (await saved(page, kind))?.flags).toEqual([0]);
+    }
+    const before = await saved(page, kind);
+    const restart = action(kind === 'sudoku' ? '困难' : '新游戏');
+    await restart.click();
+    await expect(action('取消')).toBeFocused();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Escape');
+    await expect(restart).toBeVisible();
+    await expect(dialog.locator('[data-autofocus]')).toBeFocused();
+    expect(await saved(page, kind)).toEqual(before);
+    await restart.click();
+    await action('重新开始').click();
+    if (kind === 'sudoku') {
+      await expect(action('困难')).toHaveAttribute('aria-pressed', 'true');
+      await expect(action('候选数')).toHaveAttribute('aria-pressed', 'false');
+    } else if (kind === 'minesweeper') {
+      await expect(dialog.locator('[data-cell="0"]')).toHaveAccessibleName(/未翻开/);
+      await expect.poll(async () => (await saved(page, kind))?.flags).toEqual([]);
+    } else await expect.poll(() => saved(page, kind)).toMatchObject({ score: 0, best: 8 });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('小窗口可完整看到扫雷初级棋盘和 2048 工具栏', async ({ page, errors }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await place(page, ['minesweeper', 'game2048']);
+  const d = page.getByRole('dialog');
+  for (const kind of ['minesweeper', 'game2048']) {
+    await openCard(page, kind);
+    await expect(d.getByRole('button', { name: '新游戏' })).toBeInViewport({ ratio: 1 });
+    await expect(d.locator('[data-game]')).toBeInViewport({ ratio: 0.99 });
+    if (kind === 'minesweeper')
+      await expect(d.locator('[data-cell="80"]')).toBeInViewport({ ratio: 0.99 });
+    await page.keyboard.press('Escape');
+    await expect(d).toHaveCount(0);
+  }
+  expect(errors).toEqual([]);
 });

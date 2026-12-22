@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/controls';
 import { cn } from '@/lib/utils';
 import type { PanelProps } from '../define';
 import { GameOverlay, GameStat, useGameKeys, useSwipe, type Dir } from '../gameKit';
+import { useGameRestart } from '../useGameRestart';
 import { useWidgetConfig } from '../useWidgetConfig';
 import {
   canMove,
@@ -42,6 +43,8 @@ export default function Game2048Panel({ id }: PanelProps) {
   const over = max > 0 && !canMove(game.cells);
   const win = max >= GOAL && !game.won;
 
+  const reset = useGameRestart(!over && (game.score > 0 || game.cells.filter(Boolean).length > 2));
+
   function restart() {
     const next = newTiles();
     setLive(next);
@@ -49,7 +52,7 @@ export default function Game2048Panel({ id }: PanelProps) {
     set((g) => ({ cells: cellsOf(next), score: 0, best: g.best, won: false }));
   }
   function play(dir: Dir) {
-    if (over || win) return;
+    if (over || win || reset.confirming) return;
     const result = slide(tiles, dir);
     if (!result.moved) return;
     const next = spawn(result.tiles);
@@ -76,27 +79,41 @@ export default function Game2048Panel({ id }: PanelProps) {
   }, []);
 
   return (
-    <div className="flex flex-col gap-4 px-6 pb-6">
-      <div className="flex items-center gap-2">
-        <GameStat label={t('score')} value={game.score} />
-        <GameStat label={t('best')} value={game.best} />
-        <Button className="ml-auto" disabled={!last} onClick={undo}>
-          <Undo2 size={14} aria-hidden />
-          {t('undo')}
-        </Button>
-        <Button onClick={restart}>
-          <RotateCcw size={14} aria-hidden />
-          {t('restart')}
-        </Button>
-      </div>
+    <div className="scroll-thin flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-6 max-sm:px-4">
+      {reset.prompt ?? (
+        <div className="flex flex-wrap items-center gap-2 max-[480px]:grid max-[480px]:grid-cols-2">
+          <div className="relative">
+            <GameStat kind="score" label={t('score')} value={game.score} />
+            {last && game.score > last.score && (
+              <span
+                aria-hidden
+                key={game.score}
+                className="game-gain pointer-events-none absolute -right-1 top-1 z-10 rounded-lg bg-emerald-600 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-white opacity-0"
+              >
+                +{game.score - last.score}
+              </span>
+            )}
+          </div>
+          <GameStat kind="best" label={t('best')} value={game.best} />
+          <Button className="min-[481px]:ml-auto" disabled={!last} onClick={undo}>
+            <Undo2 size={14} aria-hidden />
+            {t('undo')}
+          </Button>
+          <Button onClick={() => reset.request(restart)}>
+            <RotateCcw size={14} aria-hidden />
+            {t('restart')}
+          </Button>
+        </div>
+      )}
       <div
+        inert={reset.confirming}
         {...swipe}
         role="img"
         aria-label={t('board', { max, score: game.score })}
         tabIndex={0}
         data-autofocus
         data-game="2048"
-        className="relative mx-auto aspect-square w-full max-w-[min(372px,calc(100vh-300px))] touch-none select-none rounded-[18px] bg-[#a8937f] p-[2%] outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+        className="relative mx-auto aspect-square w-full shrink-0 max-w-[clamp(228px,calc(100vh-260px),372px)] [container-type:inline-size] touch-none select-none rounded-[18px] bg-[#a8937f] p-[2%] outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
       >
         <div className="relative size-full">
           {game.cells.map((_, i) => (
@@ -133,7 +150,13 @@ export default function Game2048Panel({ id }: PanelProps) {
                     background: bg,
                     color: fg,
                     fontSize:
-                      x.value >= 10000 ? 22 : x.value >= 1000 ? 27 : x.value >= 100 ? 33 : 38,
+                      x.value >= 10000
+                        ? '6cqw'
+                        : x.value >= 1000
+                          ? '7.5cqw'
+                          : x.value >= 100
+                            ? '9cqw'
+                            : '11cqw',
                   }}
                 >
                   {x.value}

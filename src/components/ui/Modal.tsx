@@ -10,6 +10,7 @@ import { t } from '@/i18n';
  */
 export function Modal({
   onClose,
+  onEscape,
   children,
   className,
   title,
@@ -19,6 +20,7 @@ export function Modal({
   ariaLabel,
 }: {
   onClose: () => void;
+  onEscape?: () => void;
   children: ReactNode;
   className?: string;
   title?: ReactNode;
@@ -31,7 +33,7 @@ export function Modal({
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const present = useIsPresent();
-  useEscape(onClose, present);
+  useEscape(onEscape ?? onClose, present);
   useFocusRestore(ref, present);
   useFocusTrap(ref);
 
