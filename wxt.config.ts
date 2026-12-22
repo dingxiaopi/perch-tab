@@ -18,7 +18,7 @@ export default defineConfig({
     description: '__MSG_extDescription__',
     default_locale: 'en',
     permissions: ['storage', 'favicon', 'search', 'contextMenus', 'alarms', 'activeTab'],
-    optional_permissions: ['bookmarks', 'tabs', 'notifications'],
+    optional_permissions: ['bookmarks', 'tabs', 'notifications', 'sessions'],
     // 仅在订阅日历、连接自选数据源时按具体站点申请。
     optional_host_permissions: ['https://*/*'],
     // 公开天气、汇率等接口支持 CORS。中文榜单使用统一的只读数据接口。

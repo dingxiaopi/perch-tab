@@ -18,6 +18,7 @@ import {
   BookMarked,
   CornerDownLeft,
   Globe,
+  History,
   ImagePlus,
   LayoutGrid,
   Maximize2,
@@ -46,7 +47,7 @@ import { GRADIENTS, rotateWallpaper, dayNumber } from '@/data/wallpapers';
 import { bestScore } from '@/lib/fuzzy';
 import { usePinyinReady } from '@/lib/usePinyin';
 import { hostOf, looksLikeUrl, normalizeUrl } from '@/lib/url';
-import { cn } from '@/lib/utils';
+import { cn, isExtension } from '@/lib/utils';
 import { activeGroup, useDesktop } from '@/store/desktop';
 import { useSettings } from '@/store/settings';
 import type { SiteItem } from '@/store/types';
@@ -139,6 +140,19 @@ function useCommands(): { sites: Command[]; groups: Command[]; actions: Command[
         icon: icon(CalendarCheck),
         run: () => ui().openModal({ type: 'today' }),
       },
+      ...(isExtension
+        ? [
+            {
+              id: 'a:closed',
+              section: 'actions',
+              title: t('closed.title'),
+              subtitle: t('closed.sub'),
+              keywords: ['closed', 'reopen', 'restore', 'tabs', '恢复', '标签页', '误关', 'huifu'],
+              icon: icon(History),
+              run: () => ui().openModal({ type: 'closed' }),
+            } satisfies Command,
+          ]
+        : []),
       {
         id: 'a:calendars',
         section: 'actions',

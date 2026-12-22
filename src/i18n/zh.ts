@@ -398,6 +398,22 @@ export const zh = {
   'cat.生活': '生活',
 
   // 导入书签
+  'closed.title': '最近关闭的标签页',
+  'closed.sub': '点一下，恢复误关的网页或窗口',
+  'closed.why':
+    '开启后，这里会列出这台电脑上最近关闭的网页和窗口。列表由浏览器保存，栖点只在打开此面板时读取，不另存，也不上传。',
+  'closed.warning':
+    '浏览器会提示「读取您在所有登录过的设备上的浏览记录」，这是这类权限的统一说明。栖点只读取本机最近关闭的标签页。',
+  'closed.allow': '开启',
+  'closed.denied': '没有获得授权，可以随时再试',
+  'closed.failed': '读取失败',
+  'closed.empty': '没有最近关闭的网页',
+  'closed.note': '最多 25 项，由浏览器保存',
+  'closed.now': '刚刚',
+  'closed.revoke': '撤回授权',
+  'closed.window': '窗口 · {n} 个网页',
+  'closed.restore': '恢复「{name}」',
+  'closed.restoreFailed': '这一项已无法恢复',
   'import.title': '导入书签',
   'import.subtitle': '把浏览器里的书签变成桌面图标，书签文件夹会变成图标文件夹',
   'import.noUrls': '没有找到可导入的网址',

@@ -40,6 +40,7 @@ export type ModalState =
   | { type: 'today' }
   | { type: 'calendars' }
   | { type: 'import' }
+  | { type: 'closed' }
   | { type: 'migrate' };
 
 export interface Toast {

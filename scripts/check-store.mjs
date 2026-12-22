@@ -38,7 +38,7 @@ assert.deepEqual(manifest.permissions.sort(), [
   'search',
   'storage',
 ]);
-assert.deepEqual(manifest.optional_permissions.sort(), ['bookmarks', 'notifications', 'tabs']);
+assert.deepEqual(manifest.optional_permissions.sort(), ['bookmarks', 'notifications', 'sessions', 'tabs']);
 for (const key of [
   'content_scripts',
   'declarative_net_request',
