@@ -5,6 +5,7 @@ import { t as common } from '@/i18n';
 import { uid } from '@/lib/utils';
 import { useUI } from '@/store/ui';
 import type { PanelProps } from '../define';
+import { useCopy } from '../useCopy';
 import { useWidgetConfig } from '../useWidgetConfig';
 import {
   MAX_LABEL,
@@ -16,7 +17,6 @@ import {
   type Snippet,
 } from './data';
 import { t } from './messages';
-import { useCopy } from './useCopy';
 
 const blank = { id: '', label: '', text: '' };
 
@@ -107,7 +107,7 @@ export default function SnippetsPanel({ id }: PanelProps) {
             return (
               <li key={item.id} className="flex items-center gap-1 py-1 pr-1">
                 <button
-                  onClick={() => void copy(item)}
+                  onClick={() => void copy(item.text, item.id)}
                   aria-label={t('copy', { name })}
                   className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-2.5 py-1.5 text-left hover:bg-hover"
                 >

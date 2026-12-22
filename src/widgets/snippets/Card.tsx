@@ -2,10 +2,10 @@ import { Check, ClipboardList, Copy, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { WidgetProps } from '../define';
 import { WidgetShell } from '../shell';
+import { useCopy } from '../useCopy';
 import { useWidgetConfig } from '../useWidgetConfig';
 import { snippetName, snippetsConfig, type Snippet } from './data';
 import { t } from './messages';
-import { useCopy } from './useCopy';
 
 const GLASS =
   'radial-gradient(ellipse at 100% 0%, #7f6fd4b8, transparent 65%), linear-gradient(150deg, #2f2760f0, #171433f4)';
@@ -54,7 +54,7 @@ export default function SnippetsCard({ id, cols, preview }: WidgetProps) {
                 data-no-drag
                 aria-label={t('copy', { name })}
                 title={item.text.slice(0, 300)}
-                onClick={() => !preview && void copy(item)}
+                onClick={() => !preview && void copy(item.text, item.id)}
                 className="group/copy flex h-[27px] w-full min-w-0 items-center gap-2 rounded-lg px-1.5 text-left text-[12.5px] hover:bg-[var(--w-field)]"
               >
                 <span className={cn('truncate', cols >= 4 ? 'max-w-[45%] shrink-0' : 'flex-1')}>

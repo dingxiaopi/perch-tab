@@ -66,6 +66,10 @@ export async function tileIds(page: Page): Promise<string[]> {
 export async function ready(page: Page) {
   await page.goto('/');
   await expect(page.locator('[data-tile-id="a"]')).toBeVisible();
+  // 种子设置是旧版本，启动后会升级并延迟写回。等它写完，测试直接改存储才不会被盖掉
+  await expect
+    .poll(() => page.evaluate(() => JSON.parse(localStorage['lifetab:settings']).version))
+    .toBeGreaterThan(1);
 }
 
 export { expect };

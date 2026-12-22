@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react';
 import { t } from '@/i18n';
 import { fmtDate, parseYmd, ymd } from '@/lib/date';
-import { focusSummary, formatMinutes } from '@/lib/focusStats';
+import { focusSummary, formatMinutes, heatColor, heatDays } from '@/lib/focusStats';
 import { useNow } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 import { useData } from '@/store/data';
@@ -10,10 +10,6 @@ import { useProjects } from '@/store/projects';
 import { useSettings } from '@/store/settings';
 
 const WEEKS = 16;
-const level = (minutes: number) =>
-  minutes <= 0 ? 0 : minutes < 30 ? 1 : minutes < 75 ? 2 : minutes < 150 ? 3 : 4;
-const OPACITY = [0, 0.3, 0.5, 0.75, 1];
-
 export function FocusHistory() {
   const log = useData((s) => s.focusLog);
   const projects = useProjects((s) => s.items);
@@ -21,18 +17,9 @@ export function FocusHistory() {
   const today = ymd(useNow(60_000));
   const { cells, summary } = useMemo(() => {
     const now = parseYmd(today);
-    const offset = (now.getDay() + (monday ? 6 : 0)) % 7;
-    const start = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      now.getDate() - offset - (WEEKS - 1) * 7,
-    );
     return {
       summary: focusSummary(log, now, monday),
-      cells: Array.from({ length: (WEEKS - 1) * 7 + offset + 1 }, (_, i) => {
-        const date = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i);
-        return { date, day: ymd(date) };
-      }),
+      cells: heatDays(now, WEEKS, monday),
     };
   }, [log, monday, today]);
   const [picked, setPicked] = useState<string>();
@@ -62,7 +49,6 @@ export function FocusHistory() {
       >
         {cells.map(({ date, day }, i) => {
           const minutes = log[day]?.minutes ?? 0;
-          const l = level(minutes);
           return (
             <button
               key={day}
@@ -92,11 +78,11 @@ export function FocusHistory() {
               }}
               className={cn(
                 'h-3.5 min-w-0 rounded-[4px]',
-                !l && 'bg-field',
+                minutes <= 0 && 'bg-field',
                 day === selected &&
                   'ring-1 ring-accent ring-offset-1 ring-offset-[var(--panel-solid)]',
               )}
-              style={l ? { background: `rgb(255 107 94 / ${OPACITY[l]})` } : undefined}
+              style={{ background: heatColor(minutes) }}
             />
           );
         })}

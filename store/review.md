@@ -21,7 +21,7 @@ Perch replaces the Chrome new tab page with a customizable personal desktop. Sho
 | sessions (optional) | With the tabs permission, list tabs and windows recently closed on this device and restore the one the user clicks. Read only while the user has the panel open. Tabs from other devices are never requested. |
 | notifications (optional) | Display system notifications for timed tasks and focus sessions when reminders are enabled. |
 | https://uapis.cn/* | Fetch public chart data for the trending widget by chart category without cookies or referrer. No browsing data or user searches are sent to this service. |
-| https://*/* (optional) | Users can connect an arbitrary HTTPS calendar feed, custom JSON endpoint or DailyHotApi server. The extension requests only the selected host when connecting. It never requests wildcard access at runtime. |
+| https://*/* (optional) | Users can connect an arbitrary HTTPS calendar feed, RSS feed, custom JSON endpoint or DailyHotApi server. The extension requests only the selected host when connecting. It never requests wildcard access at runtime. |
 
 The p omnibox keyword is for explicit local lookup and quick task capture. It does not replace the browser’s search provider.
 

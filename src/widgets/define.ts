@@ -20,8 +20,8 @@ export interface PanelProps {
 }
 
 /** 组件商店里的分类 */
-export type WidgetCategory = 'efficiency' | 'time' | 'info' | 'games';
-export const WIDGET_CATEGORIES: WidgetCategory[] = ['efficiency', 'time', 'info', 'games'];
+export type WidgetCategory = 'efficiency' | 'tools' | 'time' | 'info' | 'games';
+export const WIDGET_CATEGORIES: WidgetCategory[] = ['efficiency', 'tools', 'time', 'info', 'games'];
 
 /** 组件配置的读写规则，配合 useWidgetConfig 使用 */
 export interface WidgetConfig<T> {

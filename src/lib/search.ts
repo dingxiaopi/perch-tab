@@ -17,6 +17,14 @@ export interface SearchEngine {
 
 const WEB_ENGINES: SearchEngine[] = [
   {
+    id: 'google',
+    keys: ['gg', 'gl'],
+    name: 'Google',
+    url: 'https://www.google.com/search?q=%s',
+    slug: 'google',
+    color: '#4285f4',
+  },
+  {
     id: 'bing',
     keys: ['by', 'bing'],
     get name() {
@@ -35,14 +43,6 @@ const WEB_ENGINES: SearchEngine[] = [
     url: 'https://www.baidu.com/s?wd=%s',
     slug: 'baidu',
     color: '#2932e1',
-  },
-  {
-    id: 'google',
-    keys: ['gg', 'gl'],
-    name: 'Google',
-    url: 'https://www.google.com/search?q=%s',
-    slug: 'google',
-    color: '#4285f4',
   },
   {
     id: 'ddg',

@@ -474,6 +474,7 @@ export const zh = {
   'widgets.nav.custom': '自定义图标',
   'widgets.cat.all': '全部',
   'widgets.cat.efficiency': '效率',
+  'widgets.cat.tools': '工具',
   'widgets.cat.time': '日期时间',
   'widgets.cat.info': '资讯',
   'widgets.cat.games': '游戏',

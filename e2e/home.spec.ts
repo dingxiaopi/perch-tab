@@ -34,8 +34,17 @@ test('首页按信息卡片、常用网站和浏览器工具分行，窄窗口�
       };
     });
   const first = ['天气', '日历', '热搜榜', '下班倒计时', '节假日倒计时'];
-  const social = ['哔哩哔哩', '抖音', '小红书', '知乎', 'GitHub', 'Claude', 'ChatGPT', 'DeepSeek'];
-  const tools = ['淘宝', '京东', '网易云音乐', '效率工具', '豆包', '千问', 'WorkBuddy', 'Kimi'];
+  const sites = [
+    'DeepSeek',
+    'Claude',
+    'ChatGPT',
+    'WorkBuddy',
+    'Kimi',
+    'GitHub',
+    '哔哩哔哩',
+    '抖音',
+  ];
+  const tools = ['小红书', '知乎', '淘宝', '京东', '网易云音乐', '效率工具', '豆包', '千问'];
   const last = [
     '微博',
     'YouTube',
@@ -55,12 +64,12 @@ test('首页按信息卡片、常用网站和浏览器工具分行，窄窗口�
     await page.setViewportSize({ width, height });
     await expect
       .poll(layout)
-      .toEqual({ full: true, rows: [first, ['一言', ...social], tools, last] });
+      .toEqual({ full: true, rows: [first, ['一言', ...sites], tools, last] });
   }
   await page.setViewportSize({ width: 960, height: 768 });
   await expect
     .poll(layout)
-    .toMatchObject({ rows: [first.slice(0, 3), [...first.slice(3), '一言'], social, tools, last] });
+    .toMatchObject({ rows: [first.slice(0, 3), [...first.slice(3), '一言'], sites, tools, last] });
 });
 
 test('新布局不会覆盖已经保存的主页', async ({ page }) => {
@@ -94,7 +103,7 @@ test('小窗口能切换搜索引擎，文件夹和设置不会横向溢出', as
   await page.addInitScript(() => localStorage.setItem('lifetab:onboarded', '1'));
   await page.goto('/');
   await expect(page.locator('aside [aria-current=page]')).toHaveText('主页');
-  await page.getByRole('button', { name: '搜索引擎：必应' }).click();
+  await page.getByRole('button', { name: '搜索引擎：Google' }).click();
   await expect(page.locator('[data-tour=search] .panel')).toBeInViewport({ ratio: 1 });
   await page.getByRole('button', { name: /百度/ }).first().click();
   await expect(page.getByRole('button', { name: '搜索引擎：百度' })).toBeVisible();
@@ -151,19 +160,19 @@ test('用键盘预选引擎时不会误搜，取消保留原引擎和查询词�
   await page.goto('/');
   const search = page.locator('[data-tour=search]');
   const input = search.locator('input');
-  const bing = search.getByRole('button', { name: '搜索引擎：必应' });
+  const google = search.getByRole('button', { name: '搜索引擎：Google' });
   await input.fill('git');
   await expect(search.getByRole('option').first()).toContainText('GitHub');
   await input.press('ArrowDown');
-  await bing.click();
+  await google.click();
   await input.press('ArrowRight');
   await input.press('Escape');
-  await expect(bing).toHaveAttribute('aria-expanded', 'false');
+  await expect(google).toHaveAttribute('aria-expanded', 'false');
   await expect(input).toHaveValue('git');
   await input.press('Alt+ArrowDown');
   await input.press('ArrowRight');
   await input.press('Enter');
-  await expect(search.getByRole('button', { name: '搜索引擎：百度' })).toBeVisible();
+  await expect(search.getByRole('button', { name: '搜索引擎：必应' })).toBeVisible();
   await expect(input).toBeFocused();
   await expect(input).toHaveValue('git');
   await page.setViewportSize({ width: 360, height: 610 });
