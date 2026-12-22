@@ -57,6 +57,8 @@ interface WidgetMeta {
   panelWidth?: number;
   /** 只在这些语言下出现在组件商店（例如放假安排、黄历只对中文用户有意义） */
   langs?: Lang[];
+  /** 依赖扩展接口，不在网页版的组件商店里出现 */
+  extensionOnly?: boolean;
   /** 右键菜单里的额外操作 */
   menu?: () => MenuEntry[];
   /** 预览用的是演示数据，在组件商店里标注「示例」 */

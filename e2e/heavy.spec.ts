@@ -21,7 +21,7 @@ test('已完成的待办很多时只显示最近的，刚勾选的仍可改回',
   // 列表末尾的任务勾选后不会立刻藏起来
   await card.getByRole('button', { name: '完成', exact: true }).click();
   await expect(card.getByText('任务 300', { exact: true })).toBeVisible();
-  await expect(card.getByRole('button', { name: '标记为未完成' })).toHaveCount(21);
+  await expect(card.getByRole('button', { name: '标记为未完成' })).toHaveCount(20);
 
   await card.locator('.wskin').press('Enter');
   const panel = page.getByRole('dialog', { name: '待办' });

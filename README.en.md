@@ -57,6 +57,9 @@ The repo ships with a [GitHub Pages workflow](.github/workflows/pages.yml). Push
   - Type `p` and a space in the address bar to open your sites, reading list and project pages, or enter `todo report Friday`
 - **Pinyin search**: `weibo` and `wb` both find 微博, in the search box, the command palette and the address bar. Matching happens on your device.
 - **Focus history**: The Pomodoro detail shows a 16-week heatmap, this week against last week, and time per project. Stored on this device only.
+- **Bookmarks widget** (extension): Keeps one browser bookmark folder on your desktop and follows changes in the browser. Asks for the bookmarks permission on first use, and only reads.
+- **Snippets widget**: Copies emails, addresses, replies and commands in one click. Saved as plain text on this device and never synced, so do not store passwords.
+- **Project widget**: Shows a project’s next step, to-do progress and links. Follows the most recent project, or pin one.
 - **Agenda widget**: Shows subscribed calendars, to-dos and countdowns for the next 7 days on the desktop. Check off to-dos right on the card, or click it to open Today.
 - **Recently closed tabs** (extension): Open it from the command palette or the desktop context menu to reopen a page or a whole window. It asks for permission on first use, reads this device only, stores and uploads nothing, and access can be removed at any time.
 - **Switch workspaces** (extension): "Switch to this" in a project saves the pages in the current window to a project you choose, closes their tabs, then opens the target project. Pages are saved before anything closes, tabs stay if a page fails to open, and pinned tabs are left alone. Unsubmitted content in those pages is lost.

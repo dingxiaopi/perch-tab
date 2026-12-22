@@ -3,7 +3,9 @@ import { createServer } from 'vite';
 import type { WidgetDef } from '../src/widgets/define';
 import { expect, ready, test } from './fixtures';
 
-type Meta = Pick<WidgetDef, 'kind' | 'name' | 'sizes' | 'skins' | 'surfaces'> & { opens: boolean };
+type Meta = Pick<WidgetDef, 'kind' | 'name' | 'sizes' | 'skins' | 'surfaces' | 'extensionOnly'> & {
+  opens: boolean;
+};
 let widgets: Meta[];
 
 test.beforeAll(async () => {
@@ -24,6 +26,7 @@ test.beforeAll(async () => {
       sizes: d.sizes,
       skins: d.skins,
       surfaces: d.surfaces,
+      extensionOnly: d.extensionOnly,
       opens: !!(d.panel || d.detail),
     }));
   } finally {
@@ -83,7 +86,8 @@ test('previews use sample data only, and every detail view opens and closes', as
   await page.mouse.click(1120, 100, { button: 'right' });
   await page.getByText('添加组件', { exact: true }).click();
   const cards = page.getByRole('dialog').getByRole('article');
-  await expect(cards).toHaveCount(widgets.length);
+  // 依赖扩展接口的组件不在网页版的组件商店里
+  await expect(cards).toHaveCount(widgets.filter((w) => !w.extensionOnly).length);
   for (const card of await cards.all()) await card.scrollIntoViewIfNeeded();
   await page.waitForTimeout(500);
   expect(requests).toEqual([]);

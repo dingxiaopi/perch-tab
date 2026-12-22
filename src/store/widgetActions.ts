@@ -6,9 +6,12 @@ import { parseTodoInput } from '@/lib/todoInput';
 import { useData, type Todo } from './data';
 import { useUI } from './ui';
 
-export function sortedTodos<T extends Pick<Todo, 'done' | 'important'>>(items: T[]) {
+/** 未完成的在前，重要的优先；已完成的按完成时间，最近的在前 */
+export function sortedTodos<T extends Pick<Todo, 'done' | 'important' | 'doneAt'>>(items: T[]) {
   return [...items].sort(
-    (a, b) => Number(a.done) - Number(b.done) || Number(!!b.important) - Number(!!a.important),
+    (a, b) =>
+      Number(a.done) - Number(b.done) ||
+      (a.done ? (b.doneAt ?? 0) - (a.doneAt ?? 0) : Number(!!b.important) - Number(!!a.important)),
   );
 }
 

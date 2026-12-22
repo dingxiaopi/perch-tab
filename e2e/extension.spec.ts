@@ -612,3 +612,88 @@ test.describe('已授权读取最近关闭的标签页', () => {
     expect(saved).not.toContain('closed-tab');
   });
 });
+
+test.describe('书签组件', () => {
+  test.use({ granted: ['bookmarks'] });
+
+  test('选择文件夹后显示在桌面，并跟随浏览器更新', async ({ context, worker, origin }) => {
+    const ids = await worker.evaluate(async () => {
+      const work = await chrome.bookmarks.create({ parentId: '1', title: '工作' });
+      const docs = await chrome.bookmarks.create({ parentId: work.id, title: '文档' });
+      const add = (parentId: string, title: string, url: string) =>
+        chrome.bookmarks.create({ parentId, title, url });
+      await add(work.id, '看板', 'https://page.test/board');
+      await add(work.id, '小脚本', 'javascript:alert(1)');
+      await add(docs.id, '接口说明', 'https://page.test/api');
+      return { work: work.id, docs: docs.id };
+    });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto(origin + '/newtab.html');
+    await page.evaluate(() => {
+      const items = [{ id: 'bm', type: 'widget', kind: 'bookmarks', size: '4x2' }];
+      localStorage['lifetab:desktop'] = JSON.stringify({
+        version: 1,
+        state: { groups: [{ id: 'g', name: '主页', icon: 'House', items }] },
+      });
+    });
+    await page.reload();
+    const card = page.locator('[data-tile-id="bm"]');
+    await expect(card).toContainText('选择书签文件夹');
+    await card.locator('.wskin').press('Enter');
+    const panel = page.getByRole('dialog', { name: '书签' });
+    // 顶层文件夹的名字由浏览器语言决定，按位置进入书签栏
+    await panel.getByRole('listitem').first().getByRole('button').click();
+    await panel.getByRole('button', { name: '打开文件夹「工作」' }).click();
+    await expect(panel.getByRole('link')).toHaveCount(1);
+    await panel.getByRole('button', { name: '显示这个文件夹' }).click();
+    await expect(panel).toContainText('正在桌面显示');
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/bm-panel.png' });
+    await page.keyboard.press('Escape');
+
+    const link = card.getByRole('link');
+    await expect(link).toHaveText(/看板/);
+    await expect(link).toHaveAttribute('href', 'https://page.test/board');
+    await expect(card).toContainText('文档');
+    await expect(card).not.toContainText('小脚本');
+
+    await worker.evaluate(async ({ work, docs }) => {
+      await chrome.bookmarks.create({
+        parentId: work,
+        title: '新加的',
+        url: 'https://page.test/new',
+      });
+      await chrome.bookmarks.removeTree(docs);
+    }, ids);
+    await expect(card).toContainText('新加的');
+    await expect(card).not.toContainText('文档');
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/bm-card.png' });
+
+    await page.reload();
+    await expect(card).toContainText('新加的');
+    await worker.evaluate((id) => chrome.bookmarks.removeTree(id), ids.work);
+    await expect(card).toContainText('找不到原来的文件夹');
+    // 书签内容不写入本机存储
+    expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('page.test/new');
+    expect(errors).toEqual([]);
+  });
+});
+
+test('书签组件未授权时先说明用途，不读取书签', async ({ context, origin }) => {
+  const page = await context.newPage();
+  await page.goto(origin + '/newtab.html');
+  await page.evaluate(() => {
+    const items = [{ id: 'bm', type: 'widget', kind: 'bookmarks', size: '2x2' }];
+    localStorage['lifetab:desktop'] = JSON.stringify({
+      version: 1,
+      state: { groups: [{ id: 'g', name: '主页', icon: 'House', items }] },
+    });
+  });
+  await page.reload();
+  await page.locator('[data-tile-id="bm"] .wskin').press('Enter');
+  const panel = page.getByRole('dialog', { name: '书签' });
+  await expect(panel.getByRole('button', { name: '允许读取书签' })).toBeVisible();
+  await expect(panel).toContainText('不修改、不保存、不上传');
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/bm-ask.png' });
+});

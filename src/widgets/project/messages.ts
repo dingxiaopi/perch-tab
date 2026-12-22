@@ -1,0 +1,38 @@
+import { widgetMessages } from '../define';
+
+export const t = widgetMessages({
+  zh: {
+    name: '项目',
+    desc: '在桌面查看一个项目的下一步、待办进度和常用链接',
+    auto: '跟随最近的项目',
+    pick: '选择显示的项目',
+    untitled: '未命名项目',
+    empty: '还没有项目，点这里新建',
+    next: '下一步',
+    noNext: '还没写下一步',
+    progress: '待办 {done} / {total}',
+    check: '完成「{name}」',
+    links: '项目链接',
+    sample: '毕业论文',
+    sampleNext: '补充第三章的参考文献',
+    sampleTodo1: '整理访谈记录',
+    sampleTodo2: '重画流程图',
+  },
+  en: {
+    name: 'Project',
+    desc: 'See a project’s next step, to-do progress and links on your desktop',
+    auto: 'Most recent project',
+    pick: 'Choose the project to show',
+    untitled: 'Untitled project',
+    empty: 'No projects yet. Click to create one',
+    next: 'Next',
+    noNext: 'No next step yet',
+    progress: '{done} of {total} done',
+    check: 'Complete “{name}”',
+    links: 'Project links',
+    sample: 'Thesis',
+    sampleNext: 'Add references to chapter 3',
+    sampleTodo1: 'Sort interview notes',
+    sampleTodo2: 'Redraw the flow chart',
+  },
+});
