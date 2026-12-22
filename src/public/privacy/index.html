@@ -125,7 +125,7 @@
         <ul>
           <li>
             中文榜单向 UAPI 发送榜单类别。GitHub、GitHub 上的趋势快照、Hacker News 的 Algolia 接口和
-            Frankfurter 分别提供公开内容或汇率。内置一言和图标库在本机运行。
+            Frankfurter 分别提供公开内容或汇率。内置一言和图标库在本机运行。翻译组件使用浏览器内置的本机翻译，首次使用某种语言时由浏览器下载语言包，文字不上传。点「在网页里翻译」时，文字会发给所选的 Google、Bing 或 DeepL。二维码和随机密码在本机生成，密码不保存。
           </li>
           <li>
             查看或选择在线壁纸、网站图标时可能访问 Unsplash
@@ -133,12 +133,12 @@
             提交网站来源获取图标。
           </li>
           <li>
-            订阅日历、配置自定义数据或热榜服务时，栖点按设置访问你填写的地址，可能包含访问令牌。请只连接可信服务。扩展对需要额外权限的站点逐个申请，授权范围是该主机，包含其他路径。可在扩展管理页撤销。
+            订阅日历、关注 RSS、配置自定义数据或热榜服务时，栖点按设置访问你填写的地址，可能包含访问令牌。请只连接可信服务。扩展对需要额外权限的站点逐个申请，授权范围是该主机，包含其他路径。可在扩展管理页撤销。
           </li>
         </ul>
         <h2>同步、备份与删除</h2>
         <p>
-          跨设备同步默认关闭。主动开启后，浏览器同步服务会处理布局、网站、设置、待办、便签、倒数日、习惯打卡、城市和部分组件配置，包括热榜地址。请勿在热榜地址中填写密钥。搜索历史、项目、稍后读、小游戏进度、日历订阅、独立的自定义数据组件地址和本地上传图片不参与这项同步。关闭同步不会自动删除浏览器账户中已有的副本。
+          跨设备同步默认关闭。主动开启后，浏览器同步服务会处理布局、网站、设置、待办、便签、倒数日、习惯打卡、城市和部分组件配置，包括热榜地址。请勿在热榜地址中填写密钥。搜索历史、项目、稍后读、小游戏进度、日历订阅、RSS 订阅、独立的自定义数据组件地址和本地上传图片不参与这项同步。关闭同步不会自动删除浏览器账户中已有的副本。
         </p>
         <p>
           数据保留到你修改、删除或清除相应存储时，部分记录可能仍在本地自动备份中。在设置的「数据」页可导出备份或清除本机数据。清除前请关闭其他栖点页面。浏览器同步副本需通过浏览器账户管理。导出的文件可能包含私人内容和订阅令牌，请独立保管或删除。卸载扩展前请按需备份。
@@ -214,14 +214,17 @@
           <li>
             UAPI receives chart categories. GitHub, a GitHub-hosted trends snapshot, Hacker News via
             Algolia and Frankfurter supply public feeds and currency data. Built-in quotes and the
-            icon library work offline.
+            icon library work offline. The Translate widget uses the browser’s on-device
+            translation. The browser may download a language pack, and text is not uploaded unless you
+            choose to open Google, Bing or DeepL. QR codes and passwords are made on the device, and
+            passwords are never saved.
           </li>
           <li>
             Online wallpapers and icons may contact Unsplash or URLs you specify. The extension uses
             local browser favicons. The web app may send site origins to Google for icons.
           </li>
           <li>
-            Calendars, custom data and custom charts contact configured URLs, which may contain
+            Calendars, RSS feeds, custom data and custom charts contact configured URLs, which may contain
             tokens. Use trusted sources only. Additional site access is requested per host,
             including its other paths. You can review and revoke grants in extension settings.
           </li>
@@ -231,7 +234,7 @@
           Optional browser sync is off by default. If enabled, browser sync handles layout,
           shortcuts, settings, tasks, notes, countdowns, habits, city and selected widget settings including
           chart URLs. Keep secrets out of chart URLs. Search history, projects, reading list,
-          game progress, calendar subscriptions, custom JSON widget endpoints and local
+          game progress, calendar and RSS subscriptions, custom JSON widget endpoints and local
           image uploads are excluded from this sync. Disabling sync does not erase existing remote copies.
         </p>
         <p>

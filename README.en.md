@@ -57,6 +57,9 @@ The repo ships with a [GitHub Pages workflow](.github/workflows/pages.yml). Push
   - Type `p` and a space in the address bar to open your sites, reading list and project pages, or enter `todo report Friday`
 - **Pinyin search**: `weibo` and `wb` both find 微博, in the search box, the command palette and the address bar. Matching happens on your device.
 - **Focus history**: The Pomodoro detail shows a 16-week heatmap, this week against last week, and time per project. Stored on this device only.
+- **Tool widgets**: Translate (built-in on-device translation in desktop Chrome 138 or later), QR code (with shapes, colors and center text), calculator, unit converter and password generator. No account needed and nothing is uploaded.
+- **Feeds widget**: Enter a site or RSS address to see new posts from up to 20 sources, and save them for later. Most sites can only be read by the extension. Addresses stay on this device and are never synced.
+- **Focus stats widget**: A heat map of Pomodoro focus time, with streaks and a yearly total.
 - **Bookmarks widget** (extension): Keeps one browser bookmark folder on your desktop and follows changes in the browser. Asks for the bookmarks permission on first use, and only reads.
 - **Snippets widget**: Copies emails, addresses, replies and commands in one click. Saved as plain text on this device and never synced, so do not store passwords.
 - **Project widget**: Shows a project’s next step, to-do progress and links. Follows the most recent project, or pin one.

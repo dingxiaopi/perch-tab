@@ -1,0 +1,38 @@
+import { widgetMessages } from '../define';
+
+export const t = widgetMessages({
+  zh: {
+    name: '随机密码',
+    desc: '在本机生成高强度密码，点一下复制，不保存',
+    value: '生成的密码',
+    copy: '复制密码',
+    copied: '已复制',
+    again: '换一个',
+    length: '长度',
+    upper: '大写字母',
+    digits: '数字',
+    symbols: '符号',
+    easy: '排除易混淆字符（0 O 1 l I）',
+    weak: '较弱',
+    fair: '一般',
+    strong: '强',
+    hint: '用浏览器的安全随机数在本机生成，不保存、不联网。请存进密码管理器。',
+  },
+  en: {
+    name: 'Password generator',
+    desc: 'Make strong passwords on your device. Copy in one click, never saved',
+    value: 'Generated password',
+    copy: 'Copy password',
+    copied: 'Copied',
+    again: 'New password',
+    length: 'Length',
+    upper: 'Uppercase letters',
+    digits: 'Numbers',
+    symbols: 'Symbols',
+    easy: 'Skip look-alikes (0 O 1 l I)',
+    weak: 'Weak',
+    fair: 'Fair',
+    strong: 'Strong',
+    hint: 'Made on this device with secure random numbers. Never saved or sent. Keep it in a password manager.',
+  },
+});

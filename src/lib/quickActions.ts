@@ -11,6 +11,11 @@ export function calculate(text: string): string | null {
   }
   function factor(): number {
     if (take('-')) return -factor();
+    let n = value();
+    while (take('%')) n /= 100;
+    return n;
+  }
+  function value(): number {
     if (take('(')) {
       const n = sum();
       return take(')') ? n : NaN;

@@ -473,6 +473,7 @@ export const en: Messages = {
   'widgets.nav.custom': 'Custom icon',
   'widgets.cat.all': 'All',
   'widgets.cat.efficiency': 'Productivity',
+  'widgets.cat.tools': 'Tools',
   'widgets.cat.time': 'Date & time',
   'widgets.cat.info': 'Info',
   'widgets.cat.games': 'Games',

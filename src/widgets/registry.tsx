@@ -26,15 +26,22 @@ import type { WidgetDef } from './define';
 import agenda from './agenda';
 import ambient from './ambient';
 import bookmarks from './bookmarks';
+import focus from './focus';
+import calculator from './calculator';
+import convert from './convert';
 import fx from './fx';
 import game2048 from './game2048';
 import habit from './habit';
 import minesweeper from './minesweeper';
+import password from './password';
 import progress from './progress';
 import project from './project';
+import qrcode from './qrcode';
+import rss from './rss';
 import snake from './snake';
 import snippets from './snippets';
 import sudoku from './sudoku';
+import translate from './translate';
 
 export {
   WIDGET_CATEGORIES,
@@ -336,6 +343,13 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
   bookmarks,
   snippets,
   project,
+  focus,
+  rss,
+  translate,
+  qrcode,
+  calculator,
+  convert,
+  password,
   ambient,
   game2048,
   minesweeper,

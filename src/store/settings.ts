@@ -109,8 +109,8 @@ export const DEFAULT_SETTINGS: Settings = {
   clockLunar: zhDefault,
   clockSize: 76,
   searchShow: true,
-  // 英文用户默认 Google；中文用户默认必应（国内可用）
-  engine: isExtension ? 'browser' : zhDefault ? 'bing' : 'google',
+  // 扩展按 Chrome 商店规则使用浏览器默认搜索，网页版默认 Google
+  engine: isExtension ? 'browser' : 'google',
   customEngines: [],
   suggest: false,
   searchHistory: true,

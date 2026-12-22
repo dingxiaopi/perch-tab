@@ -9,12 +9,12 @@
 | 事项 | 最后确认的状态 | 下一步 |
 | --- | --- | --- |
 | 开发者账号 | 交易者资料已提交，审核中 | 等待后台结果。若要求补件，由账号持有人在 Google 后台处理。无需重复注册 |
-| 扩展测试版 | v0.9.7，Manifest V3，尚未正式发布 | 提交前核对后台是否已有商品、最高数字版本和当前 ZIP |
+| 扩展测试版 | v0.9.8，Manifest V3，尚未正式发布 | 提交前核对后台是否已有商品、最高数字版本和当前 ZIP |
 | 组件交互更新 | v0.9.3 包含首次选城闪回修复，以及四款游戏、白噪音和习惯打卡的交互完善 | 随主分支 CI 发布官网，以[运行记录](https://github.com/dingxiaopi/perch-tab/actions/workflows/ci.yml?query=branch%3Amain)和[更新日志](https://perchtab.com/guide/#updates)核对。真机触屏和白噪音听感待验证 |
 | 首页改版 | v0.9.2 重排默认桌面。18 个网站和 4 个浏览器入口默认在新标签打开 | 旧桌面用「添加 → 网址导航 → 首页常用」补齐，也可只选「浏览器」。已保存的桌面按原布局显示 |
 | 网站图标 | 90 个内置入口提供[微光](perch-icons.png)、[磨砂玻璃与极简单色](icon-styles.png)，原简约风格仍可选。默认微光 | 新增网站时核对小尺寸预览和品牌使用范围，补充绘图规格与测试 |
 | 接口成本 | 默认天气已切换到 MET Norway、GeoNames 离线地名库和 Meteostat 小时观测。无第三方天气固定月费。空气质量暂未启用 | [天气维护与验证](WEATHER.md) · [接口成本与商用准备](API-COSTS.md)。评估应用总请求量和站点覆盖，复核榜单与图片授权 |
-| 官网 | 已上线 <https://perchtab.com/>，托管在 Cloudflare Pages 项目 `perch-tab`，备用地址 [perch-tab-a6d.pages.dev](https://perch-tab-a6d.pages.dev/)。域名注册在 Spaceship，DNS 在 Cloudflare。HTTPS 与四个页面已验证。`www` 以 301 跳转到主域名。Cloudflare Web Analytics 已禁用。DNSSEC 关闭 | 2026-12-22 20:30（UTC+8）后恢复 DNSSEC |
+| 官网 | 已上线 <https://perchtab.com/>，托管在 Cloudflare Pages 项目 `perch-tab`，备用地址 [perch-tab-a6d.pages.dev](https://perch-tab-a6d.pages.dev/)。域名注册在 Spaceship，DNS 在 Cloudflare。HTTPS 与四个页面已验证。`www` 以 301 跳转到主域名。Cloudflare Web Analytics 已禁用。DNSSEC 仍关闭，旧委派缓存等待期已过 | 等待负责人在 Ego 重新登录 Spaceship，之后复查委派和 DS 再继续 |
 | Chrome 商品 | 中英文素材和填写稿已备齐。商品 ID、上传、送审、公开链接均待确认 | 先检查已有商品，避免重复创建。核对隐私声明后再送审 |
 | 代码与部署 | v0.9.2 已于 2026-12-21 23:11:55（UTC+8）[部署到官网](https://github.com/dingxiaopi/perch-tab/actions/runs/50829715087)，主分支 `5de2297` | 后续在 Ego 核对已加载的扩展版本及管理入口。2027-12-21 前轮换 Pages 令牌 |
 
@@ -22,7 +22,7 @@
 
 **当前优先级（2026-12-21）** 为先完善功能，继续暂缓 Chrome 商店上架。官网自动部署和扩展商店送审相互独立。[组件规范](WIDGETS.md)已实现，新增习惯打卡、白噪音和四款小游戏。
 
-1. 按计划复核 DNSSEC。后续更新遵循[官网发布说明](../site/README.md)，留意不同网络下的访问延迟。对外推广前按[接口清单](API-COSTS.md)核对署名、联系入口及天气峰值请求量。可运行 `npm run build:public` 和 `npx vite preview --outDir dist-public --port 3021 --strictPort` 本地预览。
+1. DNSSEC 恢复任务暂停。待 Spaceship 重新登录后，复核父区委派、DS 和 Cloudflare 设置，再按原计划继续。后续更新遵循[官网发布说明](../site/README.md)，留意不同网络下的访问延迟。对外推广前按[接口清单](API-COSTS.md)核对署名、联系入口及天气峰值请求量。可运行 `npm run build:public` 和 `npx vite preview --outDir dist-public --port 3021 --strictPort` 本地预览。
 2. 正式网址为 <https://perchtab.com/>，隐私政策为 <https://perchtab.com/privacy/>。每次重新部署后，用无痕窗口分别检查首页、`/privacy/`、`/guide/#feedback` 和 `/app/`。部署到子路径时保留站点前缀。
 3. 收到交易者结果后先更新上表。若通过，按[首次提交手册](../store/README.md)核对已有商品、版本、开发者联系方式、第三方素材授权和数据声明。首轮 Private 测试是建议，分发范围尚未决定。
 4. 提交时记录商品 ID、版本、送审日期、可见性及提交包摘要。获批后再区分等待发布和已公开。只有公开可安装后，才将真实商品 ID 传给 `PERCH_STORE_ID` 构建官网，并检查安装按钮。
@@ -54,7 +54,7 @@
 
 ## 发布与兼容性决策
 
-- **版本**。未正式发布阶段使用 `0.x`。当前测试版为 `0.9.7`，修复可递增至 `0.9.8`，计划首个正式版为 `1.0.0`。以根目录 `package.json` 为准。每次改版同步锁文件和官网更新日志。产品版本与存储、备份格式的版本相互独立。
+- **版本**。未正式发布阶段使用 `0.x`。当前测试版为 `0.9.8`，修复可递增至 `0.9.9`，计划首个正式版为 `1.0.0`。以根目录 `package.json` 为准。每次改版同步锁文件和官网更新日志。产品版本与存储、备份格式的版本相互独立。
 - **搜索**。扩展的首页、命令面板和地址栏 `p` 模式无本机匹配时，通过 `chrome.search.query` 使用浏览器默认网页搜索。保留明确的站内搜索。导入旧引擎设置也不能改变此路径。自定义网页引擎和可选百度联想仅在网页版提供。见 [搜索配置](../src/lib/search.ts)、[搜索动作](../src/components/shell/actions.tsx) 和 [Chrome 搜索规则](https://developer.chrome.com/docs/webstore/program-policies/quality-guidelines-faq)。
 - **权限**。当前只保留一项常驻网站权限 `https://uapis.cn/*`。已移除微博修改请求头规则。可选 `https://*/*` 用于用户选择的具体 HTTPS 主机，由 [siteAccess.ts](../src/lib/siteAccess.ts) 限制实际申请范围。书签、标签页与通知按需请求。新增权限时同步检查 [ZIP 预检](../scripts/check-store.mjs)、[审核说明](../store/review.md) 和 [隐私政策源文件](../src/public/privacy/index.html)。
 - **本地数据**。产品曾用名 LifeTab，保留 `lifetab:` 存储键和旧备份兼容性。先看 [数据校验](../src/lib/schema.ts)、[备份](../src/lib/backup.ts)、[同步](../src/store/cloud.ts) 和 [后台通信](../src/lib/bridge.ts)。浏览器同步默认关闭。切换网页版、开发者模式版或商店版时先备份，不能假定不同来源或扩展 ID 会共享数据。
@@ -316,7 +316,7 @@
 - 编辑角标改用 CSS 动画。网页版合并零碎脚本，首屏预加载文件由 55 个降到 19 个。
 - 毛玻璃的显卡开销没有测量，需要在真实低配电脑上看。
 
-### 2026-12-22 · v0.9.7 书签、常用文本和项目组件（分支 `codex/desk-widgets`，未合并）
+### 2026-12-22 · v0.9.7 书签、常用文本和项目组件（PR #15，已合并并部署）
 
 - [书签](../src/widgets/bookmarks)：仅扩展版，沿用已有的可选 `bookmarks` 权限，点击后申请。只读取和监听变化，本机只存文件夹编号，编号只在当前浏览器有效，所以不同步。只显示 http(s) 网页，不显示 `javascript:` 书签。组件定义新增 `extensionOnly`，网页版组件商店不列出。
 - [常用文本](../src/widgets/snippets)：每张卡片各存各的，最多 50 条，明文存本机并随备份导出，不同步。界面提示不要存密码。
@@ -325,6 +325,24 @@
 - 隐私页和审核说明已补充书签组件的用途。商店后台填写的权限说明需要与 `store/review.md` 一致。
 - 类型检查、Lint、486 个单元测试和 149 个浏览器测试通过。真实的书签授权弹窗没有验证。
 - 下一版候选（0.9.8）：RSS 订阅、专注统计，之后是待办子任务和每周回顾。
+
+### 2026-12-22 · 域名迁移复查，等待重新登录
+
+- 20:55 至 20:57（UTC+8），两台 .com 权威服务器与 Verisign RDAP 确认委派给 `micah.ns.cloudflare.com`、`paloma.ns.cloudflare.com`，父区无 DS。Cloudflare 显示区域活动、Free。两台权威服务器均返回根域名 A 记录，尚无 DNSKEY。
+- Spaceship 会话已过期，已按计划暂停自动任务，等待负责人在 Ego 登录。未改动 DNS、域名注册或网站。恢复时需重新核对状态，确认两台权威服务器均已签名后才能提交匹配的 DS，再验证父区和公共解析。
+
+### 2026-12-22 · v0.9.8 RSS 订阅、专注统计和工具组件（分支 `codex/rss-focus`，未合并）
+
+- [订阅](../src/widgets/rss)：支持 RSS 2.0、RSS 1.0 和 Atom，填网站首页时会查找它声明的订阅地址。每张卡片最多 20 个来源，每 30 分钟更新一次。标题只按纯文本显示，链接只接受 http(s)。单个来源失败时保留它上次的文章。
+- 扩展版点击添加时只申请该网站的访问权限，没有新增固定权限。网页版受跨域限制，多数来源读不到，界面已说明。来源地址可能带令牌，只存本机，不同步。
+- 从备份恢复到另一台电脑后，来源需要在详情里点「重试」重新授权。地址会跳转到其他域名时读取失败，需填写跳转后的地址。
+- [专注统计](../src/widgets/focus)：复用番茄钟已有的专注记录和热力图，新增连续天数、最长连续、近 30 天和近一年累计，不改变存储。
+- 新增「工具」分类和 5 个组件，均无新权限：[翻译](../src/widgets/translate)、[二维码](../src/widgets/qrcode)、[计算器](../src/widgets/calculator)、[单位换算](../src/widgets/convert)、[随机密码](../src/widgets/password)。二维码编码使用 `uqr`（MIT，无其他依赖）。二维码可选 3 种形状、6 种配色和中心文字，480 张不同组合的图片经 jsQR 和 macOS Vision 全部识别正确。圆点间隙过大时会有识别程序读不出，调整样式后需重新验证。
+- 翻译使用 Chrome 138 起内置的 Translator API，不接第三方翻译接口。已在真实 Chrome 中验证中英互译，首次下载语言包约 5 秒，之后约 0.1 秒。没有该接口的浏览器显示网页翻译入口，由用户点击后才发送文字。语言包就绪后，停下打字会自动翻译，未就绪时不自动下载。原文、译文和生成的密码都不写入存储。
+- 按负责人要求，网页版中文默认搜索由必应改为 Google，中国大陆网络可能打不开，可在搜索框切换。已保存的设置不变。扩展版仍使用浏览器默认搜索，这是 [Chrome 搜索规则](https://developer.chrome.com/docs/webstore/program-policies/quality-guidelines) 的要求。
+- 中文默认桌面的网站顺序按负责人的桌面调整，只影响新用户和恢复默认。
+- 隐私页、审核说明和接口清单已补充 RSS。真实的网站授权弹窗没有验证。
+- 下一步候选：待办子任务、每周回顾（使用 `doneAt` 和专注记录）。
 
 ### 以后如何接续
 

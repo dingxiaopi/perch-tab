@@ -74,15 +74,26 @@ function homeGroup(lang: 'zh' | 'en'): Group {
       // 这张节假日卡使用中国大陆的调休安排。
       w(zh ? 'holiday' : 'todo', '2x2'),
       w('quote', '4x2'),
-      ...sites(...shortcuts.social, ...shortcuts.work),
-      ...sites(...shortcuts.daily, ...shortcuts.media),
+      ...sites(
+        ...(zh
+          ? ['DeepSeek', 'Claude', 'ChatGPT', 'WorkBuddy', 'Kimi', 'GitHub', '哔哩哔哩', '抖音']
+          : [...shortcuts.social, ...shortcuts.work]),
+      ),
+      ...sites(
+        ...(zh
+          ? ['小红书', '知乎', '淘宝', '京东', '网易云音乐']
+          : [...shortcuts.daily, ...shortcuts.media]),
+      ),
       folder(
         t('defaults.folder.tools'),
         zh
           ? ['Notion', '飞书', '腾讯文档', '百度网盘', 'QQ 邮箱', 'DeepL']
           : ['Notion', 'Google Drive', 'Trello', 'DeepL', 'Figma'],
       ),
-      ...sites(...shortcuts.more, ...shortcuts.browser),
+      ...sites(
+        ...(zh ? ['豆包', '通义', '微博', 'YouTube', '微信读书'] : shortcuts.more),
+        ...shortcuts.browser,
+      ),
       // 「添加」跟在浏览器入口后面，其余列留空。
     ],
   };
