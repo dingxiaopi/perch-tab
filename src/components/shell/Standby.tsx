@@ -4,16 +4,16 @@ import { onlineWeather } from '@/lib/weatherApi';
  * - 任意按键 / 点击 / 滚轮 / 明显移动鼠标即退出；
  * - 时钟每分钟缓慢漂移一点位置，避免 OLED 屏长时间显示同一画面烧屏。
  */
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
 import { fmtMonthDay, fmtWeekday, lunarInfo, pad } from '@/lib/date';
 import { useLunarReady, useNow } from '@/lib/hooks';
-import { classify, iconFor, useForecast } from '@/lib/weather';
 import { getLang, t } from '@/i18n';
 import { isDragging } from './drag';
-import { useData } from '@/store/data';
 import { useSettings } from '@/store/settings';
 import { useUI } from '@/store/ui';
+
+const StandbyWeather = lazy(() => import('./StandbyWeather'));
 
 /** 鼠标移动超过这个距离才算「有人回来了」（避免桌面轻微震动、无线鼠标漂移误触发） */
 const MOVE_THRESHOLD = 24;
@@ -93,25 +93,15 @@ function StandbyScreen() {
           <span>{fmtMonthDay(now)}</span>
           <span>{fmtWeekday(now)}</span>
           {lunar?.monthDay && <span className="text-white/60">{lunar.monthDay}</span>}
-          {onlineWeather && <WeatherLine />}
+          {onlineWeather && (
+            <Suspense fallback={null}>
+              <StandbyWeather />
+            </Suspense>
+          )}
         </div>
       </div>
       <p className="absolute bottom-8 text-[12px] text-white/35">{t('standby.hint')}</p>
     </motion.div>
-  );
-}
-
-function WeatherLine() {
-  const city = useData((s) => s.city);
-  const { data } = useForecast(city);
-  if (!data) return null;
-  const { kind, text } = classify(data.current.weather_code);
-  const Icon = iconFor(kind, data.current.is_day === 1);
-  return (
-    <span className="flex items-center gap-2 text-white/70">
-      <Icon className="size-[1.1em]" strokeWidth={1.5} />
-      {Math.round(data.current.temperature_2m)}° {text}
-    </span>
   );
 }
 

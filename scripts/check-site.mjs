@@ -16,6 +16,10 @@ export async function checkSite(dir, version, privacy) {
     await access(dir + '/app/' + match[1]);
   }
   if (dir !== 'dist-public') return;
+  assert.match(
+    await readFile(dir + '/_headers', 'utf8'),
+    /\/app\/assets\/\*\n\s+Cache-Control: .*immutable/,
+  );
   assert.doesNotMatch(home, /\.zip|开发者模式/);
   for (const path of await readdir(dir, { recursive: true })) {
     assert.doesNotMatch(path, /(^|\/)\.env|\.(zip|map|pem|key)$/i);
