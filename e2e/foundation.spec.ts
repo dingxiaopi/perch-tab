@@ -21,7 +21,7 @@ test('待办识别日期，可改回原文，重复任务完成后生成下一�
   const d = page.getByRole('dialog', { name: '待办' });
   await d.getByPlaceholder('添加待办，回车确认').fill('每天 9:30 站会');
   await d.getByPlaceholder('添加待办，回车确认').press('Enter');
-  const rows = d.getByRole('listitem').filter({ has: page.locator('input[value="站会"]') });
+  const rows = d.getByRole('listitem').filter({ hasText: '站会' });
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText('今天 09:30');
   await rows.getByLabel('完成', { exact: true }).click();

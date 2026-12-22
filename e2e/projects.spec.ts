@@ -49,8 +49,8 @@ test('local actions and search work without installed widgets or suggestions', a
   await combo.fill('验收');
   await combo.press('Enter');
   await expect(
-    page.getByRole('dialog', { name: '待办' }).locator('input[value="验收"]'),
-  ).toBeVisible();
+    page.getByRole('dialog', { name: '待办' }).getByRole('textbox', { name: '任务内容' }).first(),
+  ).toHaveValue('验收');
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.keyboard.press('ControlOrMeta+k');

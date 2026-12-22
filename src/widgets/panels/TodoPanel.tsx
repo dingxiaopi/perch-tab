@@ -262,17 +262,30 @@ function Row({ todo, onSchedule }: { todo: Todo; onSchedule: (todo: Todo) => voi
       >
         {todo.done && <Check size={12} strokeWidth={3.5} />}
       </button>
-      <input
-        title={todo.text}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onBlur={commit}
-        onKeyDown={(e) => e.key === 'Enter' && !e.nativeEvent.isComposing && e.currentTarget.blur()}
+      {/* 看不见的同样文字撑开高度，长任务自动换行 */}
+      <span
         className={cn(
-          'min-w-0 flex-1 bg-transparent text-[14px] outline-none',
+          'grid min-w-0 flex-1 text-[14px] leading-[20px] [&>*]:col-start-1 [&>*]:row-start-1',
           todo.done && 'text-faint line-through',
         )}
-      />
+      >
+        <span aria-hidden className="invisible whitespace-pre-wrap [overflow-wrap:anywhere]">
+          {text + '\u200b'}
+        </span>
+        <textarea
+          rows={1}
+          aria-label={t('todo.text')}
+          value={text}
+          onChange={(e) => setText(e.target.value.replace(/\s*\n\s*/g, ' '))}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
+            e.preventDefault();
+            e.currentTarget.blur();
+          }}
+          className="size-full resize-none overflow-hidden bg-transparent outline-none [overflow-wrap:anywhere] [text-decoration:inherit]"
+        />
+      </span>
       <button
         aria-label={t('todo.schedule')}
         title={todo.due ?? t('todo.schedule')}

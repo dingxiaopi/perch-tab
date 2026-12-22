@@ -69,3 +69,16 @@ export function urlKey(url: string): string {
     return n.toLowerCase();
   }
 }
+
+/** 文字里的网页链接，按出现顺序去重。中文标点和句末符号不算进网址 */
+export function linksIn(text: string, max = 20): string[] {
+  const out = new Set<string>();
+  for (const [raw] of text.matchAll(/https?:\/\/[^\s<>"'`，。；：！？、（）【】《》「」“”]+/gi)) {
+    let url = raw.replace(/[.,;:!?]+$/, '');
+    // 「(https://a.com)」里的右括号不属于网址，维基百科那种成对的保留
+    if (url.endsWith(')') && !url.includes('(')) url = url.replace(/[).,;:!?]+$/, '');
+    if (URL.canParse(url)) out.add(url);
+    if (out.size >= max) break;
+  }
+  return [...out];
+}

@@ -114,8 +114,8 @@ test('重要待办排在前面，撤销清理时保留新增待办', async ({ pa
   await input.fill('新的任务');
   await input.press('Enter');
   await page.getByRole('status').getByRole('button', { name: '撤销' }).click();
-  await expect(dialog.getByRole('listitem').first().locator('input')).toHaveValue('先做这件事');
-  await expect(dialog.getByRole('listitem').nth(1).locator('input')).toHaveValue('新的任务');
+  await expect(dialog.getByRole('listitem').first().getByRole('textbox')).toHaveValue('先做这件事');
+  await expect(dialog.getByRole('listitem').nth(1).getByRole('textbox')).toHaveValue('新的任务');
   await expect(dialog.getByText('已完成 1 项')).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -134,7 +134,7 @@ test('日历新增、待办改期、刷新后勾选同步到日历标记', async
   await dialog.getByText('确认设计稿').click();
   const schedule = dialog
     .getByRole('listitem')
-    .filter({ has: page.locator('input[value="确认设计稿"]') })
+    .filter({ hasText: '确认设计稿' })
     .getByLabel('安排日期');
   await dialog.getByRole('button', { name: '标为重要', exact: true }).first().click();
   await dialog.getByRole('button', { name: '重要', exact: true }).click();

@@ -23,6 +23,7 @@ import { useUI } from '@/store/ui';
 import type { TileSize, WidgetKind } from '@/store/types';
 import { t } from '@/i18n';
 import type { WidgetDef } from './define';
+import agenda from './agenda';
 import ambient from './ambient';
 import fx from './fx';
 import game2048 from './game2048';
@@ -328,6 +329,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     panel: lazy(() => import('./panels/CustomPanel')),
   },
   habit,
+  agenda,
   ambient,
   game2048,
   minesweeper,

@@ -7,6 +7,12 @@ export interface Bar {
   color: [string, string];
 }
 
+/** 一律向下取整，没过完就不会显示成 100%，大小卡片也一致 */
+export const fmtPct = (pct: number, digits = 1) => {
+  const unit = 10 ** digits;
+  return (Math.floor(pct * 100 * unit) / unit).toFixed(digits) + '%';
+};
+
 export function computeProgress(now: Date, weekStartsMonday = true): Bar[] {
   const y = now.getFullYear();
   const m = now.getMonth();
