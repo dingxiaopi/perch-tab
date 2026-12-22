@@ -216,6 +216,8 @@ export const zh = {
   'group.edit': '编辑分组',
   'group.new': '新建分组',
   'group.placeholder': '分组名称，例如「学习」',
+  'game.discard': '重新开始会清除本局进度',
+  'game.restart': '重新开始',
   'city.saved': '常用城市',
   'city.popular': '热门城市',
   'city.hint': '点星标添加常用城市',

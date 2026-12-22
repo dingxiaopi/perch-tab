@@ -65,7 +65,7 @@ function OnlineWeatherPanel({ id }: PanelProps) {
 
   const unit = useSettings((s) => s.tempUnit);
   const changeCity = () =>
-    useUI.getState().openModal({ type: 'city', back: { type: 'widget', kind: 'weather', id } });
+    useUI.getState().openModal({ type: 'widget', kind: 'weather', id, choosingCity: true });
 
   if (!data) {
     return (

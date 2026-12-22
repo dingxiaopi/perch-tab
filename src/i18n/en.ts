@@ -211,6 +211,8 @@ export const en: Messages = {
   'group.edit': 'Edit group',
   'group.new': 'New group',
   'group.placeholder': 'Group name, e.g. “Study”',
+  'game.discard': 'Starting over will clear this game’s progress.',
+  'game.restart': 'Start over',
   'city.saved': 'Favorites',
   'city.popular': 'Popular cities',
   'city.hint': 'Star a city for quick access',

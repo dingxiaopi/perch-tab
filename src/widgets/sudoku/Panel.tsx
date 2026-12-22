@@ -7,6 +7,7 @@ import { useNow } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 import type { PanelProps } from '../define';
 import { GameOverlay, GameStat, seeded, useGameClock } from '../gameKit';
+import { useGameRestart } from '../useGameRestart';
 import { useWidgetConfig } from '../useWidgetConfig';
 import {
   conflictsOf,
@@ -33,6 +34,9 @@ export default function SudokuPanel({ id }: PanelProps) {
   const [game, set] = useWidgetConfig(gameConfig, id);
   const today = ymd(useNow(60_000));
   const won = isWon(game);
+  const reset = useGameRestart(
+    !won && (game.notes.some(Boolean) || game.cells.join('') !== game.puzzle),
+  );
   const [cursor, setCursor] = useState(() => Math.max(0, game.puzzle.indexOf('0')));
   const [noting, setNoting] = useState(false);
   const [history, setHistory] = useState<Step[]>([]);
@@ -47,6 +51,7 @@ export default function SudokuPanel({ id }: PanelProps) {
     const made = generate(level, rng);
     set((g) => startGame(made, level, g, day));
     setHistory([]);
+    setNoting(false);
     setCursor(Math.max(0, made.puzzle.indexOf('0')));
   }
   const fresh = (level = game.level) => start(level);
@@ -100,32 +105,39 @@ export default function SudokuPanel({ id }: PanelProps) {
   }
 
   return (
-    <div className="scroll-thin flex min-h-0 flex-col gap-3.5 overflow-y-auto px-6 pb-6 max-sm:px-4">
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label={t('level')}>
-          <Segmented
-            value={game.level}
-            onChange={fresh}
-            options={LEVELS.map((value) => ({ value, label: t(value) }))}
-          />
+    <div className="scroll-thin flex min-h-0 flex-col gap-3.5 overflow-y-auto px-6 pb-6 max-[720px]:px-4 max-sm:gap-2.5">
+      {reset.prompt ?? (
+        <div className="flex flex-wrap items-center gap-2 max-[476px]:grid max-[476px]:grid-cols-2">
+          <div className="max-[476px]:col-span-2" role="group" aria-label={t('level')}>
+            <Segmented
+              className="max-[476px]:w-full"
+              value={game.level}
+              onChange={(level) => level !== game.level && reset.request(() => fresh(level))}
+              options={LEVELS.map((value) => ({ value, label: t(value) }))}
+            />
+          </div>
+          <Button
+            size="sm"
+            aria-pressed={game.day === today}
+            onClick={() => reset.request(daily)}
+            disabled={game.day === today}
+            className={cn(game.day === today && 'bg-accent-soft text-accent disabled:opacity-100')}
+          >
+            <CalendarDays size={13} aria-hidden />
+            {t(game.lastDaily === today ? 'dailyDone' : 'daily')}
+          </Button>
+          <Button
+            size="sm"
+            className="min-[477px]:ml-auto"
+            onClick={() => reset.request(() => fresh())}
+          >
+            <RotateCcw size={13} aria-hidden />
+            {t('fresh')}
+          </Button>
         </div>
-        <Button
-          size="sm"
-          aria-pressed={game.day === today}
-          onClick={daily}
-          disabled={game.day === today}
-          className={cn(game.day === today && 'bg-accent-soft text-accent disabled:opacity-100')}
-        >
-          <CalendarDays size={13} aria-hidden />
-          {t(game.lastDaily === today ? 'dailyDone' : 'daily')}
-        </Button>
-        <Button size="sm" className="ml-auto" onClick={() => fresh()}>
-          <RotateCcw size={13} aria-hidden />
-          {t('fresh')}
-        </Button>
-      </div>
+      )}
 
-      <div className="flex gap-5 max-sm:flex-col max-sm:gap-3">
+      <div inert={reset.confirming} className="flex gap-5 max-[720px]:flex-col max-[720px]:gap-2.5">
         <div
           ref={board}
           role="group"
@@ -133,7 +145,7 @@ export default function SudokuPanel({ id }: PanelProps) {
           data-game="sudoku"
           data-won={won}
           onKeyDown={onKeyDown}
-          className="relative grid aspect-square w-full max-w-[min(396px,calc(100vh-230px))] shrink-0 select-none grid-cols-9 overflow-hidden rounded-[14px] bg-panel-solid shadow-[0_0_0_2px_var(--sudoku-line)] [--sudoku-line:#8d86b5] max-sm:mx-auto dark:[--sudoku-line:#6d679a]"
+          className="relative grid aspect-square w-full max-w-[clamp(252px,calc(100vh-230px),396px)] shrink-0 select-none grid-cols-9 overflow-hidden rounded-[14px] bg-panel-solid shadow-[0_0_0_2px_var(--sudoku-line)] [--sudoku-line:#8d86b5] max-[720px]:mx-auto dark:[--sudoku-line:#6d679a]"
         >
           {game.cells.map((n, i) => {
             const [r, c] = [Math.floor(i / 9), i % 9];
@@ -181,21 +193,23 @@ export default function SudokuPanel({ id }: PanelProps) {
           )}
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex min-w-0 flex-1 flex-col gap-3 max-sm:gap-2">
           <div className="grid grid-cols-3 gap-2 [&>*]:min-w-0 [&>*]:px-1">
             <GameStat
+              kind="time"
               label={t('time')}
               value={timeLeft((won ? game.seconds : clock.seconds) * 1000)}
             />
             <GameStat
+              kind="best"
               label={t('best')}
               value={
                 game.best[game.level] === undefined ? '—' : timeLeft(game.best[game.level]! * 1000)
               }
             />
-            <GameStat label={t('wins')} value={game.wins} />
+            <GameStat kind="wins" label={t('wins')} value={game.wins} />
           </div>
-          <div className="grid grid-cols-3 gap-2 max-sm:grid-cols-9 max-sm:gap-1">
+          <div className="grid grid-cols-3 gap-2 max-[720px]:grid-cols-9 max-[720px]:gap-1">
             {NUMBERS.map((n) => {
               const left = 9 - game.cells.filter((x) => x === n).length;
               return (
@@ -203,8 +217,11 @@ export default function SudokuPanel({ id }: PanelProps) {
                   key={n}
                   disabled={won || left <= 0}
                   aria-label={t('number', { n, left: Math.max(0, left) })}
-                  onClick={() => enter(n)}
-                  className="flex h-[54px] flex-col items-center justify-center rounded-[12px] bg-field font-display text-[21px] font-semibold leading-none transition hover:bg-hover active:scale-95 disabled:opacity-35 max-sm:h-12 max-sm:text-[19px]"
+                  onClick={() => {
+                    enter(n);
+                    move(cursor);
+                  }}
+                  className="flex h-[54px] flex-col items-center justify-center rounded-[12px] bg-field font-display text-[21px] font-semibold leading-none transition hover:bg-hover active:scale-95 disabled:opacity-35 max-[720px]:h-11 max-[720px]:text-[19px]"
                 >
                   {n}
                   <span className="mt-1 text-[10px] font-normal tabular-nums text-muted">
@@ -214,7 +231,7 @@ export default function SudokuPanel({ id }: PanelProps) {
               );
             })}
           </div>
-          <div className="grid grid-cols-2 gap-2 max-sm:grid-cols-4 [&_button]:px-1 [&_svg]:shrink-0">
+          <div className="grid grid-cols-2 gap-2 max-[720px]:grid-cols-4 max-[360px]:grid-cols-2 max-[420px]:[&_svg]:hidden [&_button]:px-1 [&_svg]:shrink-0">
             <Button size="sm" disabled={!history.length || won} onClick={undo}>
               <Undo2 size={14} aria-hidden />
               {t('undo')}
@@ -226,7 +243,10 @@ export default function SudokuPanel({ id }: PanelProps) {
             <Button
               size="sm"
               aria-pressed={noting}
-              onClick={() => setNoting(!noting)}
+              onClick={() => {
+                setNoting(!noting);
+                move(cursor);
+              }}
               className={cn(noting && 'bg-accent-soft text-accent')}
             >
               <Pencil size={14} aria-hidden />

@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Pause, Play } from 'lucide-react';
+import { Check, Pause, Play } from 'lucide-react';
 import { Button, Segmented, Slider, Switch } from '@/components/ui/controls';
 import { timeLeft } from '@/lib/focus';
 import { useNow } from '@/lib/hooks';
@@ -9,22 +8,17 @@ import { useWidgetConfig } from '../useWidgetConfig';
 import { ambientConfig, SOUNDS, VOLUME } from './data';
 import { ICONS } from './icons';
 import { t } from './messages';
-import { pickSound, setTimer, togglePlay, usePlayer } from './player';
-
-const TIMERS = ['0', '15', '30', '60'] as const;
-type Minutes = (typeof TIMERS)[number];
+import { pickSound, setTimer, TIMERS, togglePlay, usePlayer } from './player';
 
 export default function AmbientPanel({ id }: PanelProps) {
   const [config, set] = useWidgetConfig(ambientConfig, id);
   const playing = usePlayer((s) => s.playing);
   const endsAt = usePlayer((s) => s.endsAt);
-  const [minutes, setMinutes] = useState<Minutes>('0');
-  // 到点或手动停止后，定时回到「不限」
-  const timer = endsAt ? minutes : '0';
+  const timer = usePlayer((s) => s.timer);
 
   return (
-    <div className="scroll-thin flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-6 pt-1">
-      <div className="grid grid-cols-3 gap-2.5 max-sm:grid-cols-2">
+    <div className="scroll-thin flex min-h-0 flex-col gap-4 overflow-y-auto px-6 pb-6 pt-1 max-sm:px-4 max-sm:gap-3">
+      <div className="grid grid-cols-3 gap-2.5 max-sm:gap-1.5 max-[360px]:grid-cols-2">
         {SOUNDS.map((s) => {
           const Icon = ICONS[s];
           const on = config.active.includes(s);
@@ -32,22 +26,34 @@ export default function AmbientPanel({ id }: PanelProps) {
             <div
               key={s}
               className={cn(
-                'rounded-[16px] p-2 transition-colors',
-                on ? 'bg-accent-soft' : 'bg-card shadow-[inset_0_0_0_0.5px_var(--panel-line)]',
+                'relative min-w-0 rounded-[16px] p-2 transition-colors max-sm:p-1',
+                on
+                  ? 'bg-accent-soft ring-1 ring-inset ring-accent/40'
+                  : 'bg-card hover:bg-hover shadow-[inset_0_0_0_0.5px_var(--panel-line)]',
               )}
             >
               <button
                 aria-pressed={on}
                 onClick={() => pickSound(s)}
                 className={cn(
-                  'flex h-[68px] w-full flex-col items-center justify-center gap-1.5 rounded-[11px] text-[13px] font-medium',
+                  'flex h-[68px] max-sm:h-14 w-full flex-col items-center justify-center gap-1.5 rounded-[11px] text-[13px] font-medium',
                   on ? 'text-accent' : 'text-muted hover:text-fg',
                 )}
               >
+                {on && (
+                  <span className="absolute top-2 right-2 grid size-4 place-items-center rounded-full bg-accent text-white">
+                    <Check size={11} strokeWidth={3} aria-hidden />
+                  </span>
+                )}
                 <Icon size={24} strokeWidth={1.8} aria-hidden />
                 {t(s)}
               </button>
-              <div className={cn('px-1.5 pb-1', !on && 'invisible')}>
+              <div
+                className={cn(
+                  'px-1.5 pb-1 max-sm:flex max-sm:h-6 max-sm:items-center max-sm:[&_span]:sr-only',
+                  !on && 'invisible',
+                )}
+              >
                 <Slider
                   label={t('volume', { name: t(s) })}
                   value={config.volumes[s] ?? VOLUME}
@@ -65,7 +71,7 @@ export default function AmbientPanel({ id }: PanelProps) {
         <Button
           data-autofocus
           variant="primary"
-          className="h-11 min-w-28 shrink-0"
+          className="h-11 min-w-28 shrink-0 max-sm:min-w-20"
           onClick={togglePlay}
         >
           {playing ? (
@@ -75,7 +81,7 @@ export default function AmbientPanel({ id }: PanelProps) {
           )}
           {t(playing ? 'stop' : 'play')}
         </Button>
-        <label className="flex min-w-0 flex-1 items-center gap-3 text-[13px]">
+        <label className="flex min-w-0 flex-1 items-center gap-3 text-[13px] max-sm:gap-1.5 max-sm:[&_div_span]:w-7 max-[365px]:flex-col max-[365px]:items-start">
           <span className="shrink-0">{t('master')}</span>
           <Slider
             label={t('master')}
@@ -93,13 +99,14 @@ export default function AmbientPanel({ id }: PanelProps) {
             {t('timer')}
             {endsAt && <Countdown endsAt={endsAt} />}
           </div>
-          <div role="group" aria-label={t('timer')}>
+          <div role="group" className="min-w-0 max-sm:w-full" aria-label={t('timer')}>
             <Segmented
+              className="max-sm:w-full max-sm:[&_button]:px-1 max-sm:[&_button]:text-[11px]"
               value={timer}
               onChange={(value) => {
-                setMinutes(value);
+                if (value === timer) return;
                 if (value !== '0' && !playing) togglePlay();
-                setTimer(Number(value) || null);
+                setTimer(value);
               }}
               options={TIMERS.map((value) => ({
                 value,

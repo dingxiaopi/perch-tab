@@ -7,12 +7,20 @@ import { ambientConfig, gainOf, SOUNDS, toggleSound, type Sound } from './data';
 import { t } from './messages';
 import { RATE, renderSound } from './synth';
 
+export const TIMERS = ['0', '15', '30', '60'] as const;
+type Minutes = (typeof TIMERS)[number];
+
 interface PlayerState {
+  timer: Minutes;
   playing: boolean;
   /** 定时停止的时刻 */
   endsAt: number | null;
 }
-export const usePlayer = create<PlayerState>()(() => ({ playing: false, endsAt: null }));
+export const usePlayer = create<PlayerState>()(() => ({
+  playing: false,
+  endsAt: null,
+  timer: '0',
+}));
 
 const FADE = 0.35;
 let ctx: AudioContext | undefined;
@@ -69,13 +77,14 @@ export function play() {
 }
 
 function fail() {
-  usePlayer.setState({ playing: false, endsAt: null });
+  setTimer('0');
+  usePlayer.setState({ playing: false });
   useUI.getState().toast(t('failed'));
 }
 
 export function stop() {
   if (!usePlayer.getState().playing) return;
-  setTimer(null);
+  setTimer('0');
   usePlayer.setState({ playing: false });
   apply();
   // 淡出后再挂起，停止播放时不占用处理器
@@ -94,10 +103,12 @@ export function pickSound(sound: Sound) {
   else if (!usePlayer.getState().playing) play();
 }
 
-export function setTimer(minutes: number | null) {
+export function setTimer(timer: Minutes) {
+  if (!usePlayer.getState().playing) timer = '0';
+  const minutes = Number(timer);
   clearTimeout(stopTimer);
   if (minutes) stopTimer = setTimeout(stop, minutes * 60_000);
-  usePlayer.setState({ endsAt: minutes ? Date.now() + minutes * 60_000 : null });
+  usePlayer.setState({ timer, endsAt: minutes ? Date.now() + minutes * 60_000 : null });
 }
 
 watchWidgetConfig(ambientConfig, apply);

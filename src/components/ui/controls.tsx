@@ -104,7 +104,7 @@ export function Slider({
 }) {
   const pct = ((value - min) / (max - min)) * 100;
   return (
-    <div className="flex w-full items-center gap-3">
+    <div className="flex w-full min-w-0 items-center gap-3">
       <input
         type="range"
         aria-label={label}

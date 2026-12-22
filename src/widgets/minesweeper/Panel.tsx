@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bomb, Flag, RotateCcw } from 'lucide-react';
 import { Button, Segmented } from '@/components/ui/controls';
+import { timeLeft } from '@/lib/focus';
 import { cn } from '@/lib/utils';
 import type { PanelProps } from '../define';
 import { GameStat, useGameClock, useLongPress } from '../gameKit';
+import { useGameRestart } from '../useGameRestart';
 import { useWidgetConfig } from '../useWidgetConfig';
 import { numberColor } from './colors';
 import {
@@ -34,6 +36,9 @@ export default function MinesweeperPanel({ id }: PanelProps) {
   const clock = useGameClock(status === 'playing', game.seconds, game.mines.join());
   const ended = status === 'won' || status === 'lost';
 
+  const reset = useGameRestart(!ended && (game.open.length > 0 || game.flags.length > 0));
+  const cellSize = cols > 14 ? 28 : cols > 9 ? 33 : 38;
+
   // 每次操作都把用时一起存下；关闭面板时再补存一次，下次接着计时
   const act = (fn: (g: Game) => Game) =>
     set((g) => {
@@ -53,6 +58,7 @@ export default function MinesweeperPanel({ id }: PanelProps) {
 
   function restart(level = game.level) {
     setCursor(0);
+    setFlagMode(false);
     set((g) => newGame(level, g.best));
   }
   function move(i: number) {
@@ -78,34 +84,57 @@ export default function MinesweeperPanel({ id }: PanelProps) {
   });
 
   return (
-    <div className="scroll-thin flex min-h-0 flex-col gap-3.5 overflow-y-auto px-6 pb-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <div role="group" aria-label={t('level')}>
-          <Segmented
-            value={game.level}
-            onChange={(level) => level !== game.level && restart(level)}
-            options={LEVEL_KEYS.map((value) => ({ value, label: t(value) }))}
-          />
+    <div className="scroll-thin flex min-h-0 flex-col gap-3.5 overflow-y-auto px-6 pb-6 max-sm:px-4">
+      {reset.prompt ?? (
+        <div className="flex flex-wrap items-center gap-2 max-[476px]:grid max-[476px]:grid-cols-2">
+          <div className="max-[476px]:col-span-2" role="group" aria-label={t('level')}>
+            <Segmented
+              className="max-[476px]:w-full"
+              value={game.level}
+              onChange={(level) => level !== game.level && reset.request(() => restart(level))}
+              options={LEVEL_KEYS.map((value) => ({ value, label: t(value) }))}
+            />
+          </div>
+          <Button
+            size="sm"
+            aria-pressed={flagMode}
+            onClick={() => setFlagMode(!flagMode)}
+            className={cn(flagMode && 'bg-accent-soft text-accent')}
+          >
+            <Flag size={13} aria-hidden />
+            {t('flagMode')}
+          </Button>
+          <Button
+            size="sm"
+            className="min-[477px]:ml-auto"
+            onClick={() => reset.request(() => restart())}
+          >
+            <RotateCcw size={13} aria-hidden />
+            {t('restart')}
+          </Button>
         </div>
-        <Button
-          size="sm"
-          aria-pressed={flagMode}
-          onClick={() => setFlagMode(!flagMode)}
-          className={cn(flagMode && 'bg-accent-soft text-accent')}
+      )}
+      <div
+        className="mx-auto grid w-full grid-cols-3 items-center gap-2 [&>div]:min-w-0 [&>div]:px-1"
+        style={{ maxWidth: cols * (cellSize + 3) + 7 }}
+      >
+        <GameStat kind="left" label={t('left')} value={mines - game.flags.length} />
+        <GameStat
+          kind="time"
+          label={t('time')}
+          value={timeLeft((ended ? game.seconds : clock.seconds) * 1000)}
+        />
+        <GameStat
+          kind="best"
+          label={t('best')}
+          value={
+            game.best[game.level] === undefined ? '—' : timeLeft(game.best[game.level]! * 1000)
+          }
+        />
+        <div
+          role="status"
+          className="col-span-3 rounded-xl bg-card py-2 text-center text-[14px] font-semibold empty:hidden"
         >
-          <Flag size={13} aria-hidden />
-          {t('flagMode')}
-        </Button>
-        <Button size="sm" className="ml-auto" onClick={() => restart()}>
-          <RotateCcw size={13} aria-hidden />
-          {t('restart')}
-        </Button>
-      </div>
-      <div className="flex items-center gap-2">
-        <GameStat label={t('left')} value={mines - game.flags.length} />
-        <GameStat label={t('time')} value={ended ? game.seconds : clock.seconds} />
-        <GameStat label={t('best')} value={game.best[game.level] ?? '—'} />
-        <div role="status" className="min-w-0 flex-1 text-right text-[14px] font-semibold">
           {status === 'won' && (
             <span className="text-[#1f9d57]">
               {t('won')} <span className="font-normal">{t('wonDetail', { n: game.seconds })}</span>
@@ -114,7 +143,7 @@ export default function MinesweeperPanel({ id }: PanelProps) {
           {status === 'lost' && <span className="text-[#d93a3f]">{t('lost')}</span>}
         </div>
       </div>
-      <div className="scroll-thin -mx-1 overflow-x-auto px-1">
+      <div inert={reset.confirming} className="scroll-thin shrink-0 overflow-x-auto">
         <div
           ref={board}
           role="group"
@@ -124,9 +153,11 @@ export default function MinesweeperPanel({ id }: PanelProps) {
           onKeyDown={onKeyDown}
           {...hold.handlers}
           onContextMenu={(e) => e.preventDefault()}
-          className="mx-auto grid w-fit select-none [-webkit-touch-callout:none] gap-[3px] rounded-[14px] bg-[#5f86c4] p-[5px] dark:bg-[#24365a]"
+          className="mx-auto grid w-full select-none [-webkit-touch-callout:none] gap-[3px] rounded-[14px] bg-[#5f86c4] p-[5px] dark:bg-[#24365a]"
           style={{
-            gridTemplateColumns: `repeat(${cols}, ${cols > 9 ? (cols > 14 ? 28 : 33) : 38}px)`,
+            maxWidth: cols * (cellSize + 3) + 7,
+            minWidth: cols * 26 + 7,
+            gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
           }}
         >
           {counts.map((n, i) => {
@@ -139,7 +170,7 @@ export default function MinesweeperPanel({ id }: PanelProps) {
               <button
                 key={i}
                 data-cell={i}
-                data-autofocus={i === 0 ? '' : undefined}
+                data-autofocus={i === cursor ? '' : undefined}
                 tabIndex={i === cursor ? 0 : -1}
                 aria-label={
                   bomb
@@ -152,7 +183,7 @@ export default function MinesweeperPanel({ id }: PanelProps) {
                 onClick={() => act((g) => (flagMode && !isOpen ? toggleFlag(g, i) : reveal(g, i)))}
                 onContextMenu={() => !hold.isTouch() && act((g) => toggleFlag(g, i))}
                 className={cn(
-                  'grid aspect-square place-items-center rounded-[6px] font-display font-bold leading-none outline-none focus-visible:ring-2 focus-visible:ring-[#ffb020]',
+                  'grid aspect-square w-full place-items-center rounded-[6px] font-display font-bold leading-none outline-none focus-visible:ring-2 focus-visible:ring-[#ffb020]',
                   cols > 14 ? 'text-[15px]' : 'text-[18px]',
                   bomb
                     ? i === game.hit
@@ -161,7 +192,7 @@ export default function MinesweeperPanel({ id }: PanelProps) {
                     : isOpen
                       ? 'bg-[#f2f6fc]'
                       : 'bg-[#a9c6f2] shadow-[inset_0_1.5px_0_rgb(255_255_255/0.55),inset_0_-2px_0_rgb(32_66_120/0.22)]',
-                  !isOpen && !ended && 'hover:brightness-105 active:brightness-95',
+                  !isOpen && !ended && 'hover:brightness-110 active:scale-95 active:brightness-95',
                   wrong && 'opacity-60',
                 )}
                 style={isOpen && n ? { color: numberColor(n) } : undefined}

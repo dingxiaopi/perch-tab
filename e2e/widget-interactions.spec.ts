@@ -108,6 +108,7 @@ test('MET 天气与常用城市切换，过去七天使用本地记录', async (
   await picker.getByRole('button', { name: '取消收藏北京' }).click();
   await page.keyboard.press('Escape');
   await expect(cities.getByRole('button')).toHaveCount(1);
+  await expect(dates.first()).toHaveAttribute('datetime', '2026-12-13');
   expect(errors).toEqual([]);
 });
 
@@ -419,5 +420,43 @@ test('离线城市库支持拼音、中文和英文，输入不发送网络请�
   await expect(card).toContainText('浦东新区');
   await expect.poll(() => requests.length).toBe(count + 1);
   expect(requests.every((url) => url.startsWith('https://api.met.no/'))).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('首次从天气进入选城只复用一个弹窗，支持键盘选城与返回', async ({ page, errors }) => {
+  await page.route(metUrl, (r) => r.fulfill({ json: metResponse(18) }));
+  const card = await showWidget(page, 'weather');
+  await card.getByText('7 天', { exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  const change = dialog.getByRole('button', { name: '切换城市' });
+  await expect(change).toBeVisible();
+  const original = await dialog.elementHandle();
+  await change.click();
+  const field = dialog.getByPlaceholder(/搜索城市/);
+  await expect(field).toBeFocused();
+  const sameDialog = () => dialog.evaluate((current, first) => current === first, original);
+  expect(await sameDialog()).toBe(true);
+  await field.fill('ningbo');
+  await expect(dialog.getByRole('button', { name: /^宁波/ }).first()).toBeVisible();
+  await field.press('Escape');
+  await expect(field).toHaveValue('');
+  await field.press('Escape');
+  await expect(change).toBeFocused();
+  expect(await sameDialog()).toBe(true);
+  await change.click();
+  await field.fill('厦门市');
+  const city = dialog.getByRole('button', { name: /^厦门/ }).first();
+  await expect(city).toBeVisible();
+  await field.press('ArrowDown');
+  await expect(city).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(field).toBeFocused();
+  await field.press('Enter');
+  await expect(card).toContainText('厦门');
+  await expect(change).toBeFocused();
+  expect(await sameDialog()).toBe(true);
+  await change.click();
+  await dialog.getByRole('button', { name: '关闭', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
   expect(errors).toEqual([]);
 });

@@ -73,7 +73,7 @@ export function ModalHost() {
             />
           )}
           {modal?.type === 'group' && <GroupEditor key="group" groupId={modal.groupId} />}
-          {modal?.type === 'city' && <CityPicker key="city" back={modal.back} />}
+          {modal?.type === 'city' && <CityPicker key="city" />}
           {modal?.type === 'palette' && <CommandPalette key="palette" query={modal.query} />}
           {modal?.type === 'projects' && <Projects key="projects" projectId={modal.projectId} />}
           {modal?.type === 'today' && <Today key="today" />}
@@ -84,7 +84,12 @@ export function ModalHost() {
           )}
           {modal?.type === 'migrate' && <MigrateImport key="migrate" />}
           {modal?.type === 'widget' && (
-            <WidgetPanel key={`widget-${modal.id}`} kind={modal.kind} id={modal.id} />
+            <WidgetPanel
+              key={`widget-${modal.id}`}
+              kind={modal.kind}
+              id={modal.id}
+              choosingCity={modal.choosingCity}
+            />
           )}
           {modal?.type === 'countdowns' && (
             <CountdownManager

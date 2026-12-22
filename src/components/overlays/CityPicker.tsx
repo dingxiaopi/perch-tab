@@ -1,12 +1,12 @@
 import { weatherProvider } from '@/lib/weatherApi';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Loader2, LocateFixed, MapPin, Search, Star } from 'lucide-react';
 import { Button, TextInput } from '@/components/ui/controls';
 import { Modal } from '@/components/ui/Modal';
 import { getLang, t } from '@/i18n';
 import { cn } from '@/lib/utils';
 import { cityKey, useData, type City } from '@/store/data';
-import { useUI, type ModalState } from '@/store/ui';
+import { useUI } from '@/store/ui';
 
 // 热门城市可直接选择，不依赖地名搜索服务。
 const popular: Record<'zh' | 'en', City[]> = {
@@ -58,8 +58,26 @@ function useCitySearch(query: string) {
   return result?.query === query ? result : undefined;
 }
 
-export default function CityPicker({ back }: { back?: ModalState }) {
-  const close = () => (back ? useUI.getState().openModal(back) : useUI.getState().closeModal());
+export function CurrentCity() {
+  const name = useData((s) => s.city.name);
+  return t('city.current', { name });
+}
+
+export default function CityPicker() {
+  const close = useUI((s) => s.closeModal);
+  return (
+    <Modal onClose={close} title={t('city.title')} subtitle={<CurrentCity />} width={500}>
+      <CityOptions close={close} />
+    </Modal>
+  );
+}
+
+export function CityOptions({ close }: { close: () => void }) {
+  const field = useRef<HTMLInputElement>(null);
+  const results = useRef<HTMLUListElement>(null);
+  useEffect(() => {
+    field.current?.focus({ preventScroll: true });
+  }, []);
   const current = useData((s) => s.city);
   const saved = useData((s) => s.savedCities);
   const toggle = useData((s) => s.toggleCity);
@@ -93,8 +111,10 @@ export default function CityPicker({ back }: { back?: ModalState }) {
       matches.push(city);
   }
   const pick = (city: City) => {
-    useData.getState().setCity(city);
-    useUI.getState().toast(t('city.switched', { name: city.name }));
+    if (cityKey(city) !== cityKey(current) || city.name !== current.name) {
+      useData.getState().setCity(city);
+      useUI.getState().toast(t('city.switched', { name: city.name }));
+    }
     close();
   };
   const locate = () => {
@@ -142,7 +162,7 @@ export default function CityPicker({ back }: { back?: ModalState }) {
       <ul
         className={cn(
           'grid gap-2',
-          getLang() === 'zh' ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2',
+          getLang() === 'zh' ? 'grid-cols-2 sm:grid-cols-3' : 'grid-cols-2 max-[386px]:grid-cols-1',
         )}
       >
         {items.map((c) => {
@@ -172,16 +192,35 @@ export default function CityPicker({ back }: { back?: ModalState }) {
     );
   }
   const customCurrent = ![...saved, ...list].some((c) => cityKey(c) === cityKey(current));
+  const popularCities = (customCurrent ? [current, ...list] : list).filter(
+    (c) => !saved.some((s) => cityKey(s) === cityKey(c)),
+  );
   return (
-    <Modal
-      onClose={close}
-      title={t('city.title')}
-      subtitle={t('city.current', { name: current.name })}
-      width={480}
-    >
-      <div className="flex gap-2 px-5 pb-2">
+    <>
+      <div className="flex shrink-0 items-center gap-2 px-5 pb-2 pt-0.5">
         <TextInput
+          ref={field}
           type="search"
+          aria-label={t('city.placeholder')}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) {
+              e.stopPropagation();
+              return;
+            }
+            if (e.key === 'Escape' && q) {
+              e.preventDefault();
+              e.stopPropagation();
+              setQ('');
+            }
+            if (!query || !matches.length) return;
+            if (e.key === 'Enter' && !e.repeat) {
+              e.preventDefault();
+              pick(matches[0]);
+            } else if (e.key === 'ArrowDown') {
+              e.preventDefault();
+              results.current?.querySelector<HTMLButtonElement>('[data-result]')?.focus();
+            }
+          }}
           className="flex-1"
           leading={
             query && !result ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />
@@ -195,33 +234,43 @@ export default function CityPicker({ back }: { back?: ModalState }) {
           {t('city.locate')}
         </Button>
       </div>
-      <p className="px-5 pb-3 text-xs text-muted">
-        {t('city.disclosure', { provider: weatherProvider })}{' '}
-        <a
-          href="https://www.geonames.org/"
-          target="_blank"
-          rel="noreferrer"
-          className="hover:underline"
-        >
-          GeoNames
-        </a>{' '}
-        <a
-          href="https://creativecommons.org/licenses/by/4.0/"
-          target="_blank"
-          rel="noreferrer"
-          className="hover:underline"
-        >
-          CC BY 4.0
-        </a>
-      </p>
-      <div className="scroll-thin min-h-0 overflow-y-auto px-5 pb-5">
+      <div
+        className={cn(
+          'scroll-thin min-h-0 overflow-y-auto overscroll-contain px-5 pb-4 max-sm:h-[398px]',
+          getLang() === 'zh' ? 'sm:h-[300px]' : 'sm:h-[330px]',
+        )}
+      >
         {query ? (
-          <ul className="min-h-[180px] divide-y divide-line">
+          <ul
+            ref={results}
+            className="divide-y divide-line"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                setQ('');
+                field.current?.focus();
+                return;
+              }
+              if (!(e.target instanceof HTMLButtonElement) || !e.target.hasAttribute('data-result'))
+                return;
+              const buttons = [
+                ...e.currentTarget.querySelectorAll<HTMLButtonElement>('[data-result]'),
+              ];
+              const i = buttons.indexOf(e.target);
+              if (e.key === 'ArrowUp') (buttons[i - 1] ?? field.current)?.focus();
+              else if (e.key === 'ArrowDown') buttons[i + 1]?.focus();
+              else return;
+              e.preventDefault();
+            }}
+          >
             {matches.map((c) => (
               <li key={cityKey(c)} className="flex items-center">
                 <button
+                  data-result
+                  aria-current={cityKey(c) === cityKey(current)}
                   onClick={() => pick(c)}
-                  className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-3 text-left text-sm hover:bg-hover"
+                  className="flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-3 text-left text-sm hover:bg-hover focus-visible:bg-accent-soft aria-current:text-accent"
                 >
                   <MapPin size={15} className="shrink-0 text-muted" />
                   <span className="truncate font-medium">{c.name}</span>
@@ -245,15 +294,34 @@ export default function CityPicker({ back }: { back?: ModalState }) {
               )}
             </div>
             {saved.length > 0 && cities(saved)}
-            <h3 className="mt-4 mb-2 text-[13px] font-semibold">{t('city.popular')}</h3>
-            {cities(
-              (customCurrent ? [current, ...list] : list).filter(
-                (c) => !saved.some((s) => cityKey(s) === cityKey(c)),
-              ),
+            {popularCities.length > 0 && (
+              <>
+                <h3 className="mt-4 mb-2 text-[13px] font-semibold">{t('city.popular')}</h3>
+                {cities(popularCities)}
+              </>
             )}
           </>
         )}
       </div>
-    </Modal>
+      <p className="mx-5 shrink-0 border-t border-line py-3 text-[11px] leading-relaxed text-muted">
+        {t('city.disclosure', { provider: weatherProvider })}{' '}
+        <a
+          href="https://www.geonames.org/"
+          target="_blank"
+          rel="noreferrer"
+          className="text-accent hover:underline"
+        >
+          GeoNames
+        </a>{' '}
+        <a
+          href="https://creativecommons.org/licenses/by/4.0/"
+          target="_blank"
+          rel="noreferrer"
+          className="text-accent hover:underline"
+        >
+          CC BY 4.0
+        </a>
+      </p>
+    </>
   );
 }
