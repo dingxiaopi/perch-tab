@@ -91,7 +91,7 @@ The repo ships with a [GitHub Pages workflow](.github/workflows/pages.yml). Push
 - **Site library**: 80+ popular sites one click away, with brand logos bundled locally — no network requests
 - **Chinese and English**: Follows your browser language, or switch in Settings. English users get their own default layout (YouTube, Reddit, Gmail…) and holidays,
   and the lunar calendar library isn't loaded by default
-- **Cross-device sync** (extension, optional): Uses your browser's built-in sync and never touches a Perch server; search history, focus history and local images stay on the device. Changes from two devices are merged item by item, and if both edit the same note, both versions are kept
+- **Cross-device sync** (extension, optional): Uses your browser's built-in sync and never touches a Perch server; search history, focus history and local images stay on the device. Changes from two devices are merged item by item, and if both edit the same note, both versions are kept. Habit check-ins are merged day by day
 - **Automatic backups**: One copy a day is saved on this device (the latest 7 are kept), plus one before each import, restore, layout reset or when sync is turned on. Restore them in Settings → Data. Clearing browser data removes them too, so still export important data now and then
 - **Your data**: Import and export JSON backups (fully validated before import, so a bad file never overwrites what you have); changes sync live between open new tabs
 - **Resilience**: Everything read from storage is validated and repaired, and a failing widget only affects itself. If the whole page ever crashes, a fallback screen lets you export a backup or reset to defaults in one click

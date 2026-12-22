@@ -77,7 +77,7 @@ const [config, setConfig] = useWidgetConfig(habitConfig, id);
 - `scope: 'instance'` 每张卡片独立，`'shared'` 所有卡片共用。
 - `read` 把存储里的未知数据变成合法配置，无法识别时返回 `null`，不能抛错。
 - 修改已发布组件的数据结构时，`read` 要继续接受旧结构，并附上旧数据的测试。
-- 数据存在本机，随备份导出，跨标签页更新。默认不参与浏览器云同步，需要时设置 `sync: true`。
+- 数据存在本机，随备份导出，跨标签页更新。默认不参与浏览器云同步，需要时设置 `sync: true`，并把 `kind` 加进 [widgetData.ts](../src/lib/widgetData.ts) 的 `SYNCED_KINDS`。同步空间总共约 100KB，只存必要内容。两台设备的改动按条目 `id` 合并，日期列表逐天合并。
 - 地址、令牌等私密内容不能同步。
 
 ## 规则

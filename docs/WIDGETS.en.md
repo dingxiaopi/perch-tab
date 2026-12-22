@@ -77,7 +77,7 @@ const [config, setConfig] = useWidgetConfig(habitConfig, id);
 - `scope: 'instance'` keeps data per card. `'shared'` uses one copy for all cards.
 - `read` turns unknown stored data into a valid config. Return `null` if it can't be recognized, and never throw.
 - If you change the data of a released widget, `read` must still accept the old shape. Add a test with old data.
-- Data stays on the device, is included in backups and updates across tabs. It isn't synced through the browser unless you set `sync: true`.
+- Data stays on the device, is included in backups and updates across tabs. It isn't synced through the browser unless you set `sync: true` and add the `kind` to `SYNCED_KINDS` in [widgetData.ts](../src/lib/widgetData.ts). Sync storage is about 100 KB in total, so keep it small. Edits from two devices are merged by item `id`, and date lists are merged day by day.
 - Never sync private content such as addresses or tokens.
 
 ## Rules

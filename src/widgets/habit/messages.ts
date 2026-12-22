@@ -20,7 +20,7 @@ export const t = widgetMessages({
     remove: '删除「{name}」',
     removed: '已删除「{name}」',
     limit: '每张卡片最多 {n} 个习惯，可以再加一张卡片',
-    hint: '点格子可以补打卡。记录只保存在这台设备上，可随备份导出。',
+    hint: '点格子可以补打卡。记录保存在本机，可随备份导出。扩展版开启跨设备同步后会一起同步。',
     emptyPanel: '从一件容易做到的小事开始',
   },
   en: {
@@ -42,7 +42,7 @@ export const t = widgetMessages({
     remove: 'Delete "{name}"',
     removed: 'Deleted "{name}"',
     limit: 'Up to {n} habits per card. Add another card for more',
-    hint: 'Click a square to fill in a missed day. Saved on this device only and included in backups.',
+    hint: 'Click a square to fill in a missed day. Saved on this device and included in backups. Also synced if you turn on cross-device sync in the extension.',
     emptyPanel: 'Start with something small and easy',
   },
 });

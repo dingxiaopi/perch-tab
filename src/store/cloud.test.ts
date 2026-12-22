@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeChunks, encodeChunks, fingerprint, stableStringify } from '@/lib/syncCodec';
+import { readWidgetData } from '@/lib/widgetData';
 import { CloudSync, PUSH_DELAY, useCloud, type SyncArea } from './cloud';
 import { useData } from './data';
 import { useDesktop } from './desktop';
@@ -61,7 +62,7 @@ const flushAsync = () => new Promise((r) => setTimeout(r, 0));
 beforeEach(() => {
   useDesktop.setState({ groups: groups(site('a'), site('b')), activeGroupId: 'g1', undoStack: [] });
   useCloud.setState({ device: 'this-device', syncedAt: {}, error: null });
-  for (const ns of ['desktop', 'settings', 'data'])
+  for (const ns of ['desktop', 'settings', 'data', 'widgets'])
     localStorage.removeItem('lifetab:cloud-base:' + ns);
   discardPendingWrites();
 });
@@ -195,39 +196,32 @@ describe('cloud sync', () => {
   it('syncs only widget data marked for sync, and never drops local-only data', async () => {
     const area = fakeArea();
     const sync = new CloudSync(area);
-    useData.setState({
-      widgetData: {
-        habit: { cards: { a: { items: ['private'] } } },
-        shared: { sync: true, shared: { n: 1 } },
-      },
-    });
-    await sync.push('data');
-    const chunks = [...area.m.entries()]
-      .filter(([k]) => k.startsWith('lt:data:'))
-      .map(([, v]) => v as string);
-    const uploaded = JSON.parse(await decodeChunks(chunks));
-    expect(uploaded.widgetData).toEqual({ shared: { sync: true, shared: { n: 1 } } });
+    const game = { cards: { a: { score: 8 } } };
+    useData.setState({ widgetData: { game2048: game, shared: { sync: true, shared: { n: 1 } } } });
+    await sync.reconcile();
+    const read = async (ns: string) =>
+      JSON.parse(
+        await decodeChunks(
+          [...area.m].filter(([k]) => k.startsWith(`lt:${ns}:`)).map(([, v]) => v as string),
+        ),
+      );
+    const uploaded = await read('widgets');
+    expect(uploaded).toEqual({ shared: { sync: true, shared: { n: 1 } } });
+    expect(await read('data')).not.toHaveProperty('widgetData');
 
     // 另一台设备改了同步内容，还多了本机不认识的组件
-    uploaded.widgetData.shared.shared.n = 2;
-    uploaded.widgetData.future = { sync: true, cards: { z: { any: 'thing' } } };
-    await writeAsOtherDevice(area, 'data', uploaded, Date.now() + 1000);
-    await sync.pull('data', true);
-    expect(useData.getState().widgetData).toEqual({
-      habit: { cards: { a: { items: ['private'] } } },
-      shared: { sync: true, shared: { n: 2 } },
-      future: { sync: true, cards: { z: { any: 'thing' } } },
-    });
+    uploaded.shared.shared.n = 2;
+    uploaded.future = { sync: true, cards: { z: { any: 'thing' } } };
+    await writeAsOtherDevice(area, 'widgets', uploaded, Date.now() + 1000);
+    await sync.pull('widgets', true);
+    const expected = { game2048: game, ...uploaded };
+    expect(useData.getState().widgetData).toEqual(expected);
 
-    // 旧版本上传的内容没有这个字段，本机数据不受影响
-    delete uploaded.widgetData;
-    await writeAsOtherDevice(area, 'data', uploaded, Date.now() + 2000);
+    // 旧版本会在 data 里带一个空的 widgetData，本机数据不受影响
+    await writeAsOtherDevice(area, 'data', { todos: [], widgetData: {} }, Date.now() + 2000);
     await sync.pull('data', true);
-    expect(Object.keys(useData.getState().widgetData).sort()).toEqual([
-      'future',
-      'habit',
-      'shared',
-    ]);
+    await sync.pull('data', true, true);
+    expect(useData.getState().widgetData).toEqual(expected);
     useData.setState({ widgetData: {} });
   });
 
@@ -268,7 +262,7 @@ describe('merging edits from two devices', () => {
     const sync = new CloudSync(area);
     let state = { data: useData.getState(), groups: useDesktop.getState().groups, at: {} };
     let baseline: Record<string, string> = {};
-    const keys = ['desktop', 'settings', 'data'].map((ns) => 'lifetab:cloud-base:' + ns);
+    const keys = ['desktop', 'settings', 'data', 'widgets'].map((ns) => 'lifetab:cloud-base:' + ns);
     return async <T>(fn: (sync: CloudSync) => T | Promise<T>): Promise<T> => {
       useData.setState(state.data);
       useDesktop.setState({ groups: state.groups });
@@ -370,6 +364,69 @@ describe('merging edits from two devices', () => {
     await A((s) => (note('甲写的'), s.reconcile()));
     await B((s) => (note('乙写的'), s.reconcile()));
     expect(await B(() => useData.getState().notes.n!.text)).toBe('甲写的\n\n———\n\n乙写的');
+  });
+
+  describe('habits', () => {
+    const habit = (id: string, ...days: string[]) => ({ id, name: id, days });
+    const write = (...items: Array<ReturnType<typeof habit>>) =>
+      // 和从存储读入一样，由 readWidgetData 补上同步标记
+      useData.setState({ widgetData: readWidgetData({ habit: { cards: { card: { items } } } }) });
+    const read = () => {
+      const card = useData.getState().widgetData.habit?.cards?.card as
+        { items: Array<ReturnType<typeof habit>> } | undefined;
+      return Object.fromEntries((card?.items ?? []).map((h) => [h.id, h.days]));
+    };
+    afterEach(() => useData.setState({ widgetData: {} }));
+
+    it('merges check-ins day by day, including days unchecked on either device', async () => {
+      write(habit('a', '2026-12-18', '2026-12-19', '2026-12-20'));
+      const { A, B } = await pair();
+      await A(() => write(habit('a', '2026-12-19', '2026-12-20', '2026-12-21')));
+      await B(() => write(habit('a', '2026-12-18', '2026-12-19', '2026-12-22'), habit('b')));
+      await A((s) => s.reconcile());
+      await B((s) => s.reconcile());
+      await A((s) => s.reconcile());
+      const merged = { a: ['2026-12-19', '2026-12-21', '2026-12-22'], b: [] };
+      expect(await A(read)).toEqual(merged);
+      expect(await B(read)).toEqual(merged);
+    });
+
+    it('keeps a habit deleted on one device but checked on the other', async () => {
+      write(habit('a', '2026-12-20'), habit('b', '2026-12-20'));
+      const { A, B } = await pair();
+      await A((s) => (write(), s.reconcile()));
+      await B(
+        (s) => (
+          write(habit('a', '2026-12-20', '2026-12-21'), habit('b', '2026-12-20')),
+          s.reconcile()
+        ),
+      );
+      await A((s) => s.reconcile());
+      expect(await A(read)).toEqual({ a: ['2026-12-20', '2026-12-21'] });
+    });
+
+    // 升级前两台设备已经开着同步，各有各的记录；第一次开启同步时同理
+    it.each([false, true])(
+      'unions existing records on first sync (enabling: %s)',
+      async (enabling) => {
+        const area = fakeArea();
+        write(habit('a', '2026-12-20'), habit('only-a'));
+        const A = device('A', area);
+        write(habit('a', '2026-12-21'), habit('only-b'));
+        const B = device('B', area);
+        await A((s) => s.reconcile());
+        await B((s) => s.reconcile({ preferRemote: enabling }));
+        await B((s) => s.reconcile());
+        await A((s) => s.reconcile());
+        const merged = { a: ['2026-12-20', '2026-12-21'], 'only-a': [], 'only-b': [] };
+        expect(await A(read)).toEqual(merged);
+        expect(await B(read)).toEqual(merged);
+        const sets = area.sets;
+        await A((s) => s.reconcile());
+        await B((s) => s.reconcile());
+        expect(area.sets).toBe(sets);
+      },
+    );
   });
 
   it('merges desktops without duplicating an icon moved on both devices', async () => {

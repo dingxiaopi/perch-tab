@@ -11,6 +11,7 @@ export interface HabitConfig {
   items: Habit[];
 }
 
+/** 每张卡片最多添加的数量。两台设备合并后可能超出，读入时不截断，以免丢记录 */
 export const MAX_HABITS = 8;
 export const MAX_NAME = 40;
 const KEEP_DAYS = 400;
@@ -32,12 +33,13 @@ function readHabit(raw: unknown): Habit[] {
 export const habitConfig = defineConfig<HabitConfig>({
   kind: 'habit',
   scope: 'instance',
+  sync: true,
   initial: () => ({ items: [] }),
   read: (raw) => {
     const items = (raw as Partial<HabitConfig> | null)?.items;
     if (!Array.isArray(items)) return null;
     const byId = new Map(items.flatMap(readHabit).map((h) => [h.id, h]));
-    return { items: [...byId.values()].slice(0, MAX_HABITS) };
+    return { items: [...byId.values()] };
   },
 });
 
