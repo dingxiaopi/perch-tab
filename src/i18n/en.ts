@@ -393,6 +393,22 @@ export const en: Messages = {
   'cat.资讯': 'News',
   'cat.生活': 'Life',
 
+  'closed.title': 'Recently closed tabs',
+  'closed.sub': 'Click to reopen a page or window you closed',
+  'closed.why':
+    'Once turned on, pages and windows you recently closed on this computer appear here. The browser keeps the list. Perch reads it only while this panel is open and never stores or uploads it.',
+  'closed.warning':
+    'Your browser will ask to “Read your browsing history on all your signed-in devices”. That is its standard wording for this permission. Perch only reads recently closed tabs on this computer.',
+  'closed.allow': 'Turn on',
+  'closed.denied': 'Permission was not granted. You can try again at any time',
+  'closed.failed': 'Could not read recently closed tabs',
+  'closed.empty': 'No recently closed pages',
+  'closed.note': 'Up to 25 items, kept by your browser',
+  'closed.now': 'Just now',
+  'closed.revoke': 'Remove access',
+  'closed.window': 'Window · {n} pages',
+  'closed.restore': 'Reopen “{name}”',
+  'closed.restoreFailed': 'This item can no longer be reopened',
   'import.title': 'Import bookmarks',
   'import.subtitle': 'Turn your bookmarks into icons — bookmark folders become icon folders',
   'import.noUrls': 'No importable URLs found',

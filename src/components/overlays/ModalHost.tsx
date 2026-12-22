@@ -23,6 +23,7 @@ const WidgetStyleModal = lazy(() => import('./WidgetStyleModal'));
 const Today = lazy(() => import('./Today'));
 const Calendars = lazy(() => import('./Calendars'));
 const Projects = lazy(() => import('./Projects'));
+const RecentlyClosed = lazy(() => import('./RecentlyClosed'));
 const WidgetPanel = lazy(() => import('./WidgetPanel').then((m) => ({ default: m.WidgetPanel })));
 const ImportBookmarks = lazy(() =>
   import('./ImportBookmarks').then((m) => ({ default: m.ImportBookmarks })),
@@ -79,6 +80,7 @@ export function ModalHost() {
           {modal?.type === 'today' && <Today key="today" />}
           {modal?.type === 'calendars' && <Calendars key="calendars" />}
           {modal?.type === 'import' && <ImportBookmarks key="import" />}
+          {modal?.type === 'closed' && <RecentlyClosed key="closed" />}
           {modal?.type === 'widgetStyle' && (
             <WidgetStyleModal key={'style-' + modal.id} id={modal.id} />
           )}

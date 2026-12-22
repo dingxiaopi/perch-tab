@@ -12,6 +12,7 @@ import {
   FolderInput,
   FolderOpen,
   FolderX,
+  History,
   ImagePlus,
   LayoutGrid,
   Maximize2,
@@ -324,6 +325,15 @@ export function desktopMenu(): MenuEntry[] {
       icon: <PanelsTopLeft size={ICON} />,
       onSelect: () => ui.openModal({ type: 'projects' }),
     },
+    ...(isExtension
+      ? [
+          {
+            label: t('closed.title'),
+            icon: <History size={ICON} />,
+            onSelect: () => ui.openModal({ type: 'closed' }),
+          } satisfies MenuEntry,
+        ]
+      : []),
     {
       label: t('menu.palette'),
       icon: <Command size={ICON} />,

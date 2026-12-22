@@ -515,3 +515,100 @@ test('习惯打卡写入浏览器同步，另一台设备开启后按天合并',
     )
     .toEqual(['2026-12-20', '2026-12-21']);
 });
+
+test('最近关闭的标签页：未授权时先说明，拒绝后可以重试', async ({ context, worker, origin }) => {
+  const { permissions } = await worker.evaluate(() => chrome.permissions.getAll());
+  expect(permissions).not.toContain('sessions');
+  const page = await context.newPage();
+  // 无头浏览器点不了授权弹窗，这里模拟用户拒绝
+  await page.addInitScript(() => {
+    const asked: unknown[] = [];
+    Object.assign(window, { asked });
+    chrome.permissions.request = (async (p: unknown) => {
+      asked.push(p);
+      return false;
+    }) as typeof chrome.permissions.request;
+  });
+  await page.goto(origin + '/newtab.html');
+  await page.keyboard.press('ControlOrMeta+k');
+  await page.keyboard.type('最近关闭');
+  await page.keyboard.press('Enter');
+  const d = page.getByRole('dialog', { name: '最近关闭的标签页' });
+  await expect(d).toContainText('栖点只读取本机最近关闭的标签页');
+  expect(await page.evaluate(() => Reflect.get(window, 'asked'))).toEqual([]);
+  await d.getByRole('button', { name: '开启' }).click();
+  await expect(d.getByRole('status')).toContainText('没有获得授权');
+  expect(await page.evaluate(() => Reflect.get(window, 'asked'))).toEqual([
+    { permissions: ['sessions', 'tabs'] },
+  ]);
+  if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/closed-ask.png' });
+});
+
+test.describe('已授权读取最近关闭的标签页', () => {
+  test.use({ granted: ['tabs', 'sessions'] });
+
+  test('列出并恢复关闭的网页和窗口，不写入存储', async ({ context, worker, origin }) => {
+    const page = await context.newPage();
+    await page.goto(origin + '/newtab.html');
+    const closed = await context.newPage();
+    await closed.goto('https://page.test/closed-tab');
+    await closed.close();
+    // 关闭新标签页不应出现在列表里
+    const blank = await context.newPage();
+    await blank.goto(origin + '/newtab.html');
+    await blank.close();
+
+    await page.bringToFront();
+    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.type('误关');
+    await page.keyboard.press('Enter');
+    const d = page.getByRole('dialog', { name: '最近关闭的标签页' });
+    const rows = d.getByRole('listitem');
+    await expect(rows).toHaveCount(1);
+    await expect(rows).toContainText('page.test');
+    await expect(rows).toContainText('刚刚');
+
+    // 面板开着时关掉一个窗口，列表自动更新
+    const opened = [context.waitForEvent('page'), context.waitForEvent('page')];
+    const id = await worker.evaluate(
+      async () =>
+        (await chrome.windows.create({ url: ['https://page.test/w1', 'https://page.test/w2'] }))!
+          .id!,
+    );
+    await Promise.all(opened);
+    await expect
+      .poll(() =>
+        worker.evaluate(
+          async (windowId) =>
+            (await chrome.tabs.query({ windowId })).map((x) => x.status + ' ' + x.url),
+          id,
+        ),
+      )
+      .toEqual(['complete https://page.test/w1', 'complete https://page.test/w2']);
+    await worker.evaluate((windowId) => chrome.windows.remove(windowId), id);
+    await expect(rows).toHaveCount(2);
+    await expect(rows.first()).toContainText('窗口 · 2 个网页');
+    if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/closed.png' });
+
+    const urls = () =>
+      worker.evaluate(async () =>
+        (await chrome.tabs.query({}))
+          .map((x) => x.pendingUrl || x.url || '')
+          .filter((x) => x.includes('page.test'))
+          .map((x) => x.split('/').pop())
+          .sort(),
+      );
+    expect(await urls()).toEqual([]);
+    await rows.last().getByRole('button').click();
+    await expect.poll(urls).toEqual(['closed-tab']);
+    await expect(rows).toHaveCount(1);
+    await rows.getByRole('button').click();
+    await expect.poll(urls).toEqual(['closed-tab', 'w1', 'w2']);
+    await expect(d).toContainText('没有最近关闭的网页');
+
+    const saved = await page.evaluate(
+      async () => JSON.stringify(localStorage) + JSON.stringify(await chrome.storage.local.get()),
+    );
+    expect(saved).not.toContain('closed-tab');
+  });
+});

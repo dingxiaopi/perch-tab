@@ -99,7 +99,7 @@
           IndexedDB。扩展还在本机保存搜索索引、待处理的收藏和提醒。网页版与扩展分别存储。
         </p>
         <p>
-          点击工具栏、右键菜单或使用快捷键时，扩展可读取当前页标题、网址、选中的文字或链接来保存内容。导入书签、管理工作区标签页和使用系统通知时才请求对应权限。工作区功能可读取打开的标签页标题和网址，并按你的操作打开、切换或关闭标签页。提醒内容可能显示在锁屏上。扩展不向网页注入脚本，不读取浏览历史数据库。
+          点击工具栏、右键菜单或使用快捷键时，扩展可读取当前页标题、网址、选中的文字或链接来保存内容。导入书签、管理工作区标签页和使用系统通知时才请求对应权限。工作区功能可读取打开的标签页标题和网址，并按你的操作打开、切换或关闭标签页。主动开启「最近关闭的标签页」并授权后，扩展仅在该面板打开时读取本机最近关闭的网页标题和网址，用于显示和恢复，不保存、不上传，也不读取其他设备的标签页，可在面板内撤回授权。提醒内容可能显示在锁屏上。扩展不向网页注入脚本，不读取浏览历史数据库。
         </p>
         <h2>搜索与位置</h2>
         <p>
@@ -178,7 +178,10 @@
           When you invoke the toolbar, context menu or a shortcut, Perch can use the page title,
           URL, selected text or link to save an item. Bookmark import, workspace tab access and
           system notifications require separate permission. Workspace actions can read open tab
-          titles and URLs and open, switch or close tabs at your request. Reminders may appear on
+          titles and URLs and open, switch or close tabs at your request. If you turn on Recently
+          closed tabs and grant access, Perch reads the titles and URLs of pages recently closed on
+          this device only while that panel is open, to list and reopen them. They are not stored or
+          uploaded, tabs from other devices are not read, and you can remove access in the panel. Reminders may appear on
           the lock screen. Perch does not inject scripts or read the browser history database.
         </p>
         <h2>Search and location</h2>
