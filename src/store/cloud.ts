@@ -4,8 +4,9 @@
  * 借助 chrome.storage.sync：用户在 Chrome 里登录并开启同步后，数据随浏览器账号同步——
  * 栖点自己仍然没有服务器、没有账号。
  *
- * - 三个命名空间各自独立：desktop（布局）、settings（设置）、data（待办/便签/倒数日/城市）。
- *   改一条待办不会重写整个桌面。
+ * - 四个命名空间各自独立：desktop（布局）、settings（设置）、data（待办/便签/倒数日/城市）、
+ *   widgets（声明了 sync 的组件，例如习惯打卡）。改一条待办不会重写整个桌面。
+ *   widgets 单独存放，不认识它的旧版本不会读到，也就不会误删。
  * - 改动 3 秒后合并上传；内容指纹没变就跳过（chrome.storage.sync 每分钟最多 120 次写入）。
  * - 不同步：搜索历史（隐私）、番茄钟运行状态、本机上传的壁纸、本机上传的图片图标
  *   （图片图标换成占位符，应用时若本机有同一图标就保留本机图片）。
@@ -56,8 +57,8 @@ export function chromeSyncArea(): SyncArea | null {
 
 /* ───────── 命名空间 ───────── */
 
-export type Namespace = 'desktop' | 'settings' | 'data';
-const NAMESPACES: Namespace[] = ['desktop', 'settings', 'data'];
+export type Namespace = 'desktop' | 'settings' | 'data' | 'widgets';
+const NAMESPACES: Namespace[] = ['desktop', 'settings', 'data', 'widgets'];
 
 interface Meta {
   /** 块数 */
@@ -146,9 +147,10 @@ function snapshot(ns: Namespace): unknown {
         fx: d.fx,
         hot: d.hot,
         hotByWidget: d.hotByWidget,
-        widgetData: syncedWidgetData(d.widgetData),
       };
     }
+    case 'widgets':
+      return syncedWidgetData(useData.getState().widgetData);
   }
 }
 
@@ -175,11 +177,14 @@ function apply(ns: Namespace, value: unknown, silent: boolean) {
     case 'data': {
       const current = useData.getState();
       const data = sanitizeData(value, current);
-      if (data.widgetData)
-        data.widgetData = applySyncedWidgetData(current.widgetData, data.widgetData);
+      // 旧版本会在这里带上组件数据（总是空的），不能盖掉本机的
+      delete data.widgetData;
       useData.setState(data);
       return;
     }
+    case 'widgets':
+      useData.setState((s) => ({ widgetData: applySyncedWidgetData(s.widgetData, value) }));
+      return;
   }
 }
 
@@ -254,6 +259,19 @@ const keepBothNotes: OnConflict = (path, local, remote) => {
   if (remote.includes(local)) return remote;
   if (local.includes(remote)) return local;
   return `${remote}\n\n———\n\n${local}`;
+};
+
+const isDays = (v: unknown): v is string[] =>
+  Array.isArray(v) && v.every((x) => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x));
+
+/** 两边都改过的日期列表（打卡记录）逐天合并：各自新增的都留下，任一方取消的都去掉 */
+const mergeDays: OnConflict = (_path, local, remote, base) => {
+  if (!isDays(local) || !isDays(remote)) return remote;
+  const before = new Set(isDays(base) ? base : []);
+  const [l, r] = [new Set(local), new Set(remote)];
+  return [...new Set([...local, ...remote])]
+    .filter((day) => !before.has(day) || (l.has(day) && r.has(day)))
+    .sort();
 };
 
 /** 同一个图标在两台设备上被移到不同分组时会出现两次，只留第一处 */
@@ -393,7 +411,10 @@ export class CloudSync {
     markSynced(ns, meta.at);
   }
 
-  /** replace：不合并，直接用云端内容替换本机（第一次开启同步时） */
+  /**
+   * replace：不合并，直接用云端内容替换本机（第一次开启同步时）。
+   * 组件数据例外：没有共同起点时也合并，两台设备此前各自的打卡记录都留下。
+   */
   async pull(ns: Namespace, silent = false, replace = false): Promise<boolean> {
     const remote = await this.readRemote(ns);
     if (!remote) return false;
@@ -401,11 +422,18 @@ export class CloudSync {
     const { device } = useCloud.getState();
     const baseline = readBaseline(ns);
     const local = this.local(ns);
-    const origin = originFor(baseline, meta, device);
-    const changed = !replace && origin !== undefined && local.json !== origin && local.h !== meta.h;
+    const widgets = ns === 'widgets';
+    const origin = originFor(baseline, meta, device) ?? (widgets ? '{}' : undefined);
+    const changed =
+      (!replace || widgets) && origin !== undefined && local.json !== origin && local.h !== meta.h;
     let value = remote.value;
     if (changed) {
-      value = merge3(JSON.parse(origin), JSON.parse(local.json), remote.value, keepBothNotes);
+      value = merge3(
+        JSON.parse(origin),
+        JSON.parse(local.json),
+        remote.value,
+        widgets ? mergeDays : keepBothNotes,
+      );
       if (ns === 'desktop') value = dropDuplicates(value);
     }
     if (local.h !== meta.h) {
@@ -474,10 +502,10 @@ export class CloudSync {
             s.zones !== p.zones ||
             s.fx !== p.fx ||
             s.hotByWidget !== p.hotByWidget ||
-            s.hot !== p.hot ||
-            s.widgetData !== p.widgetData) &&
+            s.hot !== p.hot) &&
           this.schedule('data'),
       ),
+      useData.subscribe((s, p) => s.widgetData !== p.widgetData && this.schedule('widgets')),
       this.area.onChanged((keys) => {
         for (const ns of NAMESPACES) {
           if (!keys.includes(metaKey(ns))) continue;

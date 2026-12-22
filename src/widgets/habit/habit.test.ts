@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { habitConfig, MAX_HABITS, recentDays, streak, toggleDay } from './data';
+import { habitConfig, recentDays, streak, toggleDay } from './data';
 
 const today = new Date(2026, 2, 2, 9);
 
@@ -44,6 +44,7 @@ describe('habit', () => {
     });
     expect(read).toEqual({ items: [{ id: 'a', name: 'Read again', days: [] }] });
     const many = Array.from({ length: 20 }, (_, i) => ({ id: `h${i}`, name: 'x', days: [] }));
-    expect(habitConfig.read({ items: many })!.items).toHaveLength(MAX_HABITS);
+    // 两台设备合并后可能超过添加上限，不能截断
+    expect(habitConfig.read({ items: many })!.items).toHaveLength(20);
   });
 });

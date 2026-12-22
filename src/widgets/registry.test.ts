@@ -1,6 +1,6 @@
 /** 组件契约：对登记表里的每个组件都适用，新组件不用另写。规则见 docs/WIDGETS.md */
 import { describe, expect, it } from 'vitest';
-import { isWidgetKind } from '@/lib/widgetData';
+import { isWidgetKind, SYNCED_KINDS } from '@/lib/widgetData';
 import { TILE_SIZES } from '@/store/types';
 import { WIDGET_CATEGORIES, type WidgetDef } from './define';
 import { WIDGET_LIST, WIDGETS, widgetDef } from './registry';
@@ -77,6 +77,11 @@ describe.each(WIDGET_LIST.map((def): [string, WidgetDef] => [def.kind, def]))('%
 });
 
 describe('registry', () => {
+  it('lists exactly the widgets that opt in to sync', () => {
+    const synced = WIDGET_LIST.filter((def) => def.config?.sync).map((def) => def.kind);
+    expect([...SYNCED_KINDS].sort()).toEqual(synced.sort());
+  });
+
   it('registers every widget folder', () => {
     const folders = Object.keys(import.meta.glob('./*/index.ts')).map((p) => p.split('/')[1]);
     expect(folders.filter((kind) => !WIDGETS[kind!])).toEqual([]);

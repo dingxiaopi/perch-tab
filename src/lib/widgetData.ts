@@ -10,6 +10,12 @@ export interface StoredWidget {
 }
 export type WidgetData = Record<string, StoredWidget>;
 
+/**
+ * 参与同步的组件，与各组件定义里的 sync: true 一致（契约测试会核对）。
+ * 读入时据此补上标记，开启同步之前就存下的数据也能一起同步。
+ */
+export const SYNCED_KINDS: readonly string[] = ['habit'];
+
 const KIND = /^[a-z][a-z0-9-]{0,31}$/;
 /** 组件标识是否合法。合法但没有登记的，多半来自更新的版本 */
 export const isWidgetKind = (v: unknown): v is string => typeof v === 'string' && KIND.test(v);
@@ -23,7 +29,7 @@ export function readWidgetData(raw: unknown): WidgetData {
   for (const [kind, v] of Object.entries(raw)) {
     if (!isWidgetKind(kind) || !isObj(v)) continue;
     const entry: StoredWidget = {};
-    if (v.sync === true) entry.sync = true;
+    if (v.sync === true || SYNCED_KINDS.includes(kind)) entry.sync = true;
     if (v.shared !== undefined) entry.shared = v.shared;
     if (isObj(v.cards)) entry.cards = v.cards;
     out[kind] = entry;

@@ -471,3 +471,47 @@ test('首页四个管理入口直接打开 Chrome 原生页面，无需读取书
     await tab.bringToFront();
   }
 });
+
+test('习惯打卡写入浏览器同步，另一台设备开启后按天合并', async ({ context, worker, origin }) => {
+  const setup = (device: string, days: string[]) => ({
+    'lifetab:cloud': JSON.stringify({ enabled: true, device, syncedAt: {} }),
+    // 没有同步标记，等同升级前存下的数据
+    'lifetab:data': JSON.stringify({
+      version: 1,
+      state: {
+        widgetData: { habit: { cards: { card: { items: [{ id: 'a', name: '阅读', days }] } } } },
+      },
+    }),
+  });
+  const page = await context.newPage();
+  await page.goto(`${origin}/newtab.html`);
+  const start = async (device: string, days: string[]) => {
+    await page.evaluate(
+      (items) => {
+        for (const key of Object.keys(localStorage))
+          if (key.startsWith('lifetab:cloud-base:')) localStorage.removeItem(key);
+        for (const [key, value] of Object.entries(items)) localStorage.setItem(key, value);
+      },
+      setup(device, days),
+    );
+    await page.reload();
+  };
+  const writer = () =>
+    worker.evaluate(
+      async () => ((await chrome.storage.sync.get('lt:widgets'))['lt:widgets'] as { d: string })?.d,
+    );
+  await start('first', ['2026-12-20']);
+  await expect.poll(writer).toBe('first');
+  await start('second', ['2026-12-21']);
+  // 合并出了云端没有的一天，会再上传一次
+  await expect.poll(writer, { timeout: 15_000 }).toBe('second');
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          JSON.parse(localStorage.getItem('lifetab:data')!).state.widgetData.habit.cards.card
+            .items[0].days,
+      ),
+    )
+    .toEqual(['2026-12-20', '2026-12-21']);
+});

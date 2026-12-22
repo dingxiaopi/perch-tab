@@ -9,7 +9,12 @@ import { stableStringify } from './syncCodec';
 
 type Obj = Record<string, unknown>;
 type Item = Obj & { id: string };
-export type OnConflict = (path: string[], local: unknown, remote: unknown) => unknown;
+export type OnConflict = (
+  path: string[],
+  local: unknown,
+  remote: unknown,
+  base: unknown,
+) => unknown;
 
 const isObj = (v: unknown): v is Obj => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isList = (v: unknown): v is Item[] =>
@@ -39,7 +44,7 @@ export function merge3(
     }
     return out;
   }
-  return onConflict(path, local, remote);
+  return onConflict(path, local, remote, base);
 }
 
 function mergeList(
