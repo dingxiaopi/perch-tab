@@ -6,6 +6,7 @@ import { readCustomConfig, type CustomConfig } from '@/lib/customData';
 import { sitePattern } from '@/lib/siteAccess';
 import { calendarUrl } from '@/lib/ics';
 import { sanitizeByDefaults } from '@/lib/schema';
+import { readSteps, type TodoStep } from '@/lib/todoSteps';
 import { nextDue, TODO_REPEATS, type ParsedTodo, type TodoRepeat } from '@/lib/todoInput';
 import { readReadingList, type ReadingItem } from '@/lib/reading';
 import { uid } from '@/lib/utils';
@@ -27,6 +28,8 @@ export interface Todo {
   nextId?: string;
   /** 完成时间（毫秒）。0.9.7 之前完成的没有 */
   doneAt?: number;
+  /** 子任务，没有时不存 */
+  steps?: TodoStep[];
   createdAt: number;
 }
 
@@ -147,6 +150,7 @@ export interface DataStore {
   toggleTodo: (id: string) => void;
   starTodo: (id: string) => void;
   editTodo: (id: string, text: string) => void;
+  updateSteps: (id: string, update: (steps: TodoStep[]) => TodoStep[]) => void;
   removeTodo: (id: string) => void;
   clearDoneTodos: () => void;
 
@@ -286,6 +290,14 @@ export const useData = create<DataStore>()(
       toggleTodo: (id) => set((s) => ({ todos: toggleTodoIn(s.todos, id) })),
       editTodo: (id, text) =>
         set((s) => ({ todos: s.todos.map((x) => (x.id === id ? { ...x, text } : x)) })),
+      updateSteps: (id, update) =>
+        set((s) => ({
+          todos: s.todos.map((x) => {
+            if (x.id !== id) return x;
+            const steps = update(x.steps ?? []);
+            return { ...x, steps: steps.length ? steps : undefined };
+          }),
+        })),
       removeTodo: (id) => set((s) => ({ todos: s.todos.filter((t) => t.id !== id) })),
       clearDoneTodos: () => set((s) => ({ todos: s.todos.filter((t) => !t.done) })),
 
@@ -475,13 +487,15 @@ function readTodo(t: Todo): Todo {
   const repeat = due && TODO_REPEATS.includes(t.repeat!) ? t.repeat : undefined;
   const nextId = typeof t.nextId === 'string' ? t.nextId : undefined;
   const doneAt = t.done && Number.isFinite(t.doneAt) ? t.doneAt : undefined;
-  return due === t.due &&
+  const steps = readSteps(t.steps);
+  return !t.steps &&
+    due === t.due &&
     time === t.time &&
     repeat === t.repeat &&
     nextId === t.nextId &&
     doneAt === t.doneAt
     ? t
-    : { ...t, due, time, repeat, nextId, doneAt };
+    : { ...t, due, time, repeat, nextId, doneAt, steps };
 }
 
 /**
@@ -509,6 +523,8 @@ export function toggleTodoIn(todos: Todo[], id: string, now = new Date()): Todo[
     ...todo,
     id: uid('t'),
     due: nextDue(todo.due, todo.repeat, now),
+    // 下一次从头做起
+    ...(todo.steps && { steps: todo.steps.map((x) => ({ ...x, done: false })) }),
     createdAt: now.getTime(),
   };
   const out = [...todos];

@@ -1,3 +1,4 @@
+import { StepCount } from '@/components/ui/StepCount';
 import { dueLabel, RepeatIcon } from '@/components/ui/TodoDue';
 import { addQuickTodo, deleteTodos, sortedTodos } from '@/store/widgetActions';
 import { useNow } from '@/lib/hooks';
@@ -26,6 +27,7 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
         time: undefined,
         repeat: undefined,
         doneAt: undefined,
+        steps: undefined,
       }))
     : actual;
   // 竖长卡片放不下并排的日期，换到文字下面
@@ -125,8 +127,23 @@ export default function Todo({ rows, cols, preview }: WidgetProps) {
                 >
                   {item.text}
                 </span>
-                {stacked && <Due item={item} today={today} />}
+                {stacked && (
+                  <span className="flex flex-wrap items-center gap-x-1.5">
+                    <Due item={item} today={today} />
+                    <StepCount todo={item} className="text-[10px] text-[var(--w-muted)]" />
+                  </span>
+                )}
               </div>
+              {/* 小卡片放不下两个标签，有日期时先显示日期 */}
+              {!stacked && !(cols === 2 && item.due) && (
+                <StepCount
+                  todo={item}
+                  className={cn(
+                    'text-[10px] leading-[18px] text-[var(--w-muted)]',
+                    cols === 2 && 'group-hover/row:hidden group-focus-within/row:hidden',
+                  )}
+                />
+              )}
               {!stacked && (
                 <Due
                   item={item}

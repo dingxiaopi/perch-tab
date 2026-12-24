@@ -95,7 +95,7 @@
         </p>
         <h2>桌面与本机数据</h2>
         <p>
-          布局、网址、图标、便签、待办、日历、项目、稍后读、专注记录、习惯打卡、小游戏进度、偏好和可选搜索历史保存在浏览器存储中。上传的壁纸、日历缓存等使用
+          布局、网址、图标、便签、待办、日历、项目、稍后读、专注记录、习惯打卡、每周小结、小游戏进度、偏好和可选搜索历史保存在浏览器存储中。上传的壁纸、日历缓存等使用
           IndexedDB。扩展还在本机保存搜索索引、待处理的收藏和提醒。网页版与扩展分别存储。
           扩展使用保存在本机浏览器中的密钥加密组件数据（包括常用文本和订阅地址）、项目、日历缓存和自动备份。密钥随浏览器配置保存，不能防止他人使用已解锁的浏览器查看内容。桌面布局、设置、后台索引、收件箱、提醒和网页版存储不受这层加密保护。请勿在常用文本中保存密码或密钥。
         </p>
@@ -142,7 +142,7 @@
         </ul>
         <h2>同步、备份与删除</h2>
         <p>
-          跨设备同步默认关闭。主动开启后，浏览器同步服务会处理布局、网站、设置、待办、便签、倒数日、习惯打卡、城市和部分组件配置。旧版同步可能包含热榜地址，升级后再次同步会用不含该地址的配置更新云端。热榜地址、常用文本、搜索历史、项目、稍后读、小游戏进度、日历订阅、RSS 订阅、独立的自定义数据组件地址和本地上传图片不参与这项同步。关闭同步不会自动删除浏览器账户中已有的副本。
+          跨设备同步默认关闭。主动开启后，浏览器同步服务会处理布局、网站、设置、待办、便签、倒数日、习惯打卡、城市和部分组件配置。旧版同步可能包含热榜地址，升级后再次同步会用不含该地址的配置更新云端。热榜地址、常用文本、搜索历史、项目、稍后读、每周小结、小游戏进度、日历订阅、RSS 订阅、独立的自定义数据组件地址和本地上传图片不参与这项同步。关闭同步不会自动删除浏览器账户中已有的副本。
         </p>
         <p>
           数据保留到你修改、删除或清除相应存储时，部分记录可能仍在本地自动备份中。在设置的「数据」页可导出备份或清除本机数据。清除前请关闭其他栖点页面。浏览器同步副本需通过浏览器账户管理。普通 JSON 备份包含网址、项目、待办和便签，排除搜索记录、常用文本和自定义数据源（包括 RSS、日历订阅及热榜地址）。密码加密备份包含这些私人数据，可能带有访问令牌。两种备份均不含本地壁纸与日历文件。请妥善保管文件及密码，丢失密码无法恢复。卸载扩展前请按需备份。
@@ -174,7 +174,7 @@
         <h2>Your desktop</h2>
         <p>
           Browser storage holds your layout, links, icons, notes, tasks, calendars, projects,
-          reading list, focus records, habits, game progress, preferences and optional search
+          reading list, focus records, habits, weekly notes, game progress, preferences and optional search
           history. IndexedDB stores uploads and calendar caches. The extension also keeps a local search index, pending saves
           and reminders. The web app has separate storage. The extension encrypts widget data (including snippets and feed URLs), projects, calendar caches and local snapshots
           with a key stored in this browser profile. Anyone using the unlocked profile can still view the data.
@@ -249,7 +249,7 @@
           shortcuts, settings, tasks, notes, countdowns, habits, city and selected widget settings.
           Older versions could sync chart URLs. The next sync after upgrading updates the remote configuration without those URLs.
           Chart URLs, snippets, search history, projects, reading list,
-          game progress, calendar and RSS subscriptions, custom JSON widget endpoints and local
+          weekly notes, game progress, calendar and RSS subscriptions, custom JSON widget endpoints and local
           image uploads are excluded from this sync. Disabling sync does not erase existing remote copies.
         </p>
         <p>

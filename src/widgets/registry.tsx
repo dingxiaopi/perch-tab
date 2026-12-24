@@ -37,6 +37,7 @@ import password from './password';
 import progress from './progress';
 import project from './project';
 import qrcode from './qrcode';
+import review from './review';
 import rss from './rss';
 import snake from './snake';
 import snippets from './snippets';
@@ -345,6 +346,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
   snippets,
   project,
   focus,
+  review,
   rss,
   translate,
   qrcode,

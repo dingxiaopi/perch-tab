@@ -37,6 +37,7 @@ import { useProjects } from '@/store/projects';
 import { useUI } from '@/store/ui';
 import { useData } from '@/store/data';
 import { openWidget } from '@/widgets/registry';
+import { StepCount } from '@/components/ui/StepCount';
 import { dueLabel, RepeatIcon } from '@/components/ui/TodoDue';
 import { ymd } from '@/lib/date';
 import { formatMinutes, projectMinutes } from '@/lib/focusStats';
@@ -253,6 +254,7 @@ function ProjectEditor({
                 >
                   {x.text}
                 </span>
+                <StepCount todo={x} className="text-xs text-white/70" />
                 <span className="shrink-0 text-xs text-white/70">
                   <RepeatIcon todo={x} /> {dueLabel(x, ymd(new Date()))}
                 </span>

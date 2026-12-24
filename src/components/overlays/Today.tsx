@@ -4,6 +4,7 @@ import {
   ArrowRight,
   BookOpen,
   ListChecks,
+  NotebookPen,
   Check,
   CornerDownRight,
   PanelsTopLeft,
@@ -13,6 +14,7 @@ import {
 import { FocusHistory } from '@/components/ui/FocusHistory';
 import { IconButton } from '@/components/ui/controls';
 import { Modal } from '@/components/ui/Modal';
+import { StepCount } from '@/components/ui/StepCount';
 import { dueLabel, RepeatIcon } from '@/components/ui/TodoDue';
 import { t } from '@/i18n';
 import { fmtDate, fmtMonthDayShort, fmtWeekday, fmtWeekdayShort, parseYmd, ymd } from '@/lib/date';
@@ -47,7 +49,23 @@ export default function Today() {
   const tasks = sortedTodos(todos.filter((x) => x.due === today).sort(byTime));
 
   return (
-    <Modal onClose={close} title={fmtDate(date)} subtitle={fmtWeekday(date)} width={860}>
+    <Modal
+      onClose={close}
+      title={fmtDate(date)}
+      subtitle={fmtWeekday(date)}
+      width={860}
+      headerExtra={
+        <button
+          onClick={() =>
+            useUI.getState().openModal({ type: 'widget', kind: 'review', id: 'review' })
+          }
+          className="flex shrink-0 items-center gap-1 rounded-full bg-soft px-3 py-1.5 text-[13px] font-medium hover:bg-hover"
+        >
+          <NotebookPen size={14} aria-hidden />
+          {t('today.review')}
+        </button>
+      }
+    >
       <div className="scroll-thin grid min-h-0 gap-x-6 gap-y-5 overflow-y-auto border-t border-line px-6 pb-6 pt-5 max-sm:px-4 md:grid-cols-[1.15fr_1fr]">
         <div className="min-w-0">
           <AddTask today={today} />
@@ -194,6 +212,7 @@ function Task({ todo, today }: { todo: Todo; today: string }) {
           <CornerDownRight size={14} />
         </button>
       )}
+      <StepCount todo={todo} className="text-xs text-muted" />
       <span className={cn('shrink-0 text-xs tabular-nums', late ? 'text-red-500' : 'text-muted')}>
         <RepeatIcon todo={todo} /> {late ? dueLabel(todo, today) : todo.time}
       </span>

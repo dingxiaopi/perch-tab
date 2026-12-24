@@ -69,6 +69,22 @@ export function deleteTodos(id?: string) {
   });
 }
 
+export function deleteStep(todoId: string, stepId: string) {
+  const { todos, updateSteps } = useData.getState();
+  const before = todos.find((x) => x.id === todoId)?.steps ?? [];
+  const index = before.findIndex((x) => x.id === stepId);
+  const step = before[index];
+  if (!step) return;
+  updateSteps(todoId, (steps) => steps.filter((x) => x.id !== stepId));
+  useUI.getState().toast(t('common.deleted', { name: step.text }), {
+    label: t('common.undo'),
+    run: () =>
+      updateSteps(todoId, (steps) =>
+        steps.some((x) => x.id === stepId) ? steps : steps.toSpliced(index, 0, step),
+      ),
+  });
+}
+
 export function toggleCountdownPin(widgetId: string, eventId: string) {
   useData
     .getState()

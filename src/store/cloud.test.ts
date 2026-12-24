@@ -388,6 +388,25 @@ describe('merging edits from two devices', () => {
     expect((await B(todos)).sort()).toEqual(['a', 'a1', 'b', 'b1']);
   });
 
+  it('merges subtasks one by one when both devices change the same task', async () => {
+    const { A, B } = await pair();
+    const step = (id: string, done = false) => ({ id, text: id, done });
+    const set = (...steps: object[]) =>
+      useData.setState({ todos: [todo('a', { steps }) as never, todo('b')] });
+    await A((s) => (set(step('1'), step('2'), step('3')), s.reconcile()));
+    await B((s) => s.reconcile());
+    await A((s) => (set(step('1', true), step('2'), step('3'), step('from-a')), s.reconcile()));
+    await B((s) => (set(step('1'), step('3', true), step('from-b')), s.reconcile()));
+    await A((s) => s.reconcile());
+    const steps = () =>
+      useData
+        .getState()
+        .todos[0]!.steps!.map((x) => x.id + (x.done ? '+' : ''))
+        .sort();
+    expect(await B(steps)).toEqual(['1+', '3+', 'from-a', 'from-b']);
+    expect(await A(steps)).toEqual(await B(steps));
+  });
+
   it('keeps both versions of a note edited on both devices', async () => {
     const { A, B } = await pair();
     const note = (text: string) => useData.setState({ notes: { n: { text, color: 'pink' } } });
