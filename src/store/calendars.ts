@@ -1,3 +1,4 @@
+import { protect, reveal } from '@/lib/privateStorage';
 /**
  * 日历订阅。来源列表存在 useData.calendars，日历内容缓存在 IndexedDB。
  * 订阅地址里通常带私人令牌，只保存在本机，不参与浏览器同步。
@@ -6,7 +7,7 @@ import { useEffect, useMemo } from 'react';
 import { create } from 'zustand';
 import { calendarUrl, expandIcs, parseIcs, type IcsEvent, type IcsOccurrence } from '@/lib/ics';
 import { idbDelete, idbGet, idbSet } from '@/lib/idb';
-import { allowSite } from '@/lib/siteAccess';
+import { allowSite, fetchSource } from '@/lib/siteAccess';
 import { uid } from '@/lib/utils';
 import { useData, type CalendarSource } from './data';
 
@@ -26,7 +27,7 @@ const setFailed = (id: string, failed: boolean) =>
 
 async function store(id: string, text: string) {
   const events = parseIcs(text);
-  await idbSet(cacheKey(id), new Blob([text], { type: 'text/calendar' }));
+  await idbSet(cacheKey(id), new Blob([protect(cacheKey(id), text)], { type: 'text/calendar' }));
   useCalendarCache.setState((s) => ({ events: { ...s.events, [id]: events } }));
   useData.setState((s) => ({
     calendars: s.calendars.map((x) => (x.id === id ? { ...x, updatedAt: Date.now() } : x)),
@@ -34,11 +35,7 @@ async function store(id: string, text: string) {
 }
 
 async function download(url: string): Promise<string> {
-  const res = await fetch(url, {
-    signal: AbortSignal.timeout(20_000),
-    credentials: 'omit',
-    referrerPolicy: 'no-referrer',
-  });
+  const res = await fetchSource(url, AbortSignal.timeout(20_000));
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const text = await res.text();
   if (text.length > MAX_BYTES) throw new Error('calendar too large');
@@ -105,7 +102,8 @@ export async function importCalendar(file: File): Promise<AddResult> {
 /** 返回撤销函数 */
 export async function removeCalendar(source: CalendarSource) {
   const index = useData.getState().calendars.indexOf(source);
-  const text = await (await idbGet(cacheKey(source.id)))?.text();
+  const raw = await (await idbGet(cacheKey(source.id)))?.text();
+  const text = raw && reveal(cacheKey(source.id), raw);
   useData.setState((s) => ({ calendars: s.calendars.filter((x) => x.id !== source.id) }));
   await idbDelete(cacheKey(source.id));
   return async () => {
@@ -124,7 +122,8 @@ async function load(source: CalendarSource) {
   loading.add(source.id);
   try {
     if (!useCalendarCache.getState().events[source.id]) {
-      const text = await (await idbGet(cacheKey(source.id)))?.text();
+      const raw = await (await idbGet(cacheKey(source.id)))?.text();
+      const text = raw && reveal(cacheKey(source.id), raw);
       if (text)
         useCalendarCache.setState((s) => ({
           events: { ...s.events, [source.id]: parseIcs(text) },

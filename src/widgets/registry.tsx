@@ -41,6 +41,7 @@ import rss from './rss';
 import snake from './snake';
 import snippets from './snippets';
 import sudoku from './sudoku';
+import texttools from './texttools';
 import translate from './translate';
 
 export {
@@ -349,6 +350,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
   qrcode,
   calculator,
   convert,
+  texttools,
   password,
   ambient,
   game2048,

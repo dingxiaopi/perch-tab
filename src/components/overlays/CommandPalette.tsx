@@ -529,7 +529,17 @@ export function CommandPalette({ query: initial }: { query?: string }) {
         });
     }
     // 长句里很容易零散地凑齐几个字母，只有这种弱匹配的区块排到后面，别抢走回车
-    const sections = [rank(local, 6), rank(sites, 8), rank(groups, 3), rank(actions, 5)];
+    const mine = rank(local, 6);
+    const found = rank(sites, 8);
+    // 匹配程度相同时网站排在组件前面：wb 应先出「微博」，而不是「文本工具」
+    const tier = (list: { s: number }[]) => Math.ceil((list[0]?.s ?? 0) / 200);
+    const siteFirst =
+      found.length > 0 && /^(tool|widget):/.test(mine[0]?.c.id ?? '') && tier(found) >= tier(mine);
+    const sections = [
+      ...(siteFirst ? [found, mine] : [mine, found]),
+      rank(groups, 3),
+      rank(actions, 5),
+    ];
     const strong = (list: { s: number }[]) => Number((list[0]?.s ?? 0) >= 100);
     sections.sort((a, b) => strong(b) - strong(a));
     out.push(...sections.flat().map((x) => x.c));

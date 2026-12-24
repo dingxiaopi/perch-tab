@@ -225,7 +225,14 @@ function Horizon() {
           [102, 39],
           [62, 17],
         ].map(([x, y], i) => (
-          <circle key={i} cx={x} cy={y} r={i % 3 ? 0.6 : 0.95} opacity={i % 3 ? 0.55 : 0.9} />
+          <circle
+            key={i}
+            cx={x}
+            cy={y}
+            r={i % 3 ? 0.6 : 0.95}
+            opacity={i % 3 ? 0.7 : 1}
+            fill="currentColor"
+          />
         ))}
       </svg>
       <div className="grain pointer-events-none absolute inset-0" />

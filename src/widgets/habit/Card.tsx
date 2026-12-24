@@ -1,9 +1,9 @@
-import { Check, Flame, Plus } from 'lucide-react';
+import { Check, Flame } from 'lucide-react';
 import { ymd } from '@/lib/day';
 import { useNow } from '@/lib/hooks';
 import { cn } from '@/lib/utils';
 import type { WidgetProps } from '../define';
-import { WidgetShell } from '../shell';
+import { WidgetEmpty, WidgetShell } from '../shell';
 import { useWidgetConfig } from '../useWidgetConfig';
 import { COLORS, habitConfig, recentDays, streak, toggleDay, type Habit } from './data';
 import { t } from './messages';
@@ -30,19 +30,15 @@ export default function HabitCard({ id, cols, rows, preview }: WidgetProps) {
   const today = ymd(now);
   const week = recentDays(now, 7);
   const wide = cols >= 4;
+  // 长卡片有足够高度时，每个习惯下面加一行最近七天
+  const roomy = rows >= 4 && items.length <= 5;
   const done = items.filter((h) => h.days.includes(today)).length;
 
   if (!items.length)
     return (
-      <WidgetShell
-        glass={GLASS}
-        className="flex flex-col items-center justify-center gap-2 p-3 text-center"
-      >
-        <span className="grid size-10 place-items-center rounded-full bg-[var(--w-field)]">
-          <Plus size={20} aria-hidden />
-        </span>
-        <span className="text-[12.5px] text-[var(--w-muted)]">{t('empty')}</span>
-      </WidgetShell>
+      <WidgetEmpty glass={GLASS} icon={Check} tint="linear-gradient(145deg,#4fd8a2,#1b9a6c)">
+        {t('empty')}
+      </WidgetEmpty>
     );
 
   return (
@@ -56,7 +52,7 @@ export default function HabitCard({ id, cols, rows, preview }: WidgetProps) {
       <ul
         className={cn(
           'mt-1 flex min-h-0 flex-1 flex-col',
-          rows >= 4 ? 'justify-start gap-[15px] pt-2' : 'justify-evenly',
+          roomy ? 'gap-1 pt-1.5' : rows >= 4 ? 'justify-start gap-[15px] pt-2' : 'justify-evenly',
         )}
       >
         {items.slice(0, rows >= 4 ? 8 : 4).map((h, i) => {
@@ -64,7 +60,14 @@ export default function HabitCard({ id, cols, rows, preview }: WidgetProps) {
           const color = COLORS[i % COLORS.length]!;
           const n = streak(h.days, now);
           return (
-            <li key={h.id} className="flex min-w-0 items-center gap-2 text-[12.5px]">
+            <li
+              key={h.id}
+              className={cn(
+                'flex min-w-0 items-center gap-2 text-[12.5px]',
+                roomy &&
+                  'max-h-[100px] flex-1 flex-wrap content-center gap-y-2 border-b border-[var(--w-line)] last:border-0',
+              )}
+            >
               <button
                 data-no-drag
                 aria-pressed={on}
@@ -105,6 +108,17 @@ export default function HabitCard({ id, cols, rows, preview }: WidgetProps) {
                 </span>
               )}
               {wide && n <= 1 && <span className="w-8 shrink-0" />}
+              {roomy && !wide && (
+                <span aria-hidden className="flex w-full justify-between">
+                  {week.map((d) => (
+                    <span
+                      key={d}
+                      className="size-[14px] rounded-[4.5px] bg-[var(--w-field)]"
+                      style={h.days.includes(d) ? { background: color } : undefined}
+                    />
+                  ))}
+                </span>
+              )}
             </li>
           );
         })}

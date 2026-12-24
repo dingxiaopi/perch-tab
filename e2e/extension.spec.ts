@@ -1,7 +1,14 @@
 /** 把构建好的扩展装进真实 Chromium，验证新标签页之外的功能。 */
 import { cpSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chromium, expect, test as base, type BrowserContext, type Worker } from '@playwright/test';
+import {
+  chromium,
+  expect,
+  test as base,
+  type Page,
+  type BrowserContext,
+  type Worker,
+} from '@playwright/test';
 
 const dist = fileURLToPath(new URL('../.output/chrome-mv3', import.meta.url));
 
@@ -53,6 +60,22 @@ const test = base.extend<{
   origin: async ({ worker }, use) => use(`chrome-extension://${new URL(worker.url()).host}`),
 });
 
+// Verify the actual portable export, without accessing local encryption keys.
+async function exported(page: Page, name = 'lifetab:data') {
+  await page.bringToFront();
+  await page.locator('.search-bar').waitFor();
+  const dialog = page.getByRole('dialog');
+  if (await dialog.isVisible()) await page.keyboard.press('Escape');
+  await page.keyboard.press('Alt+Comma');
+  await dialog.getByRole('button', { name: '数据', exact: true }).click();
+  const downloaded = page.waitForEvent('download');
+  await dialog.getByRole('button', { name: '导出', exact: true }).click();
+  const payload = JSON.parse(readFileSync(await (await downloaded).path(), 'utf8'));
+  await page.keyboard.press('Escape');
+  await dialog.waitFor({ state: 'hidden' });
+  return payload[name]?.state;
+}
+
 const stored = (worker: Worker, key: string) =>
   worker.evaluate(async (k) => (await chrome.storage.local.get(k))[k], key);
 
@@ -76,12 +99,13 @@ test('右键保存的网页和文字，在没有打开新标签页时先进收�
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(origin + '/newtab.html');
+  await page.locator('.search-bar').waitFor();
   // 热搜与趋势卡片也有独立的加载状态，只匹配收件箱通知。
   await expect(
     page.getByRole('status').filter({ hasText: '已并入从其他网页保存的 2 项' }),
   ).toBeVisible();
   await expect.poll(() => stored(worker, 'perch:inbox')).toBeUndefined();
-  const data = await page.evaluate(() => JSON.parse(localStorage['lifetab:data']).state);
+  const data = await exported(page);
   expect(data.reading).toMatchObject([
     { url: 'https://page.test/a?q=1#x', title: '示例文章', read: false },
   ]);
@@ -95,15 +119,14 @@ test('右键保存的网页和文字，在没有打开新标签页时先进收�
       linkUrl: 'https://page.test/link',
     }),
   );
-  await expect
-    .poll(() => page.evaluate(() => JSON.parse(localStorage['lifetab:data']).state.reading.length))
-    .toBe(2);
+  await expect.poll(async () => (await exported(page)).reading.length).toBe(2);
   expect(errors).toEqual([]);
 });
 
 test('页面把搜索内容和提醒同步给后台，取消后闹钟一并取消', async ({ context, worker, origin }) => {
   const page = await context.newPage();
   await page.goto(origin + '/newtab.html');
+  await page.locator('.search-bar').waitFor();
   await expect.poll(() => stored(worker, 'perch:mirror')).toMatchObject({ lang: 'zh' });
   expect(
     ((await stored(worker, 'perch:mirror')) as { items: unknown[] }).items.length,
@@ -115,6 +138,7 @@ test('页面把搜索内容和提醒同步给后台，取消后闹钟一并取�
     localStorage['lifetab:settings'] = JSON.stringify(s);
   });
   await page.reload();
+  await page.locator('.search-bar').waitFor();
   await page.keyboard.press('ControlOrMeta+k');
   await page.getByRole('combobox').fill('25分钟');
   await page.getByRole('combobox').press('Enter');
@@ -124,49 +148,14 @@ test('页面把搜索内容和提醒同步给后台，取消后闹钟一并取�
   await expect.poll(alarms).toBe(0);
 });
 
-test('工具栏弹窗：保存当前网页、识别待办日期，并与新标签页实时同步', async ({
-  context,
-  origin,
-}) => {
-  const tab = await context.newPage();
-  await tab.goto(origin + '/newtab.html');
-  const popup = await context.newPage();
-  await popup.setViewportSize({ width: 340, height: 420 });
-  // 测试里弹窗开在普通标签页中，当前网页需要替换成示例页面
-  await popup.addInitScript(() => {
-    chrome.tabs.query = (async () => [
-      { url: 'https://page.test/a', title: '示例文章' },
-    ]) as unknown as typeof chrome.tabs.query;
-  });
-  const errors: string[] = [];
-  popup.on('pageerror', (e) => errors.push(e.message));
-  await popup.goto(origin + '/popup.html');
-  await expect(popup.getByText('示例文章')).toBeVisible();
-  await popup.getByRole('button', { name: '稍后读' }).click();
-  await expect(popup.getByRole('button', { name: '已保存' })).toBeDisabled();
-  await popup.getByRole('combobox', { name: '存到项目' }).selectOption('new');
-  await expect(popup.getByRole('status').last()).toContainText('已存到「示例文章」');
-  const input = popup.getByPlaceholder(/记一条待办/);
-  await input.fill('今天 写总结');
-  await input.press('Enter');
-  await expect(popup.getByRole('listitem')).toContainText('写总结');
-  if (process.env.SHOTS) await popup.screenshot({ path: process.env.SHOTS + '/popup.png' });
-
-  const state = (key: string) =>
-    tab.evaluate((k) => JSON.parse(localStorage[k] ?? 'null')?.state, key);
-  await expect.poll(async () => (await state('lifetab:data'))?.todos[0].text).toBe('写总结');
-  await expect.poll(async () => (await state('lifetab:projects'))?.items[0].links.length).toBe(1);
-  await popup.clock.setFixedTime(new Date());
-  await popup.getByRole('button', { name: '专注 25 分钟' }).click();
-  await popup.clock.setFixedTime(new Date(Date.now() + 65000));
-  await popup.getByRole('button', { name: '暂停' }).click();
-  await expect(popup.getByRole('button', { name: '继续' })).toContainText('23:');
-  await popup.getByRole('button', { name: '继续' }).click();
-  await expect(popup.getByRole('button', { name: '暂停' })).toContainText('23:');
-  await tab.bringToFront();
-  await tab.getByRole('button', { name: '稍后读', exact: true }).click();
-  await expect(tab.getByRole('dialog').getByRole('link')).toContainText('示例文章');
-  expect(errors).toEqual([]);
+test('工具栏操作直接打开新标签页，不读取当前网页', async ({ context, worker }) => {
+  const next = context.waitForEvent('page');
+  await worker.evaluate(() =>
+    (chrome.action.onClicked as unknown as { dispatch: (tab: object) => void }).dispatch({}),
+  );
+  const tab = await next;
+  await expect(tab.locator('.search-bar')).toBeVisible();
+  expect(await stored(worker, 'perch:inbox')).toBeUndefined();
 });
 
 test.describe('已授予可选权限', () => {
@@ -179,6 +168,7 @@ test.describe('已授予可选权限', () => {
   }) => {
     const page = await context.newPage();
     await page.goto(origin + '/newtab.html');
+    await page.locator('.search-bar').waitFor();
     await page.evaluate(() => {
       const links = ['https://page.test/target', 'https://page.test/shared'].map((url) => ({
         url,
@@ -190,6 +180,7 @@ test.describe('已授予可选权限', () => {
       });
     });
     await page.reload();
+    await page.locator('.search-bar').waitFor();
     // 由 Playwright 打开：后台脚本新建的后台标签页偶尔不会被它接管，一直停在未加载状态
     for (const path of ['old-1', 'old-2', 'shared', 'pinned'])
       await (await context.newPage()).goto('https://page.test/' + path);
@@ -215,9 +206,7 @@ test.describe('已授予可选权限', () => {
     if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/switch.png' });
     await d.getByRole('button', { name: '收起 2 个并切换' }).click();
     await expect.poll(urls).toEqual(['pinned', 'shared', 'target']);
-    const projects = await page.evaluate(
-      () => JSON.parse(localStorage['lifetab:projects']).state.items,
-    );
+    const projects = (await exported(page, 'lifetab:projects')).items;
     expect(projects).toHaveLength(2);
     expect(
       projects
@@ -265,10 +254,9 @@ test.describe('已授予可选权限', () => {
     await expect.poll(() => stored(worker, 'perch:inbox')).toHaveLength(1);
     const page = await context.newPage();
     await page.goto(origin + '/newtab.html');
+    await page.locator('.search-bar').waitFor();
     await expect
-      .poll(() =>
-        page.evaluate(() => JSON.parse(localStorage['lifetab:data'] ?? 'null')?.state.todos[0]),
-      )
+      .poll(async () => (await exported(page))?.todos[0])
       .toMatchObject({ text: '买菜', due: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/) });
   });
 
@@ -279,6 +267,7 @@ test.describe('已授予可选权限', () => {
     await other.goto('https://page.test/');
     const page = await context.newPage();
     await page.goto(origin + '/newtab.html');
+    await page.locator('.search-bar').waitFor();
     await page.evaluate(() => {
       const s = JSON.parse(localStorage['lifetab:settings']);
       s.state.notify = true;
@@ -298,6 +287,7 @@ test.describe('已授予可选权限', () => {
       });
     });
     await page.reload();
+    await page.locator('.search-bar').waitFor();
     await expect.poll(() => stored(worker, 'perch:scheduled')).toHaveLength(1);
     await page.close();
     const shown = () =>
@@ -313,11 +303,7 @@ test.describe('已授予可选权限', () => {
     });
     const again = await context.newPage();
     await again.goto(origin + '/newtab.html');
-    await expect
-      .poll(() =>
-        again.evaluate(() => JSON.parse(localStorage['lifetab:data']).state.pomodoro.endAt),
-      )
-      .toBeNull();
+    await expect.poll(async () => (await exported(again))?.pomodoro.endAt).toBeNull();
     expect(await shown()).toBe(0);
   });
 });
@@ -325,6 +311,7 @@ test.describe('已授予可选权限', () => {
 test('扩展网页搜索跟随浏览器，忽略旧引擎和联想设置，保留站内搜索', async ({ context, origin }) => {
   const page = await context.newPage();
   await page.goto(origin + '/newtab.html');
+  await page.locator('.search-bar').waitFor();
   await page.evaluate(() => {
     localStorage.setItem(
       'lifetab:settings',
@@ -346,6 +333,7 @@ test('扩展网页搜索跟随浏览器，忽略旧引擎和联想设置，保�
     if (/search\.test|suggestion\.baidu|api\.bing|perchsecret/i.test(r.url())) leaks.push(r.url());
   });
   await page.reload();
+  await page.locator('.search-bar').waitFor();
   await page.evaluate(() => {
     const calls: chrome.search.QueryInfo[] = [];
     Object.assign(window, { searches: calls });
@@ -383,6 +371,7 @@ test('旧版每日壁纸迁移后可在本地轮换，不再请求必应或镜�
   });
   await page.goto(origin + '/newtab.html');
   await page.locator('.search-bar').waitFor();
+  await page.locator('.search-bar').waitFor();
   await page.evaluate(() => {
     localStorage.setItem(
       'lifetab:settings',
@@ -393,6 +382,7 @@ test('旧版每日壁纸迁移后可在本地轮换，不再请求必应或镜�
     );
   });
   await page.reload();
+  await page.locator('.search-bar').waitFor();
   await page.locator('.search-bar').waitFor();
   await page.keyboard.press('Alt+Comma');
   const dialog = page.getByRole('dialog');
@@ -434,6 +424,7 @@ test('自定义数据只请求指定主机，拒绝后不访问地址', async ({
     }) as typeof chrome.permissions.request;
   });
   await page.goto(origin + '/newtab.html');
+  await page.locator('.search-bar').waitFor();
   await page.locator('.wskin[aria-label="自定义数据"]').click();
   const url = page.getByLabel('粘贴返回 JSON 的 https 地址');
   await url.fill('https://api.test/x');
@@ -495,6 +486,7 @@ test('习惯打卡写入浏览器同步，另一台设备开启后按天合并',
       setup(device, days),
     );
     await page.reload();
+    await page.locator('.search-bar').waitFor();
   };
   const writer = () =>
     worker.evaluate(
@@ -505,15 +497,10 @@ test('习惯打卡写入浏览器同步，另一台设备开启后按天合并',
   await start('second', ['2026-12-21']);
   // 合并出了云端没有的一天，会再上传一次
   await expect.poll(writer, { timeout: 15_000 }).toBe('second');
-  await expect
-    .poll(() =>
-      page.evaluate(
-        () =>
-          JSON.parse(localStorage.getItem('lifetab:data')!).state.widgetData.habit.cards.card
-            .items[0].days,
-      ),
-    )
-    .toEqual(['2026-12-20', '2026-12-21']);
+  expect((await exported(page)).widgetData.habit.cards.card.items[0].days).toEqual([
+    '2026-12-20',
+    '2026-12-21',
+  ]);
 });
 
 test('最近关闭的标签页：未授权时先说明，拒绝后可以重试', async ({ context, worker, origin }) => {
@@ -530,6 +517,7 @@ test('最近关闭的标签页：未授权时先说明，拒绝后可以重试',
     }) as typeof chrome.permissions.request;
   });
   await page.goto(origin + '/newtab.html');
+  await page.locator('.search-bar').waitFor();
   await page.keyboard.press('ControlOrMeta+k');
   await page.keyboard.type('最近关闭');
   await page.keyboard.press('Enter');
@@ -550,6 +538,7 @@ test.describe('已授权读取最近关闭的标签页', () => {
   test('列出并恢复关闭的网页和窗口，不写入存储', async ({ context, worker, origin }) => {
     const page = await context.newPage();
     await page.goto(origin + '/newtab.html');
+    await page.locator('.search-bar').waitFor();
     const closed = await context.newPage();
     await closed.goto('https://page.test/closed-tab');
     await closed.close();
@@ -631,6 +620,7 @@ test.describe('书签组件', () => {
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(origin + '/newtab.html');
+    await page.locator('.search-bar').waitFor();
     await page.evaluate(() => {
       const items = [{ id: 'bm', type: 'widget', kind: 'bookmarks', size: '4x2' }];
       localStorage['lifetab:desktop'] = JSON.stringify({
@@ -639,6 +629,7 @@ test.describe('书签组件', () => {
       });
     });
     await page.reload();
+    await page.locator('.search-bar').waitFor();
     const card = page.locator('[data-tile-id="bm"]');
     await expect(card).toContainText('选择书签文件夹');
     await card.locator('.wskin').press('Enter');
@@ -671,6 +662,7 @@ test.describe('书签组件', () => {
     if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/bm-card.png' });
 
     await page.reload();
+    await page.locator('.search-bar').waitFor();
     await expect(card).toContainText('新加的');
     await worker.evaluate((id) => chrome.bookmarks.removeTree(id), ids.work);
     await expect(card).toContainText('找不到原来的文件夹');
@@ -683,6 +675,7 @@ test.describe('书签组件', () => {
 test('书签组件未授权时先说明用途，不读取书签', async ({ context, origin }) => {
   const page = await context.newPage();
   await page.goto(origin + '/newtab.html');
+  await page.locator('.search-bar').waitFor();
   await page.evaluate(() => {
     const items = [{ id: 'bm', type: 'widget', kind: 'bookmarks', size: '2x2' }];
     localStorage['lifetab:desktop'] = JSON.stringify({
@@ -691,9 +684,186 @@ test('书签组件未授权时先说明用途，不读取书签', async ({ conte
     });
   });
   await page.reload();
+  await page.locator('.search-bar').waitFor();
   await page.locator('[data-tile-id="bm"] .wskin').press('Enter');
   const panel = page.getByRole('dialog', { name: '书签' });
   await expect(panel.getByRole('button', { name: '允许读取书签' })).toBeVisible();
   await expect(panel).toContainText('不修改、不保存、不上传');
   if (process.env.SHOTS) await page.screenshot({ path: process.env.SHOTS + '/bm-ask.png' });
+});
+test('从旧备份恢复的四类来源须逐项重新连接，明文导出排除私人字段', async ({
+  context,
+  origin,
+  worker,
+}) => {
+  const page = await context.newPage();
+  const calls: string[] = [];
+  await page.route(/^https?:/, (route) => {
+    const url = new URL(route.request().url());
+    calls.push(url.hostname);
+    return route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: { value: 'Confirmed' },
+    });
+  });
+  await page.goto(origin + '/newtab.html');
+  await page.locator('.search-bar').waitFor();
+  expect((await worker.evaluate(() => chrome.permissions.getAll())).origins).toEqual([]);
+  await expect(page.locator('.hot-card')).toContainText('授权连接');
+  expect(calls).not.toContain('uapis.cn');
+  const source = 'https://json.test/private-example';
+  const desktop = {
+    version: 1,
+    state: {
+      groups: [
+        {
+          id: 'g',
+          name: 'Test',
+          icon: 'House',
+          items: ['custom', 'rss', 'agenda', 'hot'].map((kind) => ({
+            id: kind,
+            kind,
+            type: 'widget',
+            size: kind === 'hot' ? '4x2' : '2x2',
+          })),
+        },
+      ],
+    },
+  };
+  const state = {
+    history: ['private-example'],
+    customWidgets: { custom: { url: source, path: ['value'] } },
+    calendars: [{ id: 'cal', name: 'Test', url: 'https://calendar.test/private-example' }],
+    hot: { sources: ['weibo'], api: 'https://charts.test/private-example' },
+    widgetData: {
+      rss: {
+        cards: { rss: { sources: [{ url: 'https://rss.test/private-example', title: 'Test' }] } },
+      },
+    },
+  };
+  const backup = {
+    app: 'LifeTab',
+    version: 2,
+    'lifetab:desktop': desktop,
+    'lifetab:data': { version: 1, state },
+  };
+  const openData = async () => {
+    await page.keyboard.press('Alt+Comma');
+    await page.getByRole('dialog').getByRole('button', { name: '数据', exact: true }).click();
+  };
+  await openData();
+  const input = page.locator('input[type=file][accept="application/json"]');
+  await input.setInputFiles({
+    name: 'test.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(backup)),
+  });
+  await expect(page.locator('.custom-card')).toBeAttached();
+  await page.reload();
+  await expect(page.locator('.hot-card')).toContainText('charts.test');
+  await expect(page.locator('.custom-card')).toBeVisible();
+  expect(calls.filter((x) => x.endsWith('.test'))).toEqual([]);
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain('private-example');
+  const plain = await exported(page);
+  expect(JSON.stringify(plain)).not.toContain('private-example');
+  const move = await context.newPage();
+  await move.goto(origin + '/newtab.html');
+  await expect(move.locator('.hot-card')).toContainText('charts.test');
+  await move.close();
+  await page.bringToFront();
+  await openData();
+  await page.getByRole('button', { name: '设置密码', exact: true }).click();
+  await page.getByPlaceholder('备份密码', { exact: true }).fill('test password only');
+  await page.getByPlaceholder('再次输入密码').fill('test password only');
+  const file = page.waitForEvent('download');
+  await page.getByRole('button', { name: '加密并下载' }).click();
+  const saved = await (await file).path();
+  expect(readFileSync(saved, 'utf8')).not.toContain('private-example');
+  await input.setInputFiles(saved);
+  await page.getByPlaceholder('备份密码', { exact: true }).fill('wrong password');
+  await page.getByRole('button', { name: '解密并恢复' }).click();
+  await expect(page.getByText('无法恢复，请检查密码和备份文件')).toBeVisible();
+  await page.getByPlaceholder('备份密码', { exact: true }).fill('test password only');
+  await page.getByRole('button', { name: '解密并恢复' }).click();
+  await expect(page.getByPlaceholder('备份密码', { exact: true })).toBeHidden();
+  await page.keyboard.press('Escape');
+  await page.reload();
+  await expect(page.locator('.hot-card')).toContainText('charts.test');
+  expect(calls.filter((x) => x.endsWith('.test'))).toEqual([]);
+  // In headless Chromium simulate the browser prompt, keeping the real request path.
+  await page.evaluate(() => {
+    let granted = false;
+    chrome.permissions.request = (async ({ origins }: chrome.permissions.Permissions) =>
+      (granted = origins?.[0] === 'https://json.test/*')) as typeof chrome.permissions.request;
+    chrome.permissions.contains = (async ({ origins }: chrome.permissions.Permissions) =>
+      granted && origins?.[0] === 'https://json.test/*') as typeof chrome.permissions.contains;
+  });
+  await page.locator('.custom-card').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('json.test');
+  await dialog.getByRole('button', { name: '授权连接' }).click();
+  await expect.poll(() => calls.filter((x) => x.endsWith('.test'))).toEqual(['json.test']);
+  await page.reload();
+  await expect(page.locator('.hot-card')).toContainText('charts.test');
+  await page.locator('.custom-card').click();
+  await expect(dialog.getByRole('button', { name: '授权连接' })).toBeVisible();
+  expect(calls.filter((x) => x.endsWith('.test'))).toHaveLength(1);
+});
+
+test('中文热榜按需授权、撤权停用，恢复权限不跟随跨站重定向', async ({ context, origin }) => {
+  const page = await context.newPage();
+  const hits: string[] = [];
+  await page.addInitScript(() => {
+    let allowed = false;
+    const pattern = 'https://uapis.cn/*';
+    const matches = (opts: chrome.permissions.Permissions) =>
+      opts.origins?.length === 1 && opts.origins[0] === pattern;
+    Object.assign(chrome.permissions, {
+      request: async (opts: chrome.permissions.Permissions) => (allowed = matches(opts)),
+      contains: async (opts: chrome.permissions.Permissions) => allowed && matches(opts),
+      remove: async (opts: chrome.permissions.Permissions) => {
+        if (!matches(opts)) return false;
+        allowed = false;
+        return true;
+      },
+      getAll: async () => ({ origins: allowed ? [pattern] : [], permissions: [] }),
+    });
+  });
+  await page.route('https://uapis.cn/**', (route) => {
+    hits.push('uapi');
+    if (hits.length > 1)
+      return route.fulfill({
+        status: 302,
+        headers: { 'Access-Control-Allow-Origin': '*', Location: 'https://other.test/' },
+      });
+    return route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      json: { type: 'weibo', list: [{ title: '示例榜单', url: 'https://example.com' }] },
+    });
+  });
+  page.on('request', (r) => {
+    if (r.url().startsWith('https://other.test/')) hits.push('redirect');
+  });
+  await page.goto(origin + '/newtab.html');
+  const card = page.locator('.hot-card');
+  const enable = card.getByRole('button', { name: '授权连接' });
+  await expect(enable).toBeVisible();
+  expect(hits).toEqual([]);
+  await enable.click();
+  await expect(card).toContainText('示例榜单');
+  await page.keyboard.press('Alt+Comma');
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: '数据', exact: true }).click();
+  await dialog
+    .locator('.settings-row')
+    .filter({ hasText: 'uapis.cn' })
+    .getByRole('button', { name: '撤回' })
+    .click();
+  await expect(dialog.locator('.settings-row').filter({ hasText: 'uapis.cn' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(enable).toBeVisible();
+  expect(hits).toEqual(['uapi']);
+  await enable.click();
+  await expect(card.getByRole('status')).toBeVisible();
+  expect(hits).toEqual(['uapi', 'uapi']);
 });

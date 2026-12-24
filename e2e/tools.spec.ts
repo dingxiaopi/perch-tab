@@ -239,3 +239,97 @@ test('随机密码：复制、换一个、改选项，不写入存储', async ({
   expect(saved).not.toContain(first);
   expect(errors).toEqual([]);
 });
+
+test('文本工具：格式化 JSON、换算时间戳、编解码，内容不写入存储', async ({
+  page,
+  context,
+  errors,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.clock.setFixedTime(new Date('2026-12-22T21:00:05+08:00'));
+  await desk(page, [
+    ['texttools', '4x2'],
+    ['texttools', '2x2'],
+  ]);
+  const card = page.locator('[data-tile-id="texttools-4x2"]');
+  const input = card.getByRole('textbox');
+  const result = card.getByRole('group', { name: '结果' });
+  const clip = () => page.evaluate(() => navigator.clipboard.readText());
+  await input.fill('{"id":1234567890123456789,"secret":[]}');
+  await expect(result).toContainText('"id": 1234567890123456789');
+  await shot(page, 'text-card');
+  await card.getByRole('button', { name: '复制结果' }).click();
+  await expect.poll(clip).toBe('{\n  "id": 1234567890123456789,\n  "secret": []\n}');
+  await input.fill('{"id":}');
+  await expect(result).toContainText('第 1 行');
+
+  await card.getByLabel('工具', { exact: true }).selectOption('time');
+  await input.fill('');
+  await card.getByRole('button', { name: '复制秒', exact: true }).click();
+  await expect.poll(clip).toBe('1797944405');
+  await shot(page, 'text-time');
+  // 两种尺寸都要完整显示时间
+  await expect(page.locator('[data-value]')).toHaveCount(8);
+  const cut = await page
+    .locator('[data-value]')
+    .evaluateAll((els) =>
+      els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent),
+    );
+  expect(cut.filter((x) => !x!.endsWith('Z'))).toEqual([]);
+
+  await card.locator('.wskin').press('Enter');
+  const panel = page.getByRole('dialog', { name: '文本工具' });
+  await panel.getByRole('button', { name: 'Base64 编码' }).click();
+  await panel.getByRole('textbox', { name: '输入或粘贴文字' }).fill('栖点');
+  const output = panel.getByRole('textbox', { name: '结果' });
+  await expect(output).toHaveValue('5qCW54K5');
+  await panel.getByRole('button', { name: '用结果继续处理' }).click();
+  await panel.getByRole('button', { name: 'Base64 解码' }).click();
+  await expect(output).toHaveValue('栖点');
+  await panel.getByRole('button', { name: 'JSON 格式化' }).click();
+  await expect(panel.getByRole('alert')).toContainText('JSON 有误');
+  await expect(panel).toHaveCSS('opacity', '1');
+  await shot(page, 'text-panel');
+  await panel.getByRole('button', { name: '字数统计' }).click();
+  await expect(panel.getByRole('button', { name: '复制字数' })).toContainText('1');
+  await shot(page, 'text-count');
+  const saved = await page.evaluate(() => JSON.stringify(localStorage));
+  expect(saved).not.toContain('5qCW54K5');
+  expect(saved).not.toContain('1234567890123456789');
+  expect(errors).toEqual([]);
+});
+
+test('计算器长卡的按键是圆的，专注统计的格子是正方形', async ({ page, errors }) => {
+  await desk(page, [
+    ['calculator', '2x4'],
+    ['focus', '2x2'],
+    ['focus', '4x2'],
+  ]);
+  const card = page.locator('[data-tile-id="calculator-2x4"]');
+  for (const key of ['1', '2', '×', '7', '等于'])
+    await card.getByRole('button', { name: key, exact: true }).click();
+  await expect(card.getByLabel('算式')).toHaveText('84');
+  const shapes = await page.evaluate(() => {
+    const size = (e: Element) => {
+      const r = e.getBoundingClientRect();
+      return [r.width, r.height, r.right, r.bottom];
+    };
+    const inside = (id: string, selector: string) => {
+      const card = document.querySelector(`[data-tile-id="${id}"] .wcard`)!;
+      const [, , right, bottom] = size(card);
+      return [...card.querySelectorAll(selector)].map((e) => {
+        const [w, h, x, y] = size(e);
+        return { skew: Math.abs(w! - h!), out: x! > right! || y! > bottom! };
+      });
+    };
+    return [
+      ...inside('calculator-2x4', '.grid.grid-cols-4 button'),
+      ...inside('focus-2x2', '[aria-hidden].grid > span'),
+      ...inside('focus-4x2', '[aria-hidden].grid > span'),
+    ];
+  });
+  expect(shapes.length).toBeGreaterThan(100);
+  expect(shapes.filter((x) => x.skew > 0.6 || x.out)).toEqual([]);
+  await shot(page, 'calc-round');
+  expect(errors).toEqual([]);
+});

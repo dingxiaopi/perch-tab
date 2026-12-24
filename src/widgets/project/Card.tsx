@@ -3,7 +3,7 @@ import { SiteIcon } from '@/components/shell/SiteIcon';
 import { cn } from '@/lib/utils';
 import { useSettings } from '@/store/settings';
 import type { WidgetProps } from '../define';
-import { WidgetShell } from '../shell';
+import { WidgetEmpty, WidgetShell } from '../shell';
 import { completeTodo, useProjectCard } from './data';
 import { t } from './messages';
 
@@ -15,13 +15,13 @@ export default function ProjectCard({ id, cols, rows, preview }: WidgetProps) {
 
   if (!project)
     return (
-      <WidgetShell
+      <WidgetEmpty
         glass={GLASS}
-        className="flex flex-col items-center justify-center gap-2 p-3 text-center text-[12px] text-[var(--w-muted)]"
+        icon={PanelsTopLeft}
+        tint="linear-gradient(145deg,#6fa0ff,#3565d8)"
       >
-        <PanelsTopLeft size={24} strokeWidth={1.6} aria-hidden />
         {t('empty')}
-      </WidgetShell>
+      </WidgetEmpty>
     );
 
   const name = (p: { name: string }) => p.name.trim() || t('untitled');

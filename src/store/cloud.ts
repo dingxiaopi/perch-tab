@@ -1,3 +1,4 @@
+import { protect, reveal } from '@/lib/privateStorage';
 /**
  * 跨设备同步（可选，默认关闭，仅插件版）。
  *
@@ -145,8 +146,10 @@ function snapshot(ns: Namespace): unknown {
         offWork: d.offWork,
         zones: d.zones,
         fx: d.fx,
-        hot: d.hot,
-        hotByWidget: d.hotByWidget,
+        hot: { sources: d.hot.sources },
+        hotByWidget: Object.fromEntries(
+          Object.entries(d.hotByWidget).map(([id, c]) => [id, { sources: c.sources }]),
+        ),
       };
     }
     case 'widgets':
@@ -177,8 +180,18 @@ function apply(ns: Namespace, value: unknown, silent: boolean) {
     case 'data': {
       const current = useData.getState();
       const data = sanitizeData(value, current);
-      // 旧版本会在这里带上组件数据（总是空的），不能盖掉本机的
-      delete data.widgetData;
+      // Only accept fields produced by the sync projection. Older clients included private URLs.
+      const allowed = snapshot('data') as object;
+      for (const field of Object.keys(data)) {
+        if (!Object.hasOwn(allowed, field)) Reflect.deleteProperty(data, field);
+      }
+      if (data.hot) data.hot.api = current.hot.api;
+      if (data.hotByWidget) {
+        for (const [id, c] of Object.entries(data.hotByWidget))
+          c.api = current.hotByWidget[id]?.api ?? '';
+        for (const [id, c] of Object.entries(current.hotByWidget))
+          if (c.api && !Object.hasOwn(data.hotByWidget, id)) data.hotByWidget[id] = c;
+      }
       useData.setState(data);
       return;
     }
@@ -203,7 +216,9 @@ const baselineKey = (ns: Namespace) => `lifetab:cloud-base:${ns}`;
 /** 每次都从存储里读：同一台设备的多个标签页共用一份 */
 function readBaseline(ns: Namespace): Baseline {
   try {
-    const raw = JSON.parse(localStorage.getItem(baselineKey(ns)) ?? '{}') as Partial<Baseline>;
+    const raw = JSON.parse(
+      reveal(baselineKey(ns), localStorage.getItem(baselineKey(ns)) ?? '{}'),
+    ) as Partial<Baseline>;
     return { ...raw, pushed: raw.pushed ?? [], seen: raw.seen ?? {} };
   } catch {
     return { pushed: [], seen: {} };
@@ -212,7 +227,7 @@ function readBaseline(ns: Namespace): Baseline {
 
 function writeBaseline(ns: Namespace, value: Baseline) {
   try {
-    localStorage.setItem(baselineKey(ns), JSON.stringify(value));
+    localStorage.setItem(baselineKey(ns), protect(baselineKey(ns), JSON.stringify(value)));
   } catch {
     // 存不下时删掉旧基准：用错误的基准合并会误删，没有基准则退回「以云端为准」
     localStorage.removeItem(baselineKey(ns));
@@ -348,6 +363,13 @@ function describeError(e: unknown): string {
 
 /* ───────── 引擎 ───────── */
 
+function hasLegacyUrls(value: unknown) {
+  const data = value as { hot?: unknown; hotByWidget?: Record<string, unknown> };
+  return [data?.hot, ...Object.values(data?.hotByWidget ?? {})].some(
+    (c) => !!c && typeof c === 'object' && 'api' in c,
+  );
+}
+
 export const PUSH_DELAY = 3000;
 
 export class CloudSync {
@@ -444,12 +466,14 @@ export class CloudSync {
         this.applying = false;
       }
     }
-    const merged = changed && fingerprint(stableStringify(value)) !== meta.h;
+    // A legacy remote record should be overwritten by the clean projection, even on first sync.
+    const legacy = ns === 'data' && hasLegacyUrls(remote.value);
+    const merged = legacy || (changed && fingerprint(stableStringify(value)) !== meta.h);
     const now = this.local(ns);
     // 合并出了云端没有的内容，需要上传；否则按本机规则重新计算指纹，避免规范化差异导致回传
     this.lastHash[ns] = merged ? meta.h : now.h;
     writeBaseline(ns, {
-      base: merged ? stableStringify(remote.value) : now.json,
+      base: merged && !legacy ? stableStringify(remote.value) : now.json,
       pushed: [],
       seen: { ...baseline.seen, ...meta.v, [meta.d]: meta.at },
     });

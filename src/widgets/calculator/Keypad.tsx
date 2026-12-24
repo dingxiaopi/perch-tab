@@ -18,11 +18,22 @@ export function Keypad({
 }) {
   const live = useCalculator();
   const { expr, error, done, history } = preview
-    ? { expr: '384', error: false, done: true, history: [{ expr: '128×3', result: '384' }] }
+    ? {
+        expr: '384',
+        error: false,
+        done: true,
+        history: [
+          { expr: '128×3', result: '384' },
+          { expr: '96+32', result: '128' },
+        ],
+      }
     : live;
   const label: Record<string, string> = { C: t('clear'), '=': t('equals') };
   const press = (key: string) => !preview && pressKey(key);
   const last = done && history[0]?.result === expr ? history[0].expr + ' =' : '';
+  const compact = full && !large;
+  // 长卡片的按键是圆的，上方多出来的位置显示前几次计算
+  const earlier = compact ? history.slice(last ? 1 : 0, last ? 4 : 3).reverse() : [];
   // 数字变长时缩小，尽量完整显示
   const long = expr.length > (full && !large ? 8 : large ? 14 : 9);
   return (
@@ -40,8 +51,12 @@ export function Keypad({
     >
       <div
         className={cn(
-          'flex shrink-0 items-end gap-1',
-          large ? 'rounded-2xl bg-card px-4 py-3' : full ? 'h-[62px] px-1.5 pb-1' : 'h-[30px] px-1',
+          'flex items-end gap-1',
+          large
+            ? 'shrink-0 rounded-2xl bg-card px-4 py-3'
+            : full
+              ? 'min-h-0 flex-1 px-1 pb-1.5'
+              : 'h-[30px] shrink-0 px-1',
         )}
       >
         <button
@@ -57,6 +72,14 @@ export function Keypad({
           <Delete size={large ? 19 : 14} aria-hidden />
         </button>
         <div className="flex min-w-0 flex-1 flex-col items-end">
+          {earlier.map((x, i) => (
+            <span
+              key={i}
+              className="h-[19px] max-w-full truncate text-[11px] tabular-nums opacity-40"
+            >
+              {x.expr.replaceAll('-', '−')} = {x.result}
+            </span>
+          ))}
           {(large || full) && (
             <span
               className={cn(
@@ -79,8 +102,8 @@ export function Keypad({
                   : 'text-[34px] leading-10'
                 : full
                   ? long
-                    ? 'text-[17px] leading-8'
-                    : 'text-[27px] leading-8'
+                    ? 'text-[17px] leading-9'
+                    : 'text-[32px] leading-9'
                   : long
                     ? 'text-[14px] leading-7'
                     : 'text-[22px] leading-7',
@@ -98,8 +121,9 @@ export function Keypad({
       </div>
       <div
         className={cn(
-          'grid min-h-0 flex-1 auto-rows-fr grid-cols-4',
-          large ? 'gap-2' : 'gap-[5px]',
+          'grid grid-cols-4',
+          compact ? 'shrink-0 gap-x-[5px] gap-y-[9px]' : 'min-h-0 flex-1 auto-rows-fr',
+          large ? 'gap-2' : !full && 'gap-[5px]',
         )}
       >
         {[...(full ? FULL : SMALL)].map((key) => (
@@ -110,7 +134,11 @@ export function Keypad({
             onClick={() => press(key)}
             className={cn(
               'min-h-0 rounded-full font-medium tabular-nums transition active:scale-90',
-              large ? 'h-12 text-[19px]' : full ? 'text-[15px]' : 'text-[13.5px] leading-none',
+              large
+                ? 'h-12 text-[19px]'
+                : full
+                  ? 'aspect-square text-[15px] leading-none'
+                  : 'text-[13.5px] leading-none',
               key === '='
                 ? 'bg-linear-to-b from-[#ffad42] to-[#f58a1f] text-white shadow-[0_3px_10px_-3px_#f58a1f] hover:brightness-110'
                 : /[÷×\-+]/.test(key)

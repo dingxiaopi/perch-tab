@@ -225,6 +225,36 @@ describe('cloud sync', () => {
     useData.setState({ widgetData: {} });
   });
 
+  it('keeps custom chart URLs local when migrating older cloud entries', async () => {
+    const area = fakeArea();
+    const sync = new CloudSync(area);
+    useData.setState({
+      hot: { api: 'https://local.test/private', sources: ['weibo'] },
+      hotByWidget: { a: { api: 'https://local.test/widget', sources: ['weibo'] } },
+    });
+    await writeAsOtherDevice(area, 'data', {
+      hot: { sources: ['github'], api: 'https://old.test/private' },
+      hotByWidget: { a: { sources: ['github'], api: 'https://old.test/widget' } },
+      history: ['old-query'],
+    });
+    await sync.reconcile({ preferRemote: true });
+    expect(useData.getState().hot).toEqual({
+      api: 'https://local.test/private',
+      sources: ['github'],
+    });
+    expect(useData.getState().hotByWidget.a?.api).toBe('https://local.test/widget');
+    expect(useData.getState().history).not.toContain('old-query');
+    const chunks = [...area.m]
+      .filter(([k]) => k.startsWith('lt:data:'))
+      .map(([, v]) => v as string);
+    expect(await decodeChunks(chunks)).not.toContain('.test/');
+    expect(readWidgetData({ rss: { sync: true }, snippets: { sync: true } })).toEqual({
+      rss: {},
+      snippets: {},
+    });
+    sync.stop();
+  });
+
   it('syncs settings and subscriptions while keeping reading links and history local', async () => {
     const area = fakeArea();
     const sync = new CloudSync(area);

@@ -1,3 +1,4 @@
+import { fetchSource } from './siteAccess';
 /**
  * 「自定义数据」组件：从用户填写的 JSON 地址里取一个字段显示。
  * 只读取数据、按纯文本显示，不执行任何外来代码。地址里可能有令牌，只存本机。
@@ -119,7 +120,7 @@ export const formatValue = (v: string | number) =>
     : v;
 
 export async function fetchJson(url: string, signal: AbortSignal): Promise<unknown> {
-  const res = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+  const res = await fetchSource(url, signal);
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const text = await res.text();
   if (text.length > MAX_BYTES) throw new Error('response too large');

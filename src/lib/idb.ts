@@ -12,7 +12,7 @@ function open(): Promise<IDBDatabase> {
   });
 }
 
-export async function idbSet(key: string, value: Blob): Promise<void> {
+export async function idbSet(key: string, value: unknown): Promise<void> {
   const db = await open();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE, 'readwrite');
@@ -23,11 +23,11 @@ export async function idbSet(key: string, value: Blob): Promise<void> {
   db.close();
 }
 
-export async function idbGet(key: string): Promise<Blob | undefined> {
+export async function idbGet<T = Blob>(key: string): Promise<T | undefined> {
   const db = await open();
-  const value = await new Promise<Blob | undefined>((resolve, reject) => {
+  const value = await new Promise<T | undefined>((resolve, reject) => {
     const req = db.transaction(STORE, 'readonly').objectStore(STORE).get(key);
-    req.onsuccess = () => resolve(req.result as Blob | undefined);
+    req.onsuccess = () => resolve(req.result as T | undefined);
     req.onerror = () => reject(req.error);
   });
   db.close();

@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { dataUrl } from '@/lib/customData';
 import { useFeed } from '@/lib/feed';
 import { readStale, writeCache } from '@/lib/hooks';
-import { allowSite } from '@/lib/siteAccess';
+import { allowSite, fetchSource, approveDiscovered } from '@/lib/siteAccess';
 import { hashString } from '@/lib/utils';
 import { defineConfig } from '../define';
 import { decodeFeed, findFeed, parseFeed, sortItems, type Feed, type FeedItem } from './parse';
@@ -49,7 +49,7 @@ export function feedUrl(input: string): string | null {
 }
 
 async function download(url: string, signal: AbortSignal): Promise<{ text: string; url: string }> {
-  const res = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+  const res = await fetchSource(url, signal);
   if (!res.ok) throw new Error('HTTP ' + res.status);
   const bytes = await res.arrayBuffer();
   if (bytes.byteLength > MAX_BYTES) throw new Error('feed too large');
@@ -86,7 +86,7 @@ export async function loadSource(input: string): Promise<LoadResult> {
     const found = findFeed(page.text, page.url);
     if (!found) return { type: 'notFeed' };
     // 订阅地址在别的域名时要另外授权，交给用户再点一次
-    if (new URL(found).hostname !== new URL(url).hostname) return { type: 'found', url: found };
+    if (!(await approveDiscovered(url, found))) return { type: 'found', url: found };
     const next = await download(found, signal);
     const parsed = parseFeed(next.text, next.url);
     return parsed ? ok(found, parsed) : { type: 'notFeed' };

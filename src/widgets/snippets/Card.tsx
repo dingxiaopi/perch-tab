@@ -1,7 +1,7 @@
-import { Check, ClipboardList, Copy, Plus } from 'lucide-react';
+import { Check, ClipboardList, Copy } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { WidgetProps } from '../define';
-import { WidgetShell } from '../shell';
+import { WidgetEmpty, WidgetShell } from '../shell';
 import { useCopy } from '../useCopy';
 import { useWidgetConfig } from '../useWidgetConfig';
 import { snippetName, snippetsConfig, type Snippet } from './data';
@@ -24,15 +24,13 @@ export default function SnippetsCard({ id, cols, preview }: WidgetProps) {
 
   if (!items.length)
     return (
-      <WidgetShell
+      <WidgetEmpty
         glass={GLASS}
-        className="flex flex-col items-center justify-center gap-2 p-3 text-center"
+        icon={ClipboardList}
+        tint="linear-gradient(145deg,#a996ff,#6a4fd6)"
       >
-        <span className="grid size-10 place-items-center rounded-full bg-[var(--w-field)]">
-          <Plus size={20} aria-hidden />
-        </span>
-        <span className="text-[12px] text-[var(--w-muted)]">{t('empty')}</span>
-      </WidgetShell>
+        {t('empty')}
+      </WidgetEmpty>
     );
 
   return (

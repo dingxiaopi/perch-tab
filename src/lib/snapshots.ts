@@ -1,3 +1,4 @@
+import { protect, reveal } from '@/lib/privateStorage';
 /**
  * 自动快照：每天第一次打开时，把当时的数据存一份到 IndexedDB，保留最近 7 份；
  * 导入、恢复、重置之前另存一份，保留最近 3 份。
@@ -44,8 +45,11 @@ export function expired(list: Snapshot[]): Snapshot[] {
 async function save(kind: SnapshotKind, now: number) {
   // 还没有保存过桌面（首次使用，或刚清空数据）时没有可备份的内容
   if (!localStorage.getItem('lifetab:desktop')) return;
-  const blob = new Blob([JSON.stringify(collectBackup())], { type: 'application/json' });
-  await idbSet(`${PREFIX}${now}:${kind}`, blob);
+  const key = `${PREFIX}${now}:${kind}`;
+  const blob = new Blob([protect(key, JSON.stringify(collectBackup()))], {
+    type: 'application/json',
+  });
+  await idbSet(key, blob);
   for (const old of expired(await listSnapshots())) await idbDelete(old.key);
 }
 
@@ -78,5 +82,6 @@ export async function snapshotBeforeChange(): Promise<boolean> {
 }
 
 export async function readSnapshot(key: string): Promise<string | null> {
-  return (await (await idbGet(key))?.text()) ?? null;
+  const raw = await (await idbGet(key))?.text();
+  return raw ? reveal(key, raw) : null;
 }

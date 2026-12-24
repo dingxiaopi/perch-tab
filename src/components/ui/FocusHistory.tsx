@@ -77,7 +77,7 @@ export function FocusHistory() {
                 (e.currentTarget.parentElement!.children[next] as HTMLButtonElement).focus();
               }}
               className={cn(
-                'h-3.5 min-w-0 rounded-[4px]',
+                'aspect-square min-w-0 rounded-[4px]',
                 minutes <= 0 && 'bg-field',
                 day === selected &&
                   'ring-1 ring-accent ring-offset-1 ring-offset-[var(--panel-solid)]',

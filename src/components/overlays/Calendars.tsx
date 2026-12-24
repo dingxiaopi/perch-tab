@@ -1,4 +1,6 @@
 /** 日历订阅管理：粘贴 ICS 地址或导入 .ics 文件，事件显示在「今日」和月历里。 */
+import { ConnectSource } from '@/components/ui/ConnectSource';
+import { useNeedsAccess } from '@/lib/siteAccess';
 import { useRef, useState } from 'react';
 import { CalendarDays, RefreshCw, Trash2, Upload } from 'lucide-react';
 import { Button, IconButton, TextInput } from '@/components/ui/controls';
@@ -116,6 +118,7 @@ export default function Calendars() {
 }
 
 function Source({ source }: { source: CalendarSource }) {
+  const blocked = useNeedsAccess(source.url ?? '');
   const failed = useCalendarCache((s) => s.failed[source.id]);
   const [busy, setBusy] = useState(false);
   return (
@@ -134,19 +137,22 @@ function Source({ source }: { source: CalendarSource }) {
               : t('ics.file')}
         </span>
       </span>
-      {source.url && (
-        <IconButton
-          label={t('common.refresh')}
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            await refreshCalendar(source);
-            setBusy(false);
-          }}
-        >
-          <RefreshCw size={14} className={cn(busy && 'animate-spin')} />
-        </IconButton>
-      )}
+      {source.url &&
+        (blocked ? (
+          <ConnectSource url={source.url} onConnect={() => void refreshCalendar(source)} />
+        ) : (
+          <IconButton
+            label={t('common.refresh')}
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              await refreshCalendar(source);
+              setBusy(false);
+            }}
+          >
+            <RefreshCw size={14} className={cn(busy && 'animate-spin')} />
+          </IconButton>
+        ))}
       <IconButton
         label={t('ics.remove', { name: source.name })}
         onClick={async () => {

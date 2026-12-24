@@ -1,3 +1,4 @@
+import { protect, reveal } from '@/lib/privateStorage';
 /**
  * 持久化存储：localStorage + 延迟合并写入 + 写入失败提示。
  *
@@ -35,7 +36,7 @@ export function flushStorage(): boolean {
   timer = undefined;
   for (const [name, value] of pending) {
     try {
-      localStorage.setItem(name, JSON.stringify(value));
+      localStorage.setItem(name, protect(name, JSON.stringify(value)));
     } catch (e) {
       ok = false;
       warn(e);
@@ -75,7 +76,7 @@ export function persistStorage<S>(): PersistStorage<S> {
       if (pending.has(name)) return pending.get(name) as StorageValue<S>;
       try {
         const raw = localStorage.getItem(name);
-        return raw ? (JSON.parse(raw) as StorageValue<S>) : null;
+        return raw ? (JSON.parse(reveal(name, raw)) as StorageValue<S>) : null;
       } catch {
         return null;
       }
