@@ -1,3 +1,4 @@
+import { protect, reveal, lockBackup } from '@/lib/privateStorage';
 /**
  * 备份 / 恢复 / 清除。
  *
@@ -32,7 +33,7 @@ export function collectBackup(): Record<string, unknown> {
     const raw = localStorage.getItem(k);
     if (!raw) continue;
     try {
-      payload[k] = JSON.parse(raw);
+      payload[k] = JSON.parse(reveal(k, raw));
     } catch {
       payload[k] = raw;
     }
@@ -40,8 +41,37 @@ export function collectBackup(): Record<string, unknown> {
   return payload;
 }
 
+/** Omit the complete private source records, including names that may echo their URL. */
+export function portableBackup(payload: Record<string, unknown>) {
+  const copy = structuredClone(payload);
+  const data = copy['lifetab:data'] as { state?: Record<string, unknown> } | undefined;
+  if (data) {
+    const state = data.state;
+    if (!state || typeof state !== 'object') throw new BackupError(t('backup.corrupt'));
+    state.history = [];
+    state.customWidgets = {};
+    state.calendars = Array.isArray(state.calendars)
+      ? state.calendars.filter((c) => c && typeof c === 'object' && !('url' in c))
+      : [];
+    const widgets = state.widgetData as Record<string, unknown> | undefined;
+    if (widgets) {
+      delete widgets.rss;
+      delete widgets.snippets;
+    }
+    const charts = [state.hot, ...Object.values(state.hotByWidget ?? {})];
+    for (const chart of charts)
+      if (chart && typeof chart === 'object' && 'api' in chart) chart.api = '';
+  }
+  return copy;
+}
+
 export function exportBackup() {
-  downloadText(backupFilename(), JSON.stringify(collectBackup(), null, 2));
+  downloadText(backupFilename(), JSON.stringify(portableBackup(collectBackup()), null, 2));
+}
+
+export async function exportPrivate(password: string) {
+  const content = await lockBackup(JSON.stringify(collectBackup()), password);
+  downloadText(backupFilename().replace('.json', '.encrypted.json'), content);
 }
 
 export class BackupError extends Error {}
@@ -89,8 +119,29 @@ export function parseBackup(text: string): Array<[string, string]> {
 
 /** 把校验过的备份写入 localStorage（调用方随后 rehydrate） */
 export function writeBackup(entries: Array<[string, string]>) {
+  const changes = entries.map(([key, value]) => ({
+    key,
+    next: protect(key, value),
+    prev: localStorage.getItem(key),
+  }));
+  // Shrinking records go first. On quota errors, restore the old values in reverse order.
+  changes.sort(
+    (a, b) => a.next.length - (a.prev?.length ?? 0) - b.next.length + (b.prev?.length ?? 0),
+  );
   discardPendingWrites();
-  for (const [k, v] of entries) localStorage.setItem(k, v);
+  const applied: typeof changes = [];
+  try {
+    for (const item of changes) {
+      localStorage.setItem(item.key, item.next);
+      applied.push(item);
+    }
+  } catch (error) {
+    for (const { key, prev } of applied.reverse()) {
+      if (prev === null) localStorage.removeItem(key);
+      else localStorage.setItem(key, prev);
+    }
+    throw error;
+  }
 }
 
 /** 恢复默认布局（崩溃页用，随后刷新页面） */

@@ -12,6 +12,10 @@
 
 打开新标签页，把今天最常用的网站、要做的事和想看的信息放在一起。栖点会替换浏览器的新标签页，无需注册即可使用。
 
+**保存和恢复网页**
+
+右键保存网页标题和网址到稍后读，或把选中文字转为待办。授权后，工作区读取当前窗口的标签页标题和网址，按你的操作保存、打开或关闭标签页。「最近关闭」仅在面板打开时读取本机最近关闭的网页和窗口，供你恢复，不另存或上传这份列表。
+
 **把桌面排成自己喜欢的样子**
 
 拖动图标调整位置，叠放成文件夹。给工作和生活各建一个分组，搭配喜欢的壁纸。双击空白处可以暂时收起组件，按 Esc 恢复。
@@ -26,7 +30,9 @@
 
 **自己决定保存在哪里**
 
-桌面默认保存在当前浏览器。可以导出 JSON 备份，也可以主动开启浏览器同步。导入书签、管理标签页和发送通知时会分别申请权限。天气、榜单等联网组件会访问对应的数据服务，具体见隐私政策。
+桌面默认保存在当前浏览器。搜索历史默认关闭，开启后最多保留 12 条。你可以导出普通或加密备份。开启浏览器同步后，桌面快捷方式（含导入书签）、便签、待办、城市等随账号同步。书签、标签页和通知按需授权。
+
+天气会向 MET Norway 发送预设或选定城市的坐标，使用设备定位需另行授权。中文榜单经授权后向 UAPI 请求所选类别。网页翻译会将文字发送给你选择的服务。订阅和自定义数据按你的设置访问相应网站，详见隐私政策。
 
 ## English
 
@@ -37,6 +43,10 @@ Personalize your new tab with shortcuts, widgets and wallpapers. Use your browse
 ### Detailed description
 
 Perch replaces your new tab with a personal desktop for the sites, tasks and information you use every day. Start without creating an account.
+
+**Save and reopen pages**
+
+Use the context menu to save a page title and URL to your reading list or turn selected text into a task. With your permission, workspaces read tab titles and URLs in the current window to save, open or close tabs at your request. The Recently Closed panel reads recently closed pages and windows on this device only while open. Perch does not save or upload that list.
 
 **Arrange your desktop**
 
@@ -52,7 +62,9 @@ See your forecast and calendar, keep tasks in view and start a focus timer. Save
 
 **Control your data**
 
-Perch stores your desktop in this browser by default. Export a JSON backup or opt in to browser sync. Bookmark import, workspace tab access and notifications ask for permission when used. Online widgets such as weather and charts contact their data providers. See the privacy policy for details.
+Perch stores your desktop in this browser by default. Search history is off by default and keeps up to 12 searches if enabled. Choose a plain or encrypted backup. Optional browser sync includes shortcuts (including imported bookmarks), notes, tasks and city settings. Bookmark, tab and notification access require permission.
+
+Weather sends default or selected city coordinates to MET Norway. Device location requires separate permission. Chinese charts request selected categories from UAPI after approval. Web translation sends text to the service you choose. Feeds and custom data contact the sites you configure. See the privacy policy for details.
 
 ## 配图顺序
 

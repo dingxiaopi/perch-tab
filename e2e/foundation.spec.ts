@@ -41,6 +41,9 @@ test('拼音能找到中文站名', async ({ page }) => {
   await page.keyboard.press('ControlOrMeta+k');
   await page.getByRole('combobox').fill('wb');
   await expect(page.getByRole('option').first()).toContainText('微博');
+  // 组件名匹配得更准时仍排第一
+  await page.getByRole('combobox').fill('文本工具');
+  await expect(page.getByRole('option').first()).toContainText('文本工具');
 });
 
 test('自动备份可以恢复，恢复前的数据也会另存', async ({ page, errors }) => {

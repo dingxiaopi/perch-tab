@@ -3,7 +3,7 @@ import { SiteIcon } from '@/components/shell/SiteIcon';
 import { cn } from '@/lib/utils';
 import { useSettings } from '@/store/settings';
 import type { WidgetProps } from '../define';
-import { WidgetShell } from '../shell';
+import { WidgetEmpty, WidgetShell } from '../shell';
 import { useGrowingList } from '../useGrowingList';
 import { useWidgetConfig } from '../useWidgetConfig';
 import { bookmarksConfig, useBookmarks, type BookmarkEntry } from './data';
@@ -29,26 +29,19 @@ export default function BookmarksCard({ id, cols, preview }: WidgetProps) {
   if (!preview && !folder) {
     // 还没读到内容时不闪提示
     const waiting = config.folder && state === 'loading';
+    if (waiting) return <WidgetShell glass={GLASS} />;
     return (
-      <WidgetShell
-        glass={GLASS}
-        className="flex flex-col items-center justify-center gap-2 p-3 text-center text-[12px] text-[var(--w-muted)]"
-      >
-        {!waiting && (
-          <>
-            <BookMarked size={24} strokeWidth={1.6} aria-hidden />
-            {t(
-              !config.folder || state === 'ask'
-                ? 'choose'
-                : state === 'missing'
-                  ? 'missing'
-                  : state === 'web'
-                    ? 'webOnly'
-                    : 'failed',
-            )}
-          </>
+      <WidgetEmpty glass={GLASS} icon={BookMarked} tint="linear-gradient(145deg,#f3bd57,#bd7a17)">
+        {t(
+          !config.folder || state === 'ask'
+            ? 'choose'
+            : state === 'missing'
+              ? 'missing'
+              : state === 'web'
+                ? 'webOnly'
+                : 'failed',
         )}
-      </WidgetShell>
+      </WidgetEmpty>
     );
   }
 

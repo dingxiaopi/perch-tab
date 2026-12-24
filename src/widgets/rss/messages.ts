@@ -3,6 +3,7 @@ import { widgetMessages } from '../define';
 export const t = widgetMessages({
   zh: {
     name: '订阅',
+    reconnect: '检查来源和连接权限',
     desc: '用 RSS 关注博客和网站，新文章直接显示在桌面',
     empty: '添加关注的博客或网站',
     noItems: '还没有文章',
@@ -23,7 +24,7 @@ export const t = widgetMessages({
     retry: '重试「{name}」',
     remove: '移除「{name}」',
     removed: '已移除「{name}」',
-    hint: '直接从你填写的网站读取，每 30 分钟更新一次。地址只保存在本机，会包含在导出的备份里，不参与浏览器同步。',
+    hint: '直接从你填写的网站读取，每 30 分钟更新一次。地址只保存在本机，仅随加密备份导出，不参与浏览器同步。',
     hintWeb: '网页版只能读取允许跨站访问的来源，扩展版没有这个限制。',
     sampleSource1: '设计周刊',
     sampleSource2: '开发者博客',
@@ -34,6 +35,7 @@ export const t = widgetMessages({
     sample5: '冬至：一年里最长的夜晚',
   },
   en: {
+    reconnect: 'Review sources and permissions',
     name: 'Feeds',
     desc: 'Follow blogs and sites over RSS, with new posts on your desktop',
     empty: 'Add blogs or sites you follow',
@@ -55,7 +57,7 @@ export const t = widgetMessages({
     retry: 'Retry “{name}”',
     remove: 'Remove “{name}”',
     removed: 'Removed “{name}”',
-    hint: 'Read directly from the sites you enter, every 30 minutes. Addresses stay on this device, are included in exported backups and are never synced.',
+    hint: 'Read directly from the sites you enter, every 30 minutes. Addresses stay on this device, are included only in encrypted backups and are never synced.',
     hintWeb:
       'The web app can only read sources that allow cross-site access. The extension has no such limit.',
     sampleSource1: 'Design Weekly',

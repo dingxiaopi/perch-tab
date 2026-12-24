@@ -53,15 +53,15 @@ The repo ships with a [GitHub Pages workflow](.github/workflows/pages.yml). Push
 - **Reminders**: Get a system notification when a timer ends or a timed to-do is due. Turn it on in Settings → General, or from the prompt the first time you need it. The extension reminds you even with every new tab closed; the web app needs an open tab.
 - **Extension: useful outside the new tab**
   - Right-click a page, link or selected text to save it to Read later, the current project or your to-dos. `Alt+Shift+S` saves the current page
-  - Click the toolbar icon (`Alt+Shift+P`) to save the page, add a to-do, check today and start focusing
+  - Click the toolbar icon (`Alt+Shift+P`) to open Perch. Save a page with the context menu or `Alt+Shift+S`.
   - Type `p` and a space in the address bar to open your sites, reading list and project pages, or enter `todo report Friday`
 - **Pinyin search**: `weibo` and `wb` both find 微博, in the search box, the command palette and the address bar. Matching happens on your device.
 - **Focus history**: The Pomodoro detail shows a 16-week heatmap, this week against last week, and time per project. Stored on this device only.
-- **Tool widgets**: Translate (built-in on-device translation in desktop Chrome 138 or later), QR code (with shapes, colors and center text), calculator, unit converter and password generator. No account needed and nothing is uploaded.
+- **Tool widgets**: Translate (built-in on-device translation in desktop Chrome 138 or later), QR code (with shapes, colors and center text), calculator, unit converter, password generator and text tools (JSON, timestamps, Base64, URL encoding, word count). No account needed. Choosing web translation sends text to the selected site.
 - **Feeds widget**: Enter a site or RSS address to see new posts from up to 20 sources, and save them for later. Most sites can only be read by the extension. Addresses stay on this device and are never synced.
 - **Focus stats widget**: A heat map of Pomodoro focus time, with streaks and a yearly total.
 - **Bookmarks widget** (extension): Keeps one browser bookmark folder on your desktop and follows changes in the browser. Asks for the bookmarks permission on first use, and only reads.
-- **Snippets widget**: Copies emails, addresses, replies and commands in one click. Saved as plain text on this device and never synced, so do not store passwords.
+- **Snippets widget**: Copies emails, addresses, replies and commands in one click. Stored locally, excluded from sync and included only in encrypted backups. Do not store passwords.
 - **Project widget**: Shows a project’s next step, to-do progress and links. Follows the most recent project, or pin one.
 - **Agenda widget**: Shows subscribed calendars, to-dos and countdowns for the next 7 days on the desktop. Check off to-dos right on the card, or click it to open Today.
 - **Recently closed tabs** (extension): Open it from the command palette or the desktop context menu to reopen a page or a whole window. It asks for permission on first use, reads this device only, stores and uploads nothing, and access can be removed at any time.
@@ -101,7 +101,7 @@ The repo ships with a [GitHub Pages workflow](.github/workflows/pages.yml). Push
   and the lunar calendar library isn't loaded by default
 - **Cross-device sync** (extension, optional): Uses your browser's built-in sync and never touches a Perch server; search history, focus history and local images stay on the device. Changes from two devices are merged item by item, and if both edit the same note, both versions are kept. Habit check-ins are merged day by day
 - **Automatic backups**: One copy a day is saved on this device (the latest 7 are kept), plus one before each import, restore, layout reset or when sync is turned on. Restore them in Settings → Data. Clearing browser data removes them too, so still export important data now and then
-- **Your data**: Import and export JSON backups (fully validated before import, so a bad file never overwrites what you have); changes sync live between open new tabs
+- **Your data**: Plain JSON includes links and notes but excludes searches, snippets, subscriptions and custom sources. Use encrypted backups for transfers. Keep wallpaper and calendar files separately. Reconnect restored sources individually. Changes sync between open new tabs.
 - **Resilience**: Everything read from storage is validated and repaired, and a failing widget only affects itself. If the whole page ever crashes, a fallback screen lets you export a backup or reset to defaults in one click
 
 ### Features made for Chinese users
@@ -138,7 +138,7 @@ src/
                 storage.ts: persistence (writes batched every 200ms; tells the user when storage is full instead of silently dropping data)
                 cloud.ts: optional cross-device sync (chrome.storage.sync, compressed and chunked, three-way merge in lib/merge3.ts)
                 bridge.ts: takes in the background inbox and mirrors searchable items
-  entrypoints/  background.ts (context menus, address bar, reminders), popup, newtab
+  entrypoints/  background.ts (context menus, address bar, reminders), newtab
   i18n/         translations: zh.ts is the single source of keys; en.ts fails to compile if a key is missing
   lib/layout.ts pure layout functions: move, merge, folder cleanup (unit tested)
   lib/schema.ts validation and repair of persisted data (unit tested)
@@ -166,13 +166,14 @@ Don't call `t()` directly in module-level constants (it's evaluated only once at
 
 ## Data and privacy
 
-- Perch needs no account. Your layout, notes, projects and the rest are stored in your browser by default. The web app, the extension and different domains each keep separate data. Export a JSON backup and keep it somewhere safe before moving between them.
-- In the extension, you can turn on browser sync manually; it uses `chrome.storage.sync`. Projects, search history, focus history, calendar subscriptions, custom data addresses and local images are not synced. JSON backups include calendar and custom data addresses, which may contain private tokens, so do not share them publicly.
-- The extension reads the current page's title and URL only when you click its icon, use its context menu or press its shortcut. It injects no scripts and keeps no browsing history. Permissions for bookmarks, tabs and notifications are requested only when you use those features.
+- Perch needs no account. Your layout, notes, projects and the rest are stored in your browser by default. The web app, the extension and different domains each keep separate data. A standard JSON backup includes URLs, projects, notes and tasks. Use an encrypted backup to transfer search history, snippets and custom sources, which may contain private tokens. Keep the password separately. Lost passwords cannot be recovered.
+- The extension encrypts widget data, projects, related caches and automatic backups locally. Anyone using the unlocked browser can still view them. This protection excludes layouts, settings, the background index, pending saves, reminders and web app storage.
+- Browser sync uses `chrome.storage.sync` when enabled. Projects, search and focus history, snippets, calendar subscriptions, RSS, custom data and chart URLs, and local images are excluded.
+- The toolbar opens a new tab. Saving from the context menu or keyboard shortcut may read the page title and URL. The extension injects no scripts. It requests bookmark, tab, recent session, notification and site permissions as needed. Revoke them in Settings → Data.
 - For address bar search, the extension keeps a local copy of the titles and URLs of your sites, reading list and projects for the background script. It is never uploaded.
 - The extension sends queries on submission. Optional suggestions in the web app send typed queries to Baidu and are off by default. Use `/` local search to look things up on your device. When the web app fetches an icon for a site that isn't built in, it sends the site's origin to Google.
 - Online features call third-party services on demand, including MET Norway / Meteostat, Frankfurter, Baidu, Unsplash and trending-list providers. Built-in quotes, icons and gradient rotation work offline. See [API costs and licensing](docs/API-COSTS.md) before release. Weather requests send the location you chose. Availability and update frequency of these services may change.
-- Chinese trending lists use [UAPI](https://uapis.cn/docs/api-reference/get-misc-hotboard?type=weibo); you can also point it at your own DailyHotApi instance. GitHub Trending uses snapshots from [github-trending-data](https://github.com/chenrongjian/github-trending-data), and the detail view shows when the snapshot was taken.
+- The extension asks for permission before fetching Chinese trending lists from [UAPI](https://uapis.cn/docs/api-reference/get-misc-hotboard?type=weibo); you can also point it at your own DailyHotApi instance. GitHub Trending uses snapshots from [github-trending-data](https://github.com/chenrongjian/github-trending-data), and the detail view shows when the snapshot was taken.
 
 ## License and credits
 

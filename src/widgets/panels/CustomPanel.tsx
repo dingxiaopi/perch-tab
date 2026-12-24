@@ -1,5 +1,6 @@
 /** 自定义数据设置：填地址 → 读取 → 点选字段。选中即保存，标题和单位随改随存。 */
-import { allowSite } from '@/lib/siteAccess';
+import { ConnectSource } from '@/components/ui/ConnectSource';
+import { allowSite, useNeedsAccess } from '@/lib/siteAccess';
 import { useState } from 'react';
 import { Check } from 'lucide-react';
 import { Button, TextInput } from '@/components/ui/controls';
@@ -80,6 +81,8 @@ export default function CustomPanel({ id }: PanelProps) {
           <TextInput
             data-autofocus
             className="min-w-0 flex-1"
+            type="password"
+            autoComplete="off"
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder={t('custom.url')}
@@ -169,7 +172,9 @@ export default function CustomPanel({ id }: PanelProps) {
 }
 
 function Current({ config }: { config: CustomConfig }) {
-  const { data, error } = useCustomData(config);
+  const { data, error, reload } = useCustomData(config);
+  const blocked = useNeedsAccess(config.url);
+  if (blocked) return <ConnectSource url={config.url} onConnect={reload} />;
   return (
     <section aria-label={t('custom.current')} className="rounded-[14px] bg-soft px-4 py-3">
       <div className="text-[12px] text-muted">

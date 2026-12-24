@@ -38,31 +38,16 @@ export default function WorldClock({ cols, rows }: WidgetProps) {
       </WidgetShell>
     );
 
-  if (rows >= 4 && shown.length <= 4)
-    return (
-      <WidgetShell className="world-card flex flex-col justify-evenly px-4 py-2">
-        {shown.map((tz) => (
-          <div
-            key={tz}
-            className="flex flex-col gap-0.5 border-b border-[var(--w-line)] py-1 last:border-0"
-          >
-            <div className="flex items-center gap-1 text-xs font-medium">
-              <DayIcon day={zoneIsDay(tz, now)} />
-              <span className="truncate">{zoneName(tz)}</span>
-            </div>
-            <span className="font-display text-[22px] font-semibold leading-tight tracking-tight tabular-nums">
-              {zoneTime(tz, now, h12)}
-            </span>
-            <span className="truncate text-[11px] text-[var(--w-muted)]">{diffLabel(tz, now)}</span>
-          </div>
-        ))}
-      </WidgetShell>
-    );
-  if (wide)
+  // 长卡片竖着叠放，宽卡片横着排
+  const stack = !wide && rows >= 4;
+  if (wide || (stack && shown.length <= 4))
     return (
       <WidgetShell
         className="world-card grid gap-1.5 p-2.5"
-        style={{ gridTemplateColumns: `repeat(${shown.length}, minmax(0, 1fr))` }}
+        style={{
+          [stack ? 'gridTemplateRows' : 'gridTemplateColumns']:
+            `repeat(${shown.length}, minmax(0, 1fr))`,
+        }}
       >
         {shown.map((tz) => {
           const day = zoneIsDay(tz, now);
@@ -70,7 +55,8 @@ export default function WorldClock({ cols, rows }: WidgetProps) {
             <div
               key={tz}
               className={cn(
-                'relative flex flex-col items-center overflow-hidden rounded-[14px] px-1 pt-2 text-white',
+                'relative flex flex-col items-center overflow-hidden rounded-[14px] px-1 text-white',
+                stack ? 'justify-center pb-1' : 'pt-2',
                 day
                   ? 'bg-linear-to-b from-[#2267b9] to-[#78d4ff]'
                   : 'bg-linear-to-b from-[#121936] to-[#52589e]',
@@ -98,32 +84,36 @@ export default function WorldClock({ cols, rows }: WidgetProps) {
                   strokeWidth="1.5"
                 />
               </svg>
-              <DayIcon day={day} />
+              {!stack && <DayIcon day={day} />}
               <span
                 className={cn(
-                  'mt-1 max-w-full truncate font-medium',
-                  shown.length === 4 ? 'text-[11px] tracking-tight' : 'text-[12px]',
+                  'relative max-w-full truncate font-medium',
+                  stack ? 'flex items-center gap-1' : 'mt-1',
+                  shown.length === 4 && !stack ? 'text-[11px] tracking-tight' : 'text-[12px]',
                 )}
                 title={zoneName(tz)}
               >
+                {stack && <DayIcon day={day} />}
                 {zoneName(tz)}
               </span>
               <span
                 className={cn(
-                  'font-display font-semibold tracking-tight tabular-nums leading-snug whitespace-nowrap',
-                  h12
-                    ? shown.length === 4
-                      ? 'text-[12px]'
-                      : 'text-[16px]'
-                    : shown.length === 4
-                      ? 'text-[19px]'
-                      : 'text-[23px]',
+                  'relative font-display font-semibold tracking-tight tabular-nums leading-snug whitespace-nowrap',
+                  stack
+                    ? 'text-[25px] leading-tight'
+                    : h12
+                      ? shown.length === 4
+                        ? 'text-[12px]'
+                        : 'text-[16px]'
+                      : shown.length === 4
+                        ? 'text-[19px]'
+                        : 'text-[23px]',
                 )}
               >
                 {zoneTime(tz, now, h12)}
               </span>
-              <span className="max-w-full text-center text-[10.5px] leading-tight whitespace-pre-line text-white/95">
-                {diffLabel(tz, now, getLang() === 'en' ? 'stacked' : 'inline')}
+              <span className="relative max-w-full text-center text-[10.5px] leading-tight whitespace-pre-line text-white/95">
+                {diffLabel(tz, now, getLang() === 'en' && !stack ? 'stacked' : 'inline')}
               </span>
             </div>
           );

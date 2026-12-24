@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 import { useSettings } from '@/store/settings';
 import type { WidgetProps } from '../define';
 import { FeedStatus } from '../FeedControls';
-import { WidgetShell } from '../shell';
+import { WidgetEmpty, WidgetShell } from '../shell';
 import { useGrowingList } from '../useGrowingList';
 import { useWidgetConfig } from '../useWidgetConfig';
 import { rssConfig, useArticles, type Article, type Source } from './data';
@@ -30,13 +30,9 @@ export default function RssCard({ preview, ...props }: WidgetProps) {
   if (preview) return <Articles {...props} preview items={samples(now)} now={now} />;
   if (!config.sources.length)
     return (
-      <WidgetShell
-        glass={GLASS}
-        className="flex flex-col items-center justify-center gap-2 p-3 text-center text-[12px] text-[var(--w-muted)]"
-      >
-        <Rss size={24} strokeWidth={1.6} aria-hidden />
+      <WidgetEmpty glass={GLASS} icon={Rss} tint="linear-gradient(145deg,#ffa457,#e8641b)">
         {t('empty')}
-      </WidgetShell>
+      </WidgetEmpty>
     );
   return <LiveCard {...props} sources={config.sources} now={now} />;
 }

@@ -1,3 +1,4 @@
+import { ConnectSource } from '@/components/ui/ConnectSource';
 import { HotTabs } from './HotTabs';
 import { Flame } from 'lucide-react';
 import { t } from '@/i18n';
@@ -47,11 +48,18 @@ function Board({
   current,
   pick,
   items,
+  connect,
   error = false,
   reload = () => {},
   loading = false,
   preview,
-}: View & { items: HotItem[] | null; error?: boolean; reload?: () => void; loading?: boolean }) {
+}: View & {
+  connect?: string;
+  items: HotItem[] | null;
+  error?: boolean;
+  reload?: () => void;
+  loading?: boolean;
+}) {
   const newTab = useSettings((s) => s.openInNewTab);
   const wide = cols >= 4;
   const limit = (wide ? (rows >= 4 ? 11 : 4) : rows >= 4 ? 7 : 3) - (items && error ? 1 : 0);
@@ -60,9 +68,13 @@ function Board({
       <div className={cn('flex h-6 shrink-0 items-center gap-1', wide ? 'pl-1' : '-mx-1')}>
         {wide && <Flame size={16} fill="#ff744d" color="#ffad79" className="shrink-0" />}
         <HotTabs sources={sources} current={current} pick={pick} compact={!wide} />
-        <FeedActions kind="hot" id={id} loading={loading} reload={reload} />
+        {!connect && <FeedActions kind="hot" id={id} loading={loading} reload={reload} />}
       </div>
-      {!items ? (
+      {connect ? (
+        <div className="grid min-h-0 flex-1 place-items-center">
+          <ConnectSource url={connect} onConnect={reload} />
+        </div>
+      ) : !items ? (
         <FeedStatus error={error} reload={reload} />
       ) : (
         <>

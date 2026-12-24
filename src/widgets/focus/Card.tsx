@@ -19,7 +19,8 @@ export default function FocusCard({ cols, preview }: WidgetProps) {
   const monday = useSettings((s) => s.weekStartsMonday);
   const log = useFocusLog(today, preview);
   const wide = cols >= 4;
-  const weeks = wide ? 14 : 12;
+  // 按格子的固定大小算出正好放得下的周数，格子才是正方形
+  const weeks = wide ? 12 : 9;
   const { cells, week, streak } = useMemo(
     () => ({
       cells: heatDays(today, weeks, monday),
@@ -35,15 +36,16 @@ export default function FocusCard({ cols, preview }: WidgetProps) {
     <div
       aria-hidden
       className={cn(
-        'grid min-h-0 flex-1 grid-flow-col grid-rows-7',
-        wide ? 'h-full gap-[3px]' : 'gap-[2.5px]',
+        'grid min-h-0 flex-1 grid-flow-col content-between justify-between',
+        wide
+          ? 'auto-cols-[14px] grid-rows-[repeat(7,14px)]'
+          : 'auto-cols-[12px] grid-rows-[repeat(7,12px)]',
       )}
-      style={{ gridTemplateColumns: `repeat(${weeks}, minmax(0, 1fr))` }}
     >
       {cells.map((x) => (
         <span
           key={x.day}
-          className="rounded-[3px] bg-[var(--w-field)]"
+          className="rounded-[3.5px] bg-[var(--w-field)]"
           style={{ background: heatColor(log[x.day]?.minutes ?? 0) }}
         />
       ))}

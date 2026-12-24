@@ -1,3 +1,4 @@
+import { ConnectSource } from '@/components/ui/ConnectSource';
 import { HotTabs } from '../HotTabs';
 /** 热搜榜详情：完整榜单、选择显示的榜单、可选的 DailyHotApi 实例。 */
 import { useState } from 'react';
@@ -135,6 +136,8 @@ export default function HotPanel({ id }: PanelProps) {
             <TextInput
               placeholder="https://dailyhot.example"
               aria-label={t('hot.api')}
+              type="password"
+              autoComplete="off"
               value={api}
               onChange={(e) => {
                 setInvalid(false);
@@ -179,13 +182,14 @@ export default function HotPanel({ id }: PanelProps) {
 }
 
 function FullList({ id, api, manage }: { id: string; api: string; manage: boolean }) {
-  const { items, error, loading, reload } = useHotList(id, api);
+  const { items, error, loading, reload, connect } = useHotList(id, api);
   const [query, setQuery] = useState('');
   const term = query.trim().toLowerCase();
   const matches = items
     ?.map((item, rank) => ({ item, rank }))
     .filter(({ item }) => item.title.toLowerCase().includes(term));
   const newTab = useSettings((s) => s.openInNewTab);
+  if (connect) return <ConnectSource url={connect} onConnect={reload} />;
   return (
     <section
       className={cn(

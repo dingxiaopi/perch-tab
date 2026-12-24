@@ -29,7 +29,11 @@ export function readWidgetData(raw: unknown): WidgetData {
   for (const [kind, v] of Object.entries(raw)) {
     if (!isWidgetKind(kind) || !isObj(v)) continue;
     const entry: StoredWidget = {};
-    if (v.sync === true || SYNCED_KINDS.includes(kind)) entry.sync = true;
+    if (
+      !['rss', 'snippets', 'bookmarks'].includes(kind) &&
+      (v.sync === true || SYNCED_KINDS.includes(kind))
+    )
+      entry.sync = true;
     if (v.shared !== undefined) entry.shared = v.shared;
     if (isObj(v.cards)) entry.cards = v.cards;
     out[kind] = entry;

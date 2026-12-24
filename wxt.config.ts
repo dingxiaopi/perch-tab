@@ -21,8 +21,7 @@ export default defineConfig({
     optional_permissions: ['bookmarks', 'tabs', 'notifications', 'sessions'],
     // 仅在订阅日历、连接自选数据源时按具体站点申请。
     optional_host_permissions: ['https://*/*'],
-    // 公开天气、汇率等接口支持 CORS。中文榜单使用统一的只读数据接口。
-    host_permissions: ['https://uapis.cn/*'],
+    action: { default_title: '__MSG_extName__' },
     // 地址栏输入 p + 空格，搜索栖点里的网站、稍后读和项目
     omnibox: { keyword: 'p' },
     commands: {

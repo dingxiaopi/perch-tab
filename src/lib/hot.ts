@@ -1,4 +1,5 @@
 /** 各端共用公开榜单接口。自选 DailyHotApi 实例优先。 */
+import { chartsOrigin, fetchSource, useNeedsAccess } from './siteAccess';
 import { getLang } from '@/i18n';
 import { useFeed } from './feed';
 import { hashString } from './utils';
@@ -19,8 +20,10 @@ export interface HotSource {
   direct?: (signal: AbortSignal) => Promise<HotItem[]>;
 }
 
-const json = async <T>(url: string, signal: AbortSignal): Promise<T> => {
-  const res = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+const json = async <T>(url: string, signal: AbortSignal, source?: string): Promise<T> => {
+  const res = source
+    ? await fetchSource(url, signal, source)
+    : await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
   if (!res.ok) throw new Error(String(res.status));
   return (await res.json()) as T;
 };
@@ -135,6 +138,7 @@ async function viaApi(base: string, id: string, signal: AbortSignal): Promise<Ho
   const d = await json<{ data?: Array<{ title?: string; url?: string; hot?: number | string }> }>(
     `${base.replace(/\/+$/, '')}/${id}`,
     signal,
+    base,
   );
   return (d.data ?? [])
     .filter((v) => v.title && v.url)
@@ -144,6 +148,8 @@ async function viaApi(base: string, id: string, signal: AbortSignal): Promise<Ho
 export function useHotList(id: string, api: string) {
   const source = hotSource(id);
   const direct = source?.direct;
+  const host = api || (direct ? '' : chartsOrigin);
+  const blocked = useNeedsAccess(host);
   const provider = api ? 'custom-' + hashString(api) : direct ? 'direct' : 'uapi';
   const result = useFeed('lifetab:hot:' + provider + ':' + id, async (signal) => {
     if (!source) throw new Error('Unknown board');
@@ -152,7 +158,11 @@ export function useHotList(id: string, api: string) {
       : direct
         ? await direct(signal)
         : parseBoard(
-            await json<Board>('https://uapis.cn/api/v1/misc/hotboard?type=' + id, signal),
+            await json<Board>(
+              'https://uapis.cn/api/v1/misc/hotboard?type=' + id,
+              signal,
+              chartsOrigin,
+            ),
             id,
           );
     const clean = list
@@ -161,7 +171,7 @@ export function useHotList(id: string, api: string) {
     if (!clean.length) throw new Error('Empty board');
     return clean;
   });
-  return { ...result, items: result.data };
+  return { ...result, items: result.data, connect: blocked ? host : '' };
 }
 
 /** 1234567 → 123.5万 / 1.2M */

@@ -1,3 +1,5 @@
+import { ConnectSource } from '@/components/ui/ConnectSource';
+import { useNeedsAccess } from '@/lib/siteAccess';
 import { useState } from 'react';
 import { RefreshCw, RotateCw, Rss, Trash2 } from 'lucide-react';
 import { Button, IconButton, Segmented, TextInput } from '@/components/ui/controls';
@@ -70,6 +72,11 @@ function Reader({ id, sources }: { id: string; sources: Source[] }) {
           <RefreshCw size={15} className={cn(loading && 'animate-spin')} />
         </IconButton>
       </div>
+      {tab === 'articles' && failed.length > 0 && !loading && (
+        <button className="text-left text-xs text-accent" onClick={() => setTab('sources')}>
+          {t('reconnect')}
+        </button>
+      )}
       {tab === 'articles' ? (
         <ArticleList
           articles={articles}
@@ -152,15 +159,7 @@ function Sources({
                 {failed.includes(x.url) && ' · ' + t('failed')}
               </span>
             </span>
-            {failed.includes(x.url) && (
-              // 从备份恢复到另一台电脑后没有网站权限，重试时一并申请
-              <IconButton
-                label={t('retry', { name: x.title })}
-                onClick={() => void loadSource(x.url).then((r) => r.type === 'ok' && reload())}
-              >
-                <RotateCw size={14} />
-              </IconButton>
-            )}
+            <SourceAccess source={x} reload={reload} failed={failed.includes(x.url)} />
             <IconButton label={t('remove', { name: x.title })} onClick={() => remove(x, i)}>
               <Trash2 size={15} />
             </IconButton>
@@ -235,4 +234,22 @@ function AddSource({ id }: { id: string }) {
       )}
     </div>
   );
+}
+
+function SourceAccess({
+  source,
+  reload,
+  failed,
+}: {
+  source: Source;
+  reload: () => void;
+  failed: boolean;
+}) {
+  const blocked = useNeedsAccess(source.url);
+  if (blocked) return <ConnectSource url={source.url} onConnect={reload} />;
+  return failed ? (
+    <IconButton label={t('retry', { name: source.title })} onClick={reload}>
+      <RotateCw size={14} />
+    </IconButton>
+  ) : null;
 }

@@ -113,7 +113,7 @@ export const DEFAULT_SETTINGS: Settings = {
   engine: isExtension ? 'browser' : 'google',
   customEngines: [],
   suggest: false,
-  searchHistory: true,
+  searchHistory: false,
   searchNewTab: false,
   openInNewTab: true,
   sidebarAutoHide: false,

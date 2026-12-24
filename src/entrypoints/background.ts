@@ -190,6 +190,7 @@ export default defineBackground(() => {
     run(buildMenus());
     run(syncReminders());
   });
+  chrome.action.onClicked.addListener(() => run(chrome.tabs.create({})));
   chrome.contextMenus.onClicked.addListener((info, tab) => run(onMenu(info, tab)));
   chrome.commands.onCommand.addListener((command, tab) => {
     if (command === 'save-page') run(save({ kind: 'reading', url: tab?.url, title: tab?.title }));

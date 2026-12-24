@@ -28,7 +28,8 @@ assert.equal(manifest.manifest_version, 3);
 assert.equal(manifest.version, version);
 assert.equal(manifest.version_name ?? version, version);
 assert.deepEqual(manifest.chrome_url_overrides, { newtab: 'newtab.html' });
-assert.deepEqual(manifest.host_permissions, ['https://uapis.cn/*']);
+assert.deepEqual(manifest.host_permissions ?? [], []);
+assert.ok(!manifest.action.default_popup);
 assert.deepEqual(manifest.optional_host_permissions, ['https://*/*']);
 assert.deepEqual(manifest.permissions.sort(), [
   'activeTab',
@@ -38,7 +39,12 @@ assert.deepEqual(manifest.permissions.sort(), [
   'search',
   'storage',
 ]);
-assert.deepEqual(manifest.optional_permissions.sort(), ['bookmarks', 'notifications', 'sessions', 'tabs']);
+assert.deepEqual(manifest.optional_permissions.sort(), [
+  'bookmarks',
+  'notifications',
+  'sessions',
+  'tabs',
+]);
 for (const key of [
   'content_scripts',
   'declarative_net_request',
@@ -49,7 +55,7 @@ for (const key of [
   assert.ok(!(key in manifest), key);
 for (const path of [
   'newtab.html',
-  manifest.action.default_popup,
+  'credits.txt',
   manifest.background.service_worker,
   'privacy/index.html',
   ...Object.values(manifest.icons),
@@ -76,6 +82,21 @@ for (const [name, w, h] of [
   ['marquee', 1400, 560],
 ])
   png(await readFile('store/assets/' + name + '.png'), w, h);
+const credits = read('credits.txt');
+assert.deepEqual(credits, await readFile('src/public/credits.txt'));
+for (const name of [
+  'React',
+  'Lucide Icons',
+  'Paul Henschel',
+  '6tail',
+  '@noble/ciphers',
+  'Motion',
+  'SunCalc',
+  'uqr',
+])
+  assert.ok(credits.toString().toLowerCase().includes(name.toLowerCase()), name);
+for (const dir of ['dist-public', 'dist-site'])
+  assert.deepEqual(await readFile(dir + '/app/credits.txt'), credits);
 const js = unzip('-p', zip, '*.js').toString();
 assert.match(js, /chrome\.search\.query\(/);
 assert.doesNotMatch(

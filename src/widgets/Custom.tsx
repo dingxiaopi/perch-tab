@@ -5,7 +5,7 @@ import { formatValue, useCustomData, type CustomConfig, type CustomValue } from 
 import { cn } from '@/lib/utils';
 import { useData } from '@/store/data';
 import type { WidgetProps } from './registry';
-import { WidgetShell } from './shell';
+import { WidgetEmpty, WidgetShell } from './shell';
 
 export default function Custom({ id, cols, rows, preview }: WidgetProps) {
   const config = useData((s) => s.customWidgets[id]);
@@ -20,11 +20,13 @@ export default function Custom({ id, cols, rows, preview }: WidgetProps) {
     );
   if (!config)
     return (
-      <WidgetShell className="custom-card flex flex-col items-center justify-center gap-2 p-4 text-center">
-        <DotField />
-        <Braces size={40} className="rounded-xl bg-[var(--w-field)] p-2" />
-        <span className="text-[12.5px] text-[var(--w-muted)]">{t('custom.setup')}</span>
-      </WidgetShell>
+      <WidgetEmpty
+        className="custom-card"
+        icon={Braces}
+        tint="linear-gradient(145deg,#9b86ff,#5a3fd0)"
+      >
+        {t('custom.setup')}
+      </WidgetEmpty>
     );
   return <Live cols={cols} rows={rows} config={config} />;
 }

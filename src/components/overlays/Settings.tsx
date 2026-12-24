@@ -39,7 +39,9 @@ import { WallpaperGallery } from './WallpaperGallery';
 import { version } from '../../../package.json';
 import { idbSet } from '@/lib/idb';
 import { normalizeUrl } from '@/lib/url';
-import { BackupError, clearAllData, exportBackup } from '@/lib/backup';
+import { isLocked, unlockBackup } from '@/lib/privateStorage';
+import { revokeSite } from '@/lib/siteAccess';
+import { BackupError, clearAllData, exportBackup, exportPrivate } from '@/lib/backup';
 import { enableNotify, notifySupported } from '@/lib/notify';
 import { listSnapshots, readSnapshot, snapshotBeforeChange, type Snapshot } from '@/lib/snapshots';
 import { applyBackup } from '@/store/restore';
@@ -732,10 +734,43 @@ function DataTab() {
   const fileRef = useRef<HTMLInputElement>(null);
   const [confirmReset, setConfirmReset] = useState(false);
 
+  const [mode, setMode] = useState<'export' | 'restore'>();
+  const [locked, setLocked] = useState('');
+  const [password, setPassword] = useState('');
+  const [again, setAgain] = useState('');
+  const [busy, setBusy] = useState(false);
+  const close = () => {
+    setMode(undefined);
+    setLocked('');
+    setPassword('');
+    setAgain('');
+  };
+  const submit = async () => {
+    setBusy(true);
+    try {
+      if (mode === 'export') await exportPrivate(password);
+      else {
+        await applyBackup(await unlockBackup(locked, password));
+        useUI.getState().toast(t('set.importOk'));
+      }
+      close();
+    } catch {
+      useUI.getState().toast(t(mode === 'restore' ? 'backup.unlockFailed' : 'backup.lockFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
   const importData = async (f: File) => {
     const toast = useUI.getState().toast;
     try {
-      await applyBackup(await f.text());
+      const text = await f.text();
+      close();
+      if (isLocked(text)) {
+        setLocked(text);
+        setMode('restore');
+        return;
+      }
+      await applyBackup(text);
       toast(t('set.importOk'));
     } catch (e) {
       toast(e instanceof BackupError ? e.message : t('set.importFailed'));
@@ -758,12 +793,71 @@ function DataTab() {
         </Row>
       </Section>
       <CloudSection />
+      {isExtension && <PermissionsSection />}
       <Section title={t('set.backup')}>
         <Row label={t('set.export')} desc={t('set.export.desc')}>
           <Button onClick={exportBackup}>
             <Download size={14} /> {t('set.exportBtn')}
           </Button>
         </Row>
+        <Row label={t('backup.private')} desc={t('backup.privateHint')}>
+          <Button
+            onClick={() => {
+              close();
+              setMode('export');
+            }}
+          >
+            {t('backup.encrypt')}
+          </Button>
+        </Row>
+        {mode && (
+          <form
+            className="flex flex-col gap-2 px-4 py-3"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submit();
+            }}
+          >
+            <p className="text-xs text-muted">
+              {t(mode === 'export' ? 'backup.min' : 'backup.unlock')}
+            </p>
+            <TextInput
+              autoFocus
+              type="password"
+              autoComplete={mode === 'export' ? 'new-password' : 'current-password'}
+              value={password}
+              aria-label={t('backup.password')}
+              placeholder={t('backup.password')}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+            {mode === 'export' && (
+              <TextInput
+                type="password"
+                autoComplete="new-password"
+                value={again}
+                aria-label={t('backup.repeat')}
+                placeholder={t('backup.repeat')}
+                onChange={(e) => setAgain(e.target.value)}
+              />
+            )}
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" disabled={busy} onClick={close}>
+                {t('common.cancel')}
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={
+                  busy ||
+                  !password ||
+                  (mode === 'export' && (password.length < 12 || password !== again))
+                }
+              >
+                {t(mode === 'export' ? 'backup.save' : 'backup.restore')}
+              </Button>
+            </div>
+          </form>
+        )}
         <Row label={t('set.restore')} desc={t('set.restore.desc')}>
           <Button onClick={() => fileRef.current?.click()}>
             <Upload size={14} /> {t('set.import')}
@@ -896,6 +990,51 @@ function SnapshotSection() {
   );
 }
 
+function PermissionsSection() {
+  const [grants, setGrants] = useState<chrome.permissions.Permissions>({});
+  const refresh = () => void chrome.permissions.getAll().then(setGrants);
+  useEffect(() => {
+    refresh();
+    chrome.permissions.onAdded.addListener(refresh);
+    chrome.permissions.onRemoved.addListener(refresh);
+    return () => {
+      chrome.permissions.onAdded.removeListener(refresh);
+      chrome.permissions.onRemoved.removeListener(refresh);
+    };
+  }, []);
+  const remove = async (name: string, host = false) => {
+    const permissions: chrome.runtime.ManifestPermission[] =
+      name === 'tabs' && grants.permissions?.includes('sessions')
+        ? ['sessions', 'tabs']
+        : [name as chrome.runtime.ManifestPermission];
+    const ok = await (host ? revokeSite(name) : chrome.permissions.remove({ permissions })).catch(
+      () => false,
+    );
+    if (!ok) useUI.getState().toast(t('access.failed'));
+    else if (name === 'notifications') useSettings.getState().set('notify', false);
+    refresh();
+  };
+  return (
+    <Section title={t('access.title')}>
+      <p className="px-4 pt-2 text-xs text-muted">{t('access.hint')}</p>
+      {(['sessions', 'tabs', 'bookmarks', 'notifications'] as const).map((name) => (
+        <Row key={name} label={t(`access.${name}`)}>
+          {grants.permissions?.includes(name) ? (
+            <Button onClick={() => void remove(name)}>{t('access.remove')}</Button>
+          ) : (
+            <span className="text-xs text-muted">{t('access.off')}</span>
+          )}
+        </Row>
+      ))}
+      {grants.origins?.map((pattern) => (
+        <Row key={pattern} label={pattern.replace('https://', '').replace('/*', '')}>
+          <Button onClick={() => void remove(pattern, true)}>{t('access.remove')}</Button>
+        </Row>
+      ))}
+    </Section>
+  );
+}
+
 function CloudSection() {
   const enabled = useCloud((s) => s.enabled);
   const busy = useCloud((s) => s.busy);
@@ -974,6 +1113,14 @@ function AboutTab() {
           rel="noopener noreferrer"
         >
           {t('set.privacyPolicy')}
+        </a>
+        <a
+          className="inline-block px-3 py-2 text-sm text-accent hover:underline"
+          href={import.meta.env.BASE_URL + 'credits.txt'}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {t('set.licenses')}
         </a>
         <Row label={t('set.noAccount')} desc={t('set.noAccount.desc')}>
           <span />

@@ -40,7 +40,7 @@ export default function AgendaCard({ cols, rows, preview }: WidgetProps) {
         <ul
           data-scroll
           className={cn(
-            'scroll-none min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain pb-2.5',
+            'scroll-none min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain pb-2.5 [mask-image:linear-gradient(#000_calc(100%-16px),transparent)]',
             side ? 'px-3.5 pt-2.5' : 'px-3.5',
           )}
         >

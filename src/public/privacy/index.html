@@ -89,7 +89,7 @@
       <nav><strong>栖点 Perch</strong><a href="#zh">中文</a><a href="#en">English</a></nav>
       <section id="zh">
         <h1>隐私政策</h1>
-        <small>更新于 2026 年 12 月 20 日 · 栖点浏览器扩展、网页版和官网</small>
+        <small>更新于 2026 年 12 月 24 日 · 栖点浏览器扩展、网页版和官网</small>
         <p>
           栖点用你选择的数据来提供个人新标签页。无需注册栖点账号，默认在当前浏览器中保存。我们不出售个人数据，不用这些数据投放广告、评估信用或训练模型，也没有在应用中接入行为分析工具。
         </p>
@@ -97,14 +97,18 @@
         <p>
           布局、网址、图标、便签、待办、日历、项目、稍后读、专注记录、习惯打卡、小游戏进度、偏好和可选搜索历史保存在浏览器存储中。上传的壁纸、日历缓存等使用
           IndexedDB。扩展还在本机保存搜索索引、待处理的收藏和提醒。网页版与扩展分别存储。
+          扩展使用保存在本机浏览器中的密钥加密组件数据（包括常用文本和订阅地址）、项目、日历缓存和自动备份。密钥随浏览器配置保存，不能防止他人使用已解锁的浏览器查看内容。桌面布局、设置、后台索引、收件箱、提醒和网页版存储不受这层加密保护。请勿在常用文本中保存密码或密钥。
         </p>
         <p>
-          点击工具栏、右键菜单或使用快捷键时，扩展可读取当前页标题、网址、选中的文字或链接来保存内容。导入书签、使用书签组件、管理工作区标签页和使用系统通知时才请求对应权限。书签组件只读取浏览器书签用于显示，仅保存所选文件夹的编号，不修改、不上传书签，可在组件详情里撤回授权。工作区功能可读取打开的标签页标题和网址，并按你的操作打开、切换或关闭标签页。主动开启「最近关闭的标签页」并授权后，扩展仅在该面板打开时读取本机最近关闭的网页标题和网址，用于显示和恢复，不保存、不上传，也不读取其他设备的标签页，可在面板内撤回授权。提醒内容可能显示在锁屏上。扩展不向网页注入脚本，不读取浏览历史数据库。
+          导入书签和使用书签组件需要书签读取权限。导入时，栖点会读取书签树，供你选择文件夹。选中的网址和标题会成为桌面快捷方式，开启浏览器同步后可随桌面同步。书签组件只读取书签用于显示，在本机记住所选文件夹编号，不同步该编号，不修改、不上传书签。你可以在组件详情里撤回授权。
+        </p>
+        <p>
+          工具栏按钮会打开新标签页。使用右键菜单或保存快捷键时，扩展可读取当前页标题、网址、选中的文字或链接来保存内容。管理工作区标签页和使用系统通知时会分别请求相应权限。工作区功能可读取打开的标签页标题和网址，并按你的操作打开、切换或关闭标签页。主动开启「最近关闭的标签页」并授权后，扩展仅在该面板打开时读取本机最近关闭的网页标题和网址，用于显示和恢复，不保存、不上传，也不读取其他设备的标签页，可在面板内撤回授权。提醒内容可能显示在锁屏上。扩展不向网页注入脚本，不读取浏览历史数据库。
         </p>
         <h2>搜索与位置</h2>
         <p>
           扩展的搜索框、命令面板和地址栏 p
-          模式无本地匹配时的网页搜索，提交后交给浏览器默认搜索服务。主动选择站内搜索时，查询会发给所选平台。扩展不提供联网搜索联想。使用
+          模式无本地匹配时的网页搜索，提交后交给浏览器默认搜索服务。主动选择站内搜索时，查询会发给所选平台。扩展不提供联网搜索联想。新用户默认关闭搜索历史。开启后在本机保存搜索框最近 12 条搜索，可在搜索框中清除。使用
           /
           查找本机内容时，栖点在设备上匹配。网页版使用选定引擎，可单独开启百度联想，开启后百度会收到正在输入的搜索词。
         </p>
@@ -124,8 +128,8 @@
         </p>
         <ul>
           <li>
-            中文榜单向 UAPI 发送榜单类别。GitHub、GitHub 上的趋势快照、Hacker News 的 Algolia 接口和
-            Frankfurter 分别提供公开内容或汇率。内置一言和图标库在本机运行。翻译组件使用浏览器内置的本机翻译，首次使用某种语言时由浏览器下载语言包，文字不上传。点「在网页里翻译」时，文字会发给所选的 Google、Bing 或 DeepL。二维码和随机密码在本机生成，密码不保存。
+            中文榜单向 UAPI 发送榜单类别，扩展需先授权连接。GitHub、GitHub 上的趋势快照、Hacker News 的 Algolia 接口和
+            Frankfurter 分别提供公开内容或汇率。内置一言和图标库在本机运行。翻译组件使用浏览器内置的本机翻译，首次使用某种语言时由浏览器下载语言包，文字不上传。点「在网页里翻译」时，文字会发给所选的 Google、Bing 或 DeepL。二维码、随机密码和文本工具在本机运行，密码和文本工具中的内容不保存。
           </li>
           <li>
             查看或选择在线壁纸、网站图标时可能访问 Unsplash
@@ -133,15 +137,15 @@
             提交网站来源获取图标。
           </li>
           <li>
-            订阅日历、关注 RSS、配置自定义数据或热榜服务时，栖点按设置访问你填写的地址，可能包含访问令牌。请只连接可信服务。扩展对需要额外权限的站点逐个申请，授权范围是该主机，包含其他路径。可在扩展管理页撤销。
+            订阅日历、关注 RSS、配置自定义数据或热榜服务时，栖点按设置访问你填写的地址，可能包含访问令牌。请只连接可信服务。扩展对需要额外权限的站点逐个申请，授权范围是该主机，包含其他路径。从备份恢复后需重新确认这些来源。可在「设置 → 数据」撤回网站、书签、标签页和通知权限。停止读取最近关闭记录后，工作区仍可保留标签页权限。
           </li>
         </ul>
         <h2>同步、备份与删除</h2>
         <p>
-          跨设备同步默认关闭。主动开启后，浏览器同步服务会处理布局、网站、设置、待办、便签、倒数日、习惯打卡、城市和部分组件配置，包括热榜地址。请勿在热榜地址中填写密钥。搜索历史、项目、稍后读、小游戏进度、日历订阅、RSS 订阅、独立的自定义数据组件地址和本地上传图片不参与这项同步。关闭同步不会自动删除浏览器账户中已有的副本。
+          跨设备同步默认关闭。主动开启后，浏览器同步服务会处理布局、网站、设置、待办、便签、倒数日、习惯打卡、城市和部分组件配置。旧版同步可能包含热榜地址，升级后再次同步会用不含该地址的配置更新云端。热榜地址、常用文本、搜索历史、项目、稍后读、小游戏进度、日历订阅、RSS 订阅、独立的自定义数据组件地址和本地上传图片不参与这项同步。关闭同步不会自动删除浏览器账户中已有的副本。
         </p>
         <p>
-          数据保留到你修改、删除或清除相应存储时，部分记录可能仍在本地自动备份中。在设置的「数据」页可导出备份或清除本机数据。清除前请关闭其他栖点页面。浏览器同步副本需通过浏览器账户管理。导出的文件可能包含私人内容和订阅令牌，请独立保管或删除。卸载扩展前请按需备份。
+          数据保留到你修改、删除或清除相应存储时，部分记录可能仍在本地自动备份中。在设置的「数据」页可导出备份或清除本机数据。清除前请关闭其他栖点页面。浏览器同步副本需通过浏览器账户管理。普通 JSON 备份包含网址、项目、待办和便签，排除搜索记录、常用文本和自定义数据源（包括 RSS、日历订阅及热榜地址）。密码加密备份包含这些私人数据，可能带有访问令牌。两种备份均不含本地壁纸与日历文件。请妥善保管文件及密码，丢失密码无法恢复。卸载扩展前请按需备份。
         </p>
         <h2>数据使用承诺与联系</h2>
         <p>
@@ -161,7 +165,7 @@
       </section>
       <section id="en" lang="en">
         <h1>Privacy policy</h1>
-        <small>Updated December 20, 2026 · Perch extension, web app and website</small>
+        <small>Updated December 24, 2026 · Perch extension, web app and website</small>
         <p>
           Perch uses your data to provide a personal new tab. No Perch account is required. Data is
           local by default. We do not sell personal data or use it for advertising, credit scoring
@@ -172,11 +176,21 @@
           Browser storage holds your layout, links, icons, notes, tasks, calendars, projects,
           reading list, focus records, habits, game progress, preferences and optional search
           history. IndexedDB stores uploads and calendar caches. The extension also keeps a local search index, pending saves
-          and reminders. The web app has separate storage.
+          and reminders. The web app has separate storage. The extension encrypts widget data (including snippets and feed URLs), projects, calendar caches and local snapshots
+          with a key stored in this browser profile. Anyone using the unlocked profile can still view the data.
+          This protection does not cover desktop layout, settings, background search indexes, pending saves,
+          reminders or web app storage. Keep passwords and secret keys out of snippets.
         </p>
         <p>
-          When you invoke the toolbar, context menu or a shortcut, Perch can use the page title,
-          URL, selected text or link to save an item. Bookmark import, workspace tab access and
+          With your permission, bookmark import reads the bookmark tree so you can choose folders.
+          Imported titles and URLs become desktop shortcuts and can sync if you enable browser sync.
+          The Bookmarks widget uses the same permission to display a folder without changing or
+          uploading your bookmarks. It saves only the folder ID locally, excludes it from sync and
+          lets you revoke access in the widget panel.
+        </p>
+        <p>
+          The toolbar opens a new tab. When you use a context menu or save shortcut, Perch can use the page title,
+          URL, selected text or link to save an item. Workspace tab access and
           system notifications require separate permission. Workspace actions can read open tab
           titles and URLs and open, switch or close tabs at your request. If you turn on Recently
           closed tabs and grant access, Perch reads the titles and URLs of pages recently closed on
@@ -188,7 +202,7 @@
         <p>
           Submitted web queries in the extension go to your browser’s default provider, including
           command palette searches and unmatched p-mode address bar searches. Site searches go to
-          the platform you select. The extension does not send text for search suggestions. The /
+          the platform you select. The extension does not send text for search suggestions. Search history is off for new users. If enabled, the search box keeps the last 12 searches locally. You can clear them there. The /
           command matches local content on device. The web app uses your chosen engine and can send
           typed queries to Baidu if you enable suggestions.
         </p>
@@ -212,12 +226,12 @@
         </p>
         <ul>
           <li>
-            UAPI receives chart categories. GitHub, a GitHub-hosted trends snapshot, Hacker News via
+            UAPI receives chart categories after site approval in the extension. GitHub, a GitHub-hosted trends snapshot, Hacker News via
             Algolia and Frankfurter supply public feeds and currency data. Built-in quotes and the
             icon library work offline. The Translate widget uses the browser’s on-device
             translation. The browser may download a language pack, and text is not uploaded unless you
-            choose to open Google, Bing or DeepL. QR codes and passwords are made on the device, and
-            passwords are never saved.
+            choose to open Google, Bing or DeepL. QR codes, passwords and text tools run on the
+            device. Passwords and text entered in text tools are never saved.
           </li>
           <li>
             Online wallpapers and icons may contact Unsplash or URLs you specify. The extension uses
@@ -226,14 +240,15 @@
           <li>
             Calendars, RSS feeds, custom data and custom charts contact configured URLs, which may contain
             tokens. Use trusted sources only. Additional site access is requested per host,
-            including its other paths. You can review and revoke grants in extension settings.
+            including its other paths. Restored sources require confirmation. Manage site, bookmark, tab and notification access in Settings → Data. Stopping Recently Closed leaves tab access available to workspaces.
           </li>
         </ul>
         <h2>Sync, retention and deletion</h2>
         <p>
           Optional browser sync is off by default. If enabled, browser sync handles layout,
-          shortcuts, settings, tasks, notes, countdowns, habits, city and selected widget settings including
-          chart URLs. Keep secrets out of chart URLs. Search history, projects, reading list,
+          shortcuts, settings, tasks, notes, countdowns, habits, city and selected widget settings.
+          Older versions could sync chart URLs. The next sync after upgrading updates the remote configuration without those URLs.
+          Chart URLs, snippets, search history, projects, reading list,
           game progress, calendar and RSS subscriptions, custom JSON widget endpoints and local
           image uploads are excluded from this sync. Disabling sync does not erase existing remote copies.
         </p>
@@ -241,7 +256,10 @@
           Records persist until edited, removed or cleared and may remain in local snapshots. Close
           other Perch tabs and use Settings → Data to export or clear local data. Manage remote
           copies in your browser account. Keep exported files private or delete them separately.
-          They may contain private subscription tokens. Back up your data before uninstalling.
+          Plain JSON includes links, projects, tasks and notes. It excludes searches, snippets and
+          custom sources including RSS, calendar, JSON and chart URLs. Password-encrypted backups include these
+          private records and may contain tokens. Neither format includes local wallpapers or calendar files.
+          Lost passwords cannot be recovered. Back up your data before uninstalling.
         </p>
         <h2>Limited use and contact</h2>
         <p>
