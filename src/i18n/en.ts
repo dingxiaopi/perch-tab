@@ -827,8 +827,10 @@ export const en: Messages = {
   'set.resetLayout': 'Reset layout',
   'set.resetLayout.desc': 'Restore the default icons and groups (undoable)',
   'set.layoutReset': 'Layout reset',
+  'set.settingsReset': 'Settings reset',
   'set.resetSettings': 'Reset settings',
-  'set.resetSettings.desc': 'Appearance, wallpaper, search and other settings',
+  'set.resetSettings.desc':
+    'Restore default appearance, wallpaper, search and other settings (undoable)',
   'set.clearAll': 'Delete all data',
   'set.clearAll.desc':
     'Permanently erase local data and uploads. Close other Perch tabs first. Synced copies are retained.',
@@ -862,7 +864,8 @@ export const en: Messages = {
   'storage.full':
     'Storage is full — recent changes were not saved. Try removing some custom image icons',
   'storage.loadFailed':
-    'Could not load your saved data; showing defaults. Export a backup before troubleshooting',
+    'Some saved data could not be read, so defaults are shown for now. You can restore an automatic backup',
+  'storage.openBackups': 'View backups',
   'storage.failed': 'Saving failed — recent changes may not have been saved',
   'cloud.applied': 'Synced layout from another device',
   'cloud.quota': 'Sync storage is full (about 100 KB). Try fewer icons or shorter notes',

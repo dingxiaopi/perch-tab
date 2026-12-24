@@ -148,6 +148,58 @@ test('页面把搜索内容和提醒同步给后台，取消后闹钟一并取�
   await expect.poll(alarms).toBe(0);
 });
 
+test('加密的数据损坏时仍能打开新标签页，并从自动备份恢复', async ({ context, origin }) => {
+  await context.addInitScript(() => {
+    if (!location.protocol.startsWith('chrome-extension') || localStorage['lifetab:data']) return;
+    localStorage['lifetab:data'] = JSON.stringify({
+      version: 1,
+      state: { todos: [{ id: 'real', text: '真正的待办', done: false, createdAt: 1 }] },
+    });
+    localStorage['lifetab:desktop'] = JSON.stringify({
+      version: 1,
+      state: {
+        groups: [
+          {
+            id: 'g',
+            name: '主页',
+            icon: 'House',
+            items: [{ id: 'todo', type: 'widget', kind: 'todo', size: '2x2' }],
+          },
+        ],
+      },
+    });
+  });
+  const page = await context.newPage();
+  await page.goto(origin + '/newtab.html');
+  const card = page.locator('[data-tile-id="todo"]');
+  await expect(card).toContainText('真正的待办');
+  // 自动备份在空闲时写入
+  await page.keyboard.press('Alt+Comma');
+  const settings = page.getByRole('dialog');
+  await expect(async () => {
+    await settings.getByRole('button', { name: '外观', exact: true }).click();
+    await settings.getByRole('button', { name: '数据', exact: true }).click();
+    await expect(settings.getByText('每日自动备份').first()).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.evaluate(() => {
+    const sealed = localStorage['lifetab:data'];
+    if (!sealed.startsWith('perch:v1:')) throw new Error('not encrypted');
+    localStorage['lifetab:data'] = sealed.slice(0, -40);
+  });
+  await page.reload();
+  await expect(card).toBeVisible();
+  await expect(card).not.toContainText('真正的待办');
+  await page
+    .getByRole('status')
+    .filter({ hasText: '有一部分数据读不出来' })
+    .getByRole('button', { name: '查看备份' })
+    .click();
+  await settings.getByRole('button', { name: '恢复', exact: true }).click();
+  await settings.getByRole('button', { name: '替换当前数据' }).click();
+  await page.keyboard.press('Escape');
+  await expect(card).toContainText('真正的待办');
+});
+
 test('工具栏操作直接打开新标签页，不读取当前网页', async ({ context, worker }) => {
   const next = context.waitForEvent('page');
   await worker.evaluate(() =>

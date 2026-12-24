@@ -3,7 +3,7 @@ import { collectReminders } from '@/lib/reminders';
 import { focusSummary } from '@/lib/focusStats';
 import { expired, type Snapshot } from '@/lib/snapshots';
 import { sanitizeData, toggleTodoIn, useData, type Todo } from './data';
-import { addQuickTodo, deleteStep } from './widgetActions';
+import { addQuickTodo, deleteStep, deleteTodos } from './widgetActions';
 import { useUI } from './ui';
 
 const now = new Date(2026, 11, 16, 10, 0);
@@ -91,6 +91,37 @@ describe('quick add', () => {
     expect(useData.getState().todos[0]).toMatchObject({ text: '你好' });
     useUI.getState().toasts[0]!.action!.run();
     expect(useData.getState().todos[0]).toMatchObject({ text: '明天你好', due: undefined });
+  });
+});
+
+describe('records of cleared to-dos', () => {
+  const day = 86_400_000;
+  it('keeps a year of finished ones, not deleted ones, and undo takes them back', () => {
+    const at = Date.now();
+    useUI.setState({ toasts: [] });
+    useData.setState({
+      doneLog: [{ id: 'old', text: 'old', doneAt: at - 400 * day }],
+      todos: [
+        todo({ id: 'done', text: '写完', done: true, doneAt: at }),
+        todo({ id: 'legacy', done: true }),
+        todo({ id: 'deleted', done: true, doneAt: at }),
+        todo({ id: 'open' }),
+      ],
+    });
+    deleteTodos('deleted');
+    expect(useData.getState().doneLog.map((x) => x.id)).toEqual(['old']);
+    deleteTodos();
+    expect(useData.getState().doneLog).toEqual([{ id: 'done', text: '写完', doneAt: at }]);
+    expect(useData.getState().todos.map((x) => x.id)).toEqual(['open']);
+    useUI.getState().toasts.at(-1)!.action!.run();
+    expect(useData.getState().doneLog).toEqual([]);
+    expect(useData.getState().todos.map((x) => x.id)).toEqual(['done', 'legacy', 'open']);
+  });
+
+  it('drops damaged records', () => {
+    const good = { id: 'a', text: 'a', doneAt: 1 };
+    const raw = { doneLog: [good, null, { id: 'b' }, { ...good, doneAt: 'x' }] };
+    expect(sanitizeData(raw, useData.getState()).doneLog).toEqual([good]);
   });
 });
 

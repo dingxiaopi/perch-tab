@@ -24,7 +24,7 @@ const todo = (id: string, p: Partial<Todo> = {}): Todo => ({
   createdAt: 0,
   ...p,
 });
-const empty: ReviewSource = { todos: [], log: {}, projects: [], habits: [] };
+const empty: ReviewSource = { todos: [], cleared: [], log: {}, projects: [], habits: [] };
 
 describe('week boundaries', () => {
   it('follows the first day of the week, across months and years', () => {
@@ -70,6 +70,12 @@ describe('weekly review', () => {
       todo('next week', { done: true, doneAt: at(12, 28, 0) }),
       todo('unknown time', { done: true }),
       todo('open'),
+      todo('again'),
+    ],
+    cleared: [
+      { id: 'cleared', text: '清掉的', doneAt: at(12, 22) },
+      { id: 'a', text: '重复的', doneAt: at(12, 22) },
+      { id: 'again', text: '又重新打开了', doneAt: at(12, 22) },
     ],
     log: {
       '2026-12-20': { count: 1, minutes: 60 },
@@ -97,14 +103,14 @@ describe('weekly review', () => {
     const r = buildReview(week, source);
     expect(r.days.map((d) => d.tasks.map((x) => x.id))).toEqual([
       ['a', 'b'],
-      [],
+      ['cleared'],
       [],
       [],
       [],
       [],
       ['late'],
     ]);
-    expect(r).toMatchObject({ done: 3, minutes: 100, checks: 2 });
+    expect(r).toMatchObject({ done: 4, minutes: 100, checks: 2 });
     expect(r.projects.map((p) => [p.id, p.minutes])).toEqual([
       ['p', 50],
       ['q', 25],

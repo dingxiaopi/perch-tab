@@ -64,7 +64,7 @@ export function deleteTodos(id?: string) {
           if (ids.has(todo.id)) index = restored.findIndex((x) => x.id === todo.id);
           else if (removedIds.has(todo.id)) restored.splice(index, 0, todo);
         }
-        return { todos: restored };
+        return { todos: restored, doneLog: s.doneLog.filter((x) => !removedIds.has(x.id)) };
       }),
   });
 }

@@ -11,6 +11,7 @@ import { useWidgetConfig } from '../useWidgetConfig';
 import type { PanelProps } from '../define';
 import {
   buildReview,
+  forgetCleared,
   MAX_NOTE,
   moveToNextWeek,
   noteKey,
@@ -290,6 +291,14 @@ export default function ReviewPanel({ id }: PanelProps) {
       )}
 
       <p className="mt-5 text-[11.5px] leading-relaxed text-faint">{t('hint')}</p>
+      {source.cleared.length > 0 && (
+        <button
+          onClick={forgetCleared}
+          className="mt-1 text-[11.5px] text-muted underline-offset-2 hover:text-fg hover:underline"
+        >
+          {t('forget', { n: source.cleared.length })}
+        </button>
+      )}
     </div>
   );
 }

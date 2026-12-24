@@ -32,7 +32,9 @@ export const t = widgetMessages({
     notePlaceholder: '这周做得好的、想调整的、下周最重要的一件事',
     copy: '复制周报',
     copied: '已复制',
-    hint: '只统计还留在列表里的待办，清除已完成的任务后，它们也会从这里消失。小结只存在本机。',
+    hint: '清除已完成的待办后，这里仍保留一年内的记录。单独删除的不保留。小结和这些记录只存在本机。',
+    forget: '删除已清除待办的记录（{n}）',
+    forgot: '已删除 {n} 条记录',
   },
   en: {
     name: 'Weekly review',
@@ -65,6 +67,8 @@ export const t = widgetMessages({
     notePlaceholder: 'What went well, what to change, and the one thing for next week',
     copy: 'Copy report',
     copied: 'Copied',
-    hint: 'Counts to-dos still in your list. Clearing completed ones removes them here too. Your note stays on this device.',
+    hint: 'To-dos you clear after completing stay here for a year. Ones you delete individually do not. Your notes and these records stay on this device.',
+    forget: 'Delete records of cleared to-dos ({n})',
+    forgot: 'Deleted {n} records',
   },
 });

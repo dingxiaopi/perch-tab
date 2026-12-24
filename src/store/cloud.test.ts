@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeChunks, encodeChunks, fingerprint, stableStringify } from '@/lib/syncCodec';
 import { readWidgetData } from '@/lib/widgetData';
-import { CloudSync, PUSH_DELAY, useCloud, type SyncArea } from './cloud';
+import {
+  CloudSync,
+  initCloudSync,
+  PUSH_DELAY,
+  setCloudSync,
+  useCloud,
+  type SyncArea,
+} from './cloud';
 import { useData } from './data';
 import { useDesktop } from './desktop';
 import { useSettings } from './settings';
@@ -386,6 +393,26 @@ describe('merging edits from two devices', () => {
     });
     await B((s) => s.reconcile());
     expect((await B(todos)).sort()).toEqual(['a', 'a1', 'b', 'b1']);
+  });
+
+  it('restores from the cloud when local data is damaged, and deletes nothing elsewhere', async () => {
+    const { area, A, B } = await pair();
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await A(async () => {
+      discardPendingWrites();
+      localStorage.setItem('lifetab:data', '{"version":1,"state":{"todos":[');
+      await useData.persist.rehydrate();
+      useData.setState({ todos: [todo('t1')], notes: {} }); // 启动时的默认内容
+      useCloud.setState({ enabled: true });
+      initCloudSync(area);
+      await vi.waitFor(() => expect(todos()).toEqual(['a', 'b']));
+      await setCloudSync(false, area);
+    });
+    await B((s) => s.reconcile());
+    expect(await B(todos)).toEqual(['a', 'b']);
+    localStorage.removeItem('lifetab:data');
+    await useData.persist.rehydrate();
+    log.mockRestore();
   });
 
   it('merges subtasks one by one when both devices change the same task', async () => {

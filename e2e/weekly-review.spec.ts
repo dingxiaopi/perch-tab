@@ -223,6 +223,30 @@ test('每周回顾：汇总本周，翻看上周，写小结，移动未完成�
   expect(errors).toEqual([]);
 });
 
+test('清除已完成的待办后，回顾仍保留记录，也可以把记录删掉', async ({ page, errors }) => {
+  await desk(page, [
+    ['todo', 'todo', '2x2'],
+    ['review', 'review', '4x2'],
+  ]);
+  await page.locator('[data-tile-id="todo"] .wskin').press('Enter');
+  await page.getByRole('button', { name: '清除已完成' }).click();
+  await page.keyboard.press('Escape');
+  const card = page.locator('[data-tile-id="review"]');
+  await expect(card).toContainText('3 项');
+  await expect.poll(async () => (await saved(page)).todos.length).toBe(3);
+  await page.reload();
+  await expect(card).toContainText('3 项');
+  await card.locator('.wskin').press('Enter');
+  const panel = page.getByRole('dialog', { name: '每周回顾' });
+  await expect(panel).toContainText('回复审核邮件');
+  // 旧任务没有完成时间，不计入
+  await panel.getByRole('button', { name: '删除已清除待办的记录（4）' }).click();
+  await expect(panel).toContainText('这一周没有完成记录');
+  await page.getByRole('status').getByRole('button', { name: '撤销' }).last().click();
+  await expect(panel).toContainText('回复审核邮件');
+  expect(errors).toEqual([]);
+});
+
 test('每周回顾可以从「今日」打开，窄屏不横向溢出', async ({ page, errors }) => {
   await desk(page, [['habit', 'habit', '2x2']]);
   await page.getByRole('button', { name: '今日', exact: true }).first().click();

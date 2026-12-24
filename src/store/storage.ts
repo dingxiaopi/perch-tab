@@ -69,16 +69,30 @@ if (typeof window !== 'undefined') {
   });
 }
 
+/** 本机有内容、但这次打开时读不出来的键 */
+const unreadable = new Set<string>();
+export const isUnreadable = (name: string) => unreadable.has(name);
+
 export function persistStorage<S>(): PersistStorage<S> {
   return {
     getItem: (name) => {
       // 还没落盘的数据才是最新的
       if (pending.has(name)) return pending.get(name) as StorageValue<S>;
+      let raw: string | null;
       try {
-        const raw = localStorage.getItem(name);
-        return raw ? (JSON.parse(reveal(name, raw)) as StorageValue<S>) : null;
+        raw = localStorage.getItem(name);
       } catch {
         return null;
+      }
+      if (!raw) return null;
+      // 读不出来时要抛出去：当成「没有数据」会不声不响地换成默认内容，再被下一次保存盖掉
+      try {
+        const value = JSON.parse(reveal(name, raw)) as StorageValue<S>;
+        unreadable.delete(name);
+        return value;
+      } catch (e) {
+        unreadable.add(name);
+        throw e;
       }
     },
     setItem: (name, value) => {
@@ -104,7 +118,17 @@ export function reportHydration<S>(name: string) {
   return (_initial: S) => (_state?: S, error?: unknown) => {
     if (!error) return;
     console.error(`[Perch] 读取 ${name} 失败`, error);
-    setTimeout(() => useUI.getState().toast(t('storage.loadFailed')));
+    setTimeout(() =>
+      useUI.getState().toast(
+        t('storage.loadFailed'),
+        {
+          label: t('storage.openBackups'),
+          run: () =>
+            useUI.getState().openModal({ type: 'settings', tab: 'data', section: 'backups' }),
+        },
+        20_000,
+      ),
+    );
   };
 }
 

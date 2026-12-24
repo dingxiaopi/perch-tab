@@ -796,7 +796,17 @@ function DataTab() {
       {isExtension && <PermissionsSection />}
       <Section title={t('set.backup')}>
         <Row label={t('set.export')} desc={t('set.export.desc')}>
-          <Button onClick={exportBackup}>
+          <Button
+            onClick={() => {
+              try {
+                exportBackup();
+              } catch (e) {
+                useUI
+                  .getState()
+                  .toast(e instanceof BackupError ? e.message : t('backup.lockFailed'));
+              }
+            }}
+          >
             <Download size={14} /> {t('set.exportBtn')}
           </Button>
         </Row>
@@ -892,7 +902,19 @@ function DataTab() {
           </Button>
         </Row>
         <Row label={t('set.resetSettings')} desc={t('set.resetSettings.desc')}>
-          <Button onClick={() => useSettings.getState().reset()}>
+          <Button
+            onClick={async () => {
+              await snapshotBeforeChange();
+              const before = Object.fromEntries(
+                Object.entries(useSettings.getState()).filter(([, v]) => typeof v !== 'function'),
+              );
+              useSettings.getState().reset();
+              useUI.getState().toast(t('set.settingsReset'), {
+                label: t('common.undo'),
+                run: () => useSettings.setState(before),
+              });
+            }}
+          >
             <RotateCcw size={14} /> {t('common.reset')}
           </Button>
         </Row>
@@ -928,6 +950,12 @@ function SnapshotSection() {
   const [list, setList] = useState<Snapshot[]>();
   const [picked, setPicked] = useState<string>();
   const [busy, setBusy] = useState(false);
+  const top = useRef<HTMLDivElement>(null);
+  const wanted = useUI((s) => s.modal?.type === 'settings' && s.modal.section === 'backups');
+  // 从「数据读不出来」的提示进来时，直接翻到这里
+  useEffect(() => {
+    if (wanted && list) top.current?.scrollIntoView({ block: 'center' });
+  }, [wanted, list]);
   const refresh = () =>
     listSnapshots().then(setList, () => {
       setList([]);
@@ -955,38 +983,40 @@ function SnapshotSection() {
 
   if (!list) return null;
   return (
-    <Section title={t('set.snapshot')}>
-      {list.map((s) => (
-        <Row
-          key={s.key}
-          label={new Date(s.at).toLocaleString(locale(), {
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-          })}
-          desc={t(s.kind === 'auto' ? 'set.snapshot.auto' : 'set.snapshot.change')}
-        >
-          {picked === s.key ? (
-            <div className="flex gap-2">
-              <Button variant="ghost" size="sm" onClick={() => setPicked(undefined)}>
-                {t('common.cancel')}
+    <div ref={top}>
+      <Section title={t('set.snapshot')}>
+        {list.map((s) => (
+          <Row
+            key={s.key}
+            label={new Date(s.at).toLocaleString(locale(), {
+              month: 'short',
+              day: 'numeric',
+              hour: '2-digit',
+              minute: '2-digit',
+            })}
+            desc={t(s.kind === 'auto' ? 'set.snapshot.auto' : 'set.snapshot.change')}
+          >
+            {picked === s.key ? (
+              <div className="flex gap-2">
+                <Button variant="ghost" size="sm" onClick={() => setPicked(undefined)}>
+                  {t('common.cancel')}
+                </Button>
+                <Button variant="primary" size="sm" disabled={busy} onClick={() => restore(s.key)}>
+                  {t('set.snapshot.confirm')}
+                </Button>
+              </div>
+            ) : (
+              <Button size="sm" onClick={() => setPicked(s.key)}>
+                <RotateCcw size={13} /> {t('set.snapshot.restore')}
               </Button>
-              <Button variant="primary" size="sm" disabled={busy} onClick={() => restore(s.key)}>
-                {t('set.snapshot.confirm')}
-              </Button>
-            </div>
-          ) : (
-            <Button size="sm" onClick={() => setPicked(s.key)}>
-              <RotateCcw size={13} /> {t('set.snapshot.restore')}
-            </Button>
-          )}
-        </Row>
-      ))}
-      {!list.length && (
-        <p className="px-4 py-3 text-[12.5px] text-muted">{t('set.snapshot.empty')}</p>
-      )}
-    </Section>
+            )}
+          </Row>
+        ))}
+        {!list.length && (
+          <p className="px-4 py-3 text-[12.5px] text-muted">{t('set.snapshot.empty')}</p>
+        )}
+      </Section>
+    </div>
   );
 }
 

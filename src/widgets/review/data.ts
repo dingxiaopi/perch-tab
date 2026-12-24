@@ -4,7 +4,7 @@ import { daysBetween, fmtMonthDay, fmtMonthDayShort, fmtWeekday, parseYmd, ymd }
 import { formatMinutes, type FocusLog } from '@/lib/focusStats';
 import { useNow } from '@/lib/hooks';
 import type { Project } from '@/lib/projects';
-import { useData, type Todo } from '@/store/data';
+import { useData, type DoneRecord, type Todo } from '@/store/data';
 import { useDesktop } from '@/store/desktop';
 import { useProjects } from '@/store/projects';
 import { useSettings } from '@/store/settings';
@@ -56,6 +56,8 @@ export const noteKey = (week: Date[]) => ymd(week.find((d) => d.getDay() === 1)!
 
 export interface ReviewSource {
   todos: Todo[];
+  /** 已经从列表里清除的 */
+  cleared: DoneRecord[];
   log: FocusLog;
   projects: Project[];
   habits: Habit[];
@@ -64,7 +66,7 @@ export interface ReviewSource {
 export interface ReviewDay {
   day: string;
   date: Date;
-  tasks: Todo[];
+  tasks: DoneRecord[];
   minutes: number;
   checks: number;
 }
@@ -81,14 +83,28 @@ export interface Review {
 
 const projectName = (p: Project) => p.name.trim() || common('project.untitled');
 
-export function buildReview(week: Date[], { todos, log, projects, habits }: ReviewSource): Review {
+/** 所有知道完成时间的待办。同一条在列表里和记录里都有时只算一次 */
+function finished({ todos, cleared }: ReviewSource): DoneRecord[] {
+  const all = new Map(cleared.map((x) => [x.id, x]));
+  for (const { id, text, done, doneAt } of todos) {
+    if (done && doneAt !== undefined) all.set(id, { id, text, doneAt });
+    else all.delete(id);
+  }
+  return [...all.values()];
+}
+
+export function buildReview(week: Date[], source: ReviewSource): Review {
+  const { log, projects, habits } = source;
   const from = week[0]!.getTime();
   const to = shift(week[0]!, 7).getTime();
-  const inWeek = (at?: number): at is number => at !== undefined && at >= from && at < to;
+  const inWeek = (at: number) => at >= from && at < to;
 
-  const tasks = new Map<string, Todo[]>();
-  for (const x of todos.filter((x) => x.done && inWeek(x.doneAt)))
-    tasks.set(ymd(new Date(x.doneAt!)), [...(tasks.get(ymd(new Date(x.doneAt!))) ?? []), x]);
+  const tasks = new Map<string, DoneRecord[]>();
+  for (const x of finished(source)) {
+    if (!inWeek(x.doneAt)) continue;
+    const day = ymd(new Date(x.doneAt));
+    tasks.set(day, [...(tasks.get(day) ?? []), x]);
+  }
 
   const checked = habits.map((h) => new Set(h.days));
   const days = week.map((date): ReviewDay => {
@@ -96,7 +112,7 @@ export function buildReview(week: Date[], { todos, log, projects, habits }: Revi
     return {
       day,
       date,
-      tasks: (tasks.get(day) ?? []).sort((a, b) => a.doneAt! - b.doneAt!),
+      tasks: (tasks.get(day) ?? []).sort((a, b) => a.doneAt - b.doneAt),
       minutes: log[day]?.minutes ?? 0,
       checks: checked.filter((set) => set.has(day)).length,
     };
@@ -140,16 +156,13 @@ export const openThisWeek = (week: Date[], todos: Todo[]) =>
     .sort((a, b) => a.due!.localeCompare(b.due!));
 
 /** 最早的记录在几周以前，决定能往回翻多远 */
-export function weeksBack(
-  start: Date,
-  { todos, log, projects, habits }: ReviewSource,
-  notes: string[],
-) {
+export function weeksBack(start: Date, source: ReviewSource, notes: string[]) {
+  const { log, projects, habits } = source;
   let first = start.getTime();
-  const see = (at?: number) => {
-    if (at !== undefined && at < first) first = at;
+  const see = (at: number) => {
+    if (at < first) first = at;
   };
-  for (const x of todos) if (x.done) see(x.doneAt);
+  for (const x of finished(source)) see(x.doneAt);
   for (const p of projects) for (const x of p.log ?? []) see(x.at);
   for (const day of [...Object.keys(log), ...habits.flatMap((h) => h.days), ...notes])
     see(parseYmd(day).getTime());
@@ -221,17 +234,26 @@ export function moveToNextWeek(ids: string[], nextWeek: string) {
   });
 }
 
+/** 删掉清除待办后留下的记录，还在列表里的不受影响 */
+export function forgetCleared() {
+  const { doneLog } = useData.getState();
+  useData.setState({ doneLog: [] });
+  useUI.getState().toast(t('forgot', { n: doneLog.length }), {
+    label: common('common.undo'),
+    run: () => useData.setState((s) => ({ doneLog: [...doneLog, ...s.doneLog] })),
+  });
+}
+
 /** 组件库里的演示内容，不读取真实数据 */
 function sampleSource(week: Date[]): ReviewSource {
   const day = (i: number) => ymd(week[i]!);
   return {
-    todos: [2, 1, 3, 0, 2, 1, 1].flatMap((n, i) =>
+    todos: [],
+    cleared: [2, 1, 3, 0, 2, 1, 1].flatMap((n, i) =>
       Array.from({ length: n }, (_, j) => ({
         id: `${i}-${j}`,
         text: '',
-        done: true,
-        doneAt: shift(week[i]!, 0).getTime(),
-        createdAt: 0,
+        doneAt: week[i]!.getTime(),
       })),
     ),
     log: Object.fromEntries(
@@ -249,6 +271,7 @@ export function useReview(offset = 0, preview?: boolean) {
   const today = ymd(useNow(60_000));
   const monday = useSettings((s) => s.weekStartsMonday);
   const todos = useData((s) => s.todos);
+  const cleared = useData((s) => s.doneLog);
   const log = useData((s) => s.focusLog);
   const stored = useData((s) => s.widgetData);
   const projects = useProjects((s) => s.items);
@@ -268,8 +291,8 @@ export function useReview(offset = 0, preview?: boolean) {
     [groups, stored],
   );
   const source = useMemo(
-    () => (preview ? sampleSource(week) : { todos, log, projects, habits }),
-    [preview, week, todos, log, projects, habits],
+    () => (preview ? sampleSource(week) : { todos, cleared, log, projects, habits }),
+    [preview, week, todos, cleared, log, projects, habits],
   );
   const review = useMemo(() => buildReview(week, source), [week, source]);
   return { today, week, source, review };
