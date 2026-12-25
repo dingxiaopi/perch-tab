@@ -45,13 +45,22 @@ export const whale =
 export const fin = 'M24 13Q25 6 18 2C18 7 15 9 14 11Z';
 
 export const PERCH_MARKS: Partial<Record<string, PerchMark>> = {
-  ChatGPT: { paper: ['#22ccb0', '#007467'], size: 69 },
+  ChatGPT: {
+    paper: ['#22ccb0', '#007467'],
+    mark:
+      line('M50 21C30 21 17 32 17 49Q17 62 30 70L27 82L45 76Q83 79 83 49C83 32 70 21 50 21Z') +
+      dot(36, 49, 4) +
+      dot(50, 49, 4) +
+      dot(64, 49, 4),
+  },
   Claude: { paper: ['#fffaf0', '#ffdfc8'], ink: '#d55c34', size: 71 },
   Gemini: {
-    paper: pearl,
+    paper: ['#7489ff', '#6841bb'],
     mark:
-      `<linearGradient id="star" x2=".8" y2=".65"><stop stop-color="#ff665d"/><stop offset=".4" stop-color="#b274ec"/><stop offset=".8" stop-color="#467aff"/><stop offset="1" stop-color="#00bfeb"/></linearGradient>` +
-      shape('M50 11Q56 44 89 50Q56 56 50 89Q44 56 11 50Q44 44 50 11', 'url(#star)'),
+      line(
+        'M36 17V23M36 53V59M15 38H21M51 38H57M21 23L25 27M47 49L51 53M21 53L25 49M47 27L51 23M55 65L69 51L81 63L67 77ZM67 77L55 65L49 83Z',
+        5,
+      ) + dot(36, 38, 8),
   },
   DeepSeek: {
     paper: pearl,
@@ -138,7 +147,10 @@ export const PERCH_MARKS: Partial<Record<string, PerchMark>> = {
   },
   微博: { paper: ['#ff7949', '#e21732'], size: 72 },
   小红书: { paper: ['#ff526b', '#ee003b'], size: 77 },
-  豆瓣: { paper: ['#48c996', '#087654'], size: 62 },
+  豆瓣: {
+    paper: ['#48c996', '#087654'],
+    mark: line('M50 30Q34 19 18 25V73Q34 67 50 78Q66 67 82 73V25Q66 19 50 30V78', 6),
+  },
   V2EX: { paper: midnight, size: 59 },
   少数派: {
     paper: ['#ff634f', '#c60f31'],
@@ -170,12 +182,8 @@ export const PERCH_MARKS: Partial<Record<string, PerchMark>> = {
     ),
   },
   YouTube: {
-    stencilSize: 73,
-    paper: pearl,
-    mark:
-      blend('#ff493d', '#f30020') +
-      shape('M50 24C82 24 87 25 87 50S82 76 50 76S13 75 13 50S18 24 50 24', accent) +
-      shape('M43 38L64 50L43 62Z'),
+    paper: ['#ff5952', '#cc2644'],
+    mark: line('M16 36H62V73H16ZM62 48L84 36V73L62 61ZM22 23H56', 6),
   },
   抖音: {
     stencil: line('M52 26V62A14 14 0 1 1 39 48M52 25Q57 40 72 40', 11),
@@ -293,21 +301,24 @@ export const PERCH_MARKS: Partial<Record<string, PerchMark>> = {
   掘金: { paper: ['#56bbff', '#1953f2'], size: 69 },
   'Stack Overflow': { paper: ['#fffdfa', '#ffebd6'], ink: '#e56912', size: 65 },
   Figma: {
-    stencilSize: 68,
     paper: midnight,
-    mark:
-      shape('M50 17H39A11 11 0 0 0 39 39H50Z', '#ff5946') +
-      shape('M50 17H61A11 11 0 0 1 61 39H50Z', '#ff9989') +
-      shape('M50 39H39A11 11 0 0 0 39 61H50Z', '#bc87ff') +
-      dot(61, 50, 11, '#36c9ff') +
-      shape('M50 61H39A11 11 0 1 0 50 72Z', '#26e2b2'),
+    mark: line('M24 67L32 42L65 19L81 35L58 68L33 76ZM26 74L46 54', 6) + dot(49, 51, 6),
   },
   MDN: { paper: midnight },
   Gitee: { paper: ['#fc5259', '#ac0722'] },
   CSDN: { paper: ['#ff8354', '#e0391e'], size: 74 },
   npm: { paper: ['#f76559', '#b41929'] },
   Vercel: { paper: ['#323445', '#04040e'] },
-  Cloudflare: { paper: ['#ffac39', '#e65a00'], size: 72 },
+  Cloudflare: {
+    paper: ['#ffac39', '#e65a00'],
+    mark:
+      line(
+        'M24 22H76Q82 22 82 28V39Q82 45 76 45H24Q18 45 18 39V28Q18 22 24 22ZM24 55H76Q82 55 82 61V72Q82 78 76 78H24Q18 78 18 72V61Q18 55 24 55Z',
+        6,
+      ) +
+      dot(32, 33, 4) +
+      dot(32, 66, 4),
+  },
   LeetCode: { paper: ['#ffbb41', '#fa7707'] },
   Dribbble: { paper: ['#ff84ba', '#ce2165'] },
   Behance: { paper: ['#56a7ff', '#0a40ed'] },
@@ -336,13 +347,8 @@ export const PERCH_MARKS: Partial<Record<string, PerchMark>> = {
   },
   Notion: { paper: pearl, ink: '#202334' },
   Gmail: {
-    stencilSize: 65,
-    paper: pearl,
-    mark:
-      line('M20 69V31L50 54L80 31V69', 12, '#e83d38') +
-      line('M20 45V69', 12, '#4385ed') +
-      line('M80 45V69', 12, '#19a568') +
-      line('M80 45V31', 12, '#ffb71b'),
+    paper: ['#ff7d60', '#d93646'],
+    mark: line('M16 26H84V74H16ZM17 28L50 54L83 28M17 73L39 49M83 73L61 49', 6),
   },
   'QQ 邮箱': {
     paper: ['#66daff', '#1470ef'],
@@ -375,15 +381,8 @@ export const PERCH_MARKS: Partial<Record<string, PerchMark>> = {
     mark: line('M53 36C38 12 12 39 25 58Q36 73 50 51Q69 24 78 46C88 71 57 82 48 65', 11),
   },
   'Google Drive': {
-    stencilSize: 68,
-    paper: pearl,
-    mark:
-      shape('M39 20H61L29 76L17 57Z', '#12ae75') +
-      shape('M39 20H61L83 57H61Z', '#ffbb03') +
-      shape('M17 57H83L71 76H29Z', '#3888ff') +
-      shape('M39 20H61L50 39Z', '#f35040') +
-      shape('M17 57H39L29 76Z', '#187960') +
-      shape('M61 57H83L71 76Z', '#2856bd'),
+    paper: ['#39b892', '#157995'],
+    mark: line('M17 73V26H41L50 36H83V73ZM34 54H65M34 63H53', 6),
   },
   '36氪': {
     paper: ['#53bbff', '#1957f4'],

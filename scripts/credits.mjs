@@ -18,6 +18,7 @@ const packages = [
   'motion-utils',
   '@noble/ciphers',
   'simple-icons',
+  'pinyin-pro',
   'tailwindcss',
 ];
 const lock = JSON.parse(await readFile('package-lock.json', 'utf8'));

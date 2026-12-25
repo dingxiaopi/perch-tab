@@ -128,13 +128,11 @@
         </p>
         <ul>
           <li>
-            中文榜单向 UAPI 发送榜单类别，扩展需先授权连接。GitHub、GitHub 上的趋势快照、Hacker News 的 Algolia 接口和
-            Frankfurter 分别提供公开内容或汇率。内置一言和图标库在本机运行。翻译组件使用浏览器内置的本机翻译，首次使用某种语言时由浏览器下载语言包，文字不上传。点「在网页里翻译」时，文字会发给所选的 Google、Bing 或 DeepL。二维码、随机密码和文本工具在本机运行，密码和文本工具中的内容不保存。
+            热搜默认在点击后打开目标网站。GitHub 新星组件按所选时间范围请求 GitHub 公开仓库搜索结果，汇率由 Frankfurter 提供。内置一言和图标库在本机运行。翻译组件使用浏览器内置的本机翻译，首次使用某种语言时由浏览器下载语言包，文字不上传。点「在网页里翻译」时，文字会发给所选的 Google、Bing 或 DeepL。二维码、随机密码和文本工具在本机运行，密码和文本工具中的内容不保存。
           </li>
           <li>
             查看或选择在线壁纸、网站图标时可能访问 Unsplash
-            或你指定的网址。扩展用浏览器本机的网站图标接口，网页版可能向 Google
-            提交网站来源获取图标。
+            或你指定的网址。扩展用浏览器本机的网站图标接口，网页版对没有内置图标的网站默认显示文字。
           </li>
           <li>
             订阅日历、关注 RSS、配置自定义数据或热榜服务时，栖点按设置访问你填写的地址，可能包含访问令牌。请只连接可信服务。扩展对需要额外权限的站点逐个申请，授权范围是该主机，包含其他路径。从备份恢复后需重新确认这些来源。可在「设置 → 数据」撤回网站、书签、标签页和通知权限。停止读取最近关闭记录后，工作区仍可保留标签页权限。
@@ -226,8 +224,7 @@
         </p>
         <ul>
           <li>
-            UAPI receives chart categories after site approval in the extension. GitHub, a GitHub-hosted trends snapshot, Hacker News via
-            Algolia and Frankfurter supply public feeds and currency data. Built-in quotes and the
+            Default trending shortcuts open the selected site on click. Rising on GitHub requests public repository search results for the selected time range. Frankfurter supplies currency data. Built-in quotes and the
             icon library work offline. The Translate widget uses the browser’s on-device
             translation. The browser may download a language pack, and text is not uploaded unless you
             choose to open Google, Bing or DeepL. QR codes, passwords and text tools run on the
@@ -235,7 +232,7 @@
           </li>
           <li>
             Online wallpapers and icons may contact Unsplash or URLs you specify. The extension uses
-            local browser favicons. The web app may send site origins to Google for icons.
+            local browser favicons. The web app defaults to text when no built-in icon is available.
           </li>
           <li>
             Calendars, RSS feeds, custom data and custom charts contact configured URLs, which may contain

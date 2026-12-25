@@ -709,7 +709,12 @@ test('从旧备份恢复的四类来源须逐项重新连接，明文导出排�
   await page.goto(origin + '/newtab.html');
   await page.locator('.search-bar').waitFor();
   expect((await worker.evaluate(() => chrome.permissions.getAll())).origins).toEqual([]);
-  await expect(page.locator('.hot-card')).toContainText('授权连接');
+  const shortcuts = page.locator('.hot-card');
+  await expect(shortcuts.getByRole('link')).toHaveCount(8);
+  const weibo = shortcuts.getByRole('link', { name: '前往微博' });
+  await expect(weibo).toHaveAttribute('href', 'https://s.weibo.com/top/summary');
+  await expect(weibo).toHaveAttribute('rel', 'noopener noreferrer');
+  await expect(shortcuts.getByRole('button', { name: '授权连接' })).toHaveCount(0);
   expect(calls).not.toContain('uapis.cn');
   const source = 'https://json.test/private-example';
   const desktop = {
@@ -810,12 +815,16 @@ test('从旧备份恢复的四类来源须逐项重新连接，明文导出排�
   expect(calls.filter((x) => x.endsWith('.test'))).toHaveLength(1);
 });
 
-test('中文热榜按需授权、撤权停用，恢复权限不跟随跨站重定向', async ({ context, origin }) => {
+test('自建热榜按需授权、撤权停用，恢复权限不跟随跨站重定向', async ({ context, origin }) => {
   const page = await context.newPage();
   const hits: string[] = [];
   await page.addInitScript(() => {
+    localStorage['lifetab:data'] = JSON.stringify({
+      version: 1,
+      state: { hot: { api: 'https://charts.test', sources: ['weibo'] } },
+    });
     let allowed = false;
-    const pattern = 'https://uapis.cn/*';
+    const pattern = 'https://charts.test/*';
     const matches = (opts: chrome.permissions.Permissions) =>
       opts.origins?.length === 1 && opts.origins[0] === pattern;
     Object.assign(chrome.permissions, {
@@ -829,8 +838,8 @@ test('中文热榜按需授权、撤权停用，恢复权限不跟随跨站重�
       getAll: async () => ({ origins: allowed ? [pattern] : [], permissions: [] }),
     });
   });
-  await page.route('https://uapis.cn/**', (route) => {
-    hits.push('uapi');
+  await page.route('https://charts.test/**', (route) => {
+    hits.push('charts');
     if (hits.length > 1)
       return route.fulfill({
         status: 302,
@@ -838,7 +847,7 @@ test('中文热榜按需授权、撤权停用，恢复权限不跟随跨站重�
       });
     return route.fulfill({
       headers: { 'Access-Control-Allow-Origin': '*' },
-      json: { type: 'weibo', list: [{ title: '示例榜单', url: 'https://example.com' }] },
+      json: { data: [{ title: '示例榜单', url: 'https://example.com' }] },
     });
   });
   page.on('request', (r) => {
@@ -856,14 +865,14 @@ test('中文热榜按需授权、撤权停用，恢复权限不跟随跨站重�
   await dialog.getByRole('button', { name: '数据', exact: true }).click();
   await dialog
     .locator('.settings-row')
-    .filter({ hasText: 'uapis.cn' })
+    .filter({ hasText: 'charts.test' })
     .getByRole('button', { name: '撤回' })
     .click();
-  await expect(dialog.locator('.settings-row').filter({ hasText: 'uapis.cn' })).toHaveCount(0);
+  await expect(dialog.locator('.settings-row').filter({ hasText: 'charts.test' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await expect(enable).toBeVisible();
-  expect(hits).toEqual(['uapi']);
+  expect(hits).toEqual(['charts']);
   await enable.click();
   await expect(card.getByRole('status')).toBeVisible();
-  expect(hits).toEqual(['uapi', 'uapi']);
+  expect(hits).toEqual(['charts', 'charts']);
 });

@@ -28,7 +28,6 @@ function render(site: LibrarySite, stencil: boolean): string | undefined {
       )
     );
   }
-  // 让缩小后的标志仍然清楚。用一层偏移的同形底色代替模糊滤镜。
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 100 100">
     <defs>
       <linearGradient id="paper" x1=".28" x2=".68" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${bottom}"/></linearGradient>
@@ -37,7 +36,6 @@ function render(site: LibrarySite, stencil: boolean): string | undefined {
     </defs>
     <path fill="url(#paper)" d="M0 0H100V100H0Z"/>
     <path fill="url(#light)" d="M0 0H100V100H0Z"/>
-    <use href="#logo" y="2" color="#111433" opacity=".14"/>
     <use href="#logo" color="${ink}"/>
   </svg>`;
   return 'data:image/svg+xml;base64,' + btoa(svg);

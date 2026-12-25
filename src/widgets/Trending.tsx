@@ -10,19 +10,17 @@ import type { WidgetProps } from './registry';
 import { FeedStatus, FeedActions } from './FeedControls';
 
 const samples: Repository[] = [
-  'facebook/react',
-  'vitejs/vite',
-  'microsoft/vscode',
-  'vuejs/core',
-  'vercel/next.js',
-  'rust-lang/rust',
-  'denoland/deno',
+  'demo/field-notes',
+  'demo/sky',
+  'demo/calendar',
+  'demo/reader',
+  'demo/timer',
+  'demo/desk',
+  'demo/tools',
 ].map((full_name, i) => ({
   full_name,
   language: i === 5 ? 'Rust' : 'TypeScript',
-  language_color: i === 5 ? '#dea584' : '#509adc',
-  stars: 0,
-  delta_stars: Math.round(816 / (i + 1)),
+  stars: Math.round(816 / (i + 1)),
   description: '',
 }));
 
@@ -62,7 +60,9 @@ function Card({
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-label="GitHub">
               <path d={BRAND_PATHS.github} />
             </svg>
-            <span className="mr-auto text-[13px] font-semibold tracking-tight">Trending</span>
+            <span className="mr-auto text-[13px] font-semibold tracking-tight">
+              {t('trending.short')}
+            </span>
           </>
         )}
         <div
@@ -88,7 +88,7 @@ function Card({
             >
               {wide
                 ? t(`trending.${p}`)
-                : (getLang() === 'zh' ? ['日', '周', '月'] : ['D', 'W', 'M'])[i]}
+                : (getLang() === 'zh' ? ['1天', '7天', '30天'] : ['1d', '7d', '30d'])[i]}
             </button>
           ))}
         </div>
@@ -125,27 +125,20 @@ function Card({
                     className="flex h-full min-w-0 flex-1 flex-col justify-center rounded-lg px-0.5 hover:bg-[var(--w-field)]"
                   >
                     <div className="flex items-center gap-1.5">
-                      {wide && (
-                        <span
-                          title={repo.language}
-                          className="size-2 shrink-0 rounded-full"
-                          style={{ backgroundColor: repo.language_color }}
-                        />
-                      )}
                       <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
                         {wide && (
                           <span className="font-normal text-[var(--w-muted)]">{owner} / </span>
                         )}
                         {name}
                       </span>
-                      {wide && <Gain n={repo.delta_stars} />}
+                      {wide && <Stars n={repo.stars} />}
                     </div>
                     {(tall || !wide) && (
                       <div className="flex items-center gap-1.5 text-[11px] text-[var(--w-muted)]">
                         <span className="min-w-0 flex-1 truncate">
                           {wide ? repo.description || repo.language : repo.language || owner}
                         </span>
-                        {!wide && <Gain n={repo.delta_stars} />}
+                        {!wide && <Stars n={repo.stars} />}
                       </div>
                     )}
                   </a>
@@ -167,13 +160,14 @@ function Card({
     </WidgetShell>
   );
 }
-function Gain({ n }: { n: number }) {
+function Stars({ n }: { n: number }) {
   return (
     <span
       className="flex shrink-0 items-center gap-1 text-[11.5px] font-semibold tabular-nums"
-      title={t('trending.delta')}
+      title={t('trending.stars')}
     >
-      <Star size={12} fill="#ffc24d" color="#ffc24d" />+{n.toLocaleString()}
+      <Star size={12} fill="#ffc24d" color="#ffc24d" />
+      {n.toLocaleString()}
     </span>
   );
 }

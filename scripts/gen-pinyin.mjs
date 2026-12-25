@@ -1,11 +1,7 @@
 // 生成拼音搜索用的字表（GB2312 的 6763 个常用汉字，含多音字）。
-// 用法：npm i --no-save pinyin-pro && node scripts/gen-pinyin.mjs
-// 已经装在别处时：PINYIN_PRO=/path/to/pinyin-pro node scripts/gen-pinyin.mjs
-import { createRequire } from 'node:module';
+// 用法：npm ci 后运行 node scripts/gen-pinyin.mjs。许可随 credits.txt 一同发布。
+import { pinyin } from 'pinyin-pro';
 import { writeFileSync } from 'node:fs';
-
-const require = createRequire(import.meta.url);
-const { pinyin } = require(process.env.PINYIN_PRO ?? 'pinyin-pro');
 
 const decoder = new globalThis.TextDecoder('gb2312');
 const table = new Map();

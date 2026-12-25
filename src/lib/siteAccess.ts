@@ -16,7 +16,6 @@ export function sitePattern(input: string): string | null {
 const prefix = 'lifetab:approved:';
 const restored = 'lifetab:check-sources';
 const change = 'perch:source-access';
-export const chartsOrigin = 'https://uapis.cn/';
 
 async function approval(input: string) {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(input));
@@ -34,7 +33,7 @@ export async function canAccess(input: string): Promise<boolean> {
   const pattern = sitePattern(input);
   if (!pattern) return false;
   try {
-    if (!isExtension && (!localStorage.getItem(restored) || input === chartsOrigin)) return true;
+    if (!isExtension && !localStorage.getItem(restored)) return true;
     if (!localStorage.getItem(await approval(input))) return false;
     return !isExtension || (await chrome.permissions.contains({ origins: [pattern] }));
   } catch {
