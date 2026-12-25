@@ -5,6 +5,7 @@ import { protect, reveal } from '@/lib/privateStorage';
  *
  * 和 backup.ts 一样不依赖任何 store，崩溃页也能用来恢复。
  */
+import { BACKUP_KEYS, isUnreadable } from '@/store/storage';
 import { collectBackup } from './backup';
 import { ymd } from './date';
 import { idbDelete, idbGet, idbKeys, idbSet } from './idb';
@@ -55,6 +56,8 @@ async function save(kind: SnapshotKind, now: number) {
 
 /** 当天还没有快照时存一份 */
 export async function dailySnapshot(now = Date.now()) {
+  // 有内容读不出来时不存：最新的一份备份应该是好的
+  if (BACKUP_KEYS.some(isUnreadable)) return;
   const run = async () => {
     const today = ymd(new Date(now));
     const list = await listSnapshots();

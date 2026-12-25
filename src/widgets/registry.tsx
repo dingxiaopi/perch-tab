@@ -19,13 +19,16 @@ import {
   Timer,
   PackageOpen,
 } from 'lucide-react';
+import { payConfig } from '@/lib/pay';
 import { useUI } from '@/store/ui';
 import type { TileSize, WidgetKind } from '@/store/types';
 import { t } from '@/i18n';
 import type { WidgetDef } from './define';
 import agenda from './agenda';
+import aiNews from './ai-news';
 import ambient from './ambient';
 import bookmarks from './bookmarks';
+import decide from './decide';
 import focus from './focus';
 import calculator from './calculator';
 import convert from './convert';
@@ -37,6 +40,7 @@ import password from './password';
 import progress from './progress';
 import project from './project';
 import qrcode from './qrcode';
+import review from './review';
 import rss from './rss';
 import snake from './snake';
 import snippets from './snippets';
@@ -233,6 +237,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     detail: () => ({ type: 'calendar', almanac: true }),
     langs: ['zh'],
   },
+  decide,
   offwork: {
     kind: 'offwork',
     category: 'efficiency',
@@ -246,6 +251,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     tint: 'linear-gradient(135deg,#79ad99,#b4d8d7)',
     sizes: ['2x2', '4x2'],
     defaultSize: '2x2',
+    config: payConfig,
     component: lazy(() => import('./OffWork')),
     panel: lazy(() => import('./panels/OffWorkPanel')),
     panelWidth: 520,
@@ -322,6 +328,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
     panel: lazy(() => import('./panels/TrendingPanel')),
     panelWidth: 680,
   },
+  'ai-news': aiNews,
   custom: {
     kind: 'custom',
     category: 'info',
@@ -345,6 +352,7 @@ export const WIDGETS: Record<WidgetKind, WidgetDef> = {
   snippets,
   project,
   focus,
+  review,
   rss,
   translate,
   qrcode,

@@ -77,12 +77,8 @@ export async function unlockDevice() {
     }
     for (const name of Object.keys(localStorage).filter(privateKey)) {
       const raw = localStorage.getItem(name);
-      if (!raw) continue;
-      if (raw.startsWith(PREFIX)) {
-        if (name === 'lifetab:data' || name === 'lifetab:projects') reveal(name, raw);
-      } else {
-        localStorage.setItem(name, protect(name, raw));
-      }
+      // 密钥到这里已经通过校验。单份内容解不开是内容坏了，由读取的一方提示并引导恢复备份，不拦住整个页面
+      if (raw && !raw.startsWith(PREFIX)) localStorage.setItem(name, protect(name, raw));
     }
     if (localStorage.getItem('lifetab:sealed-blobs')) return;
     for (const name of (await idbKeys()).filter(privateKey)) {

@@ -78,7 +78,7 @@ export const en: Messages = {
   'studio.current': 'Current group',
   'studio.free': 'Free layout',
   'studio.freeHint':
-    'Drop tiles into empty spaces. In edit mode use arrow keys to move selected tiles together. Turn off for automatic layout.',
+    'On by default: tiles stay where you drop them. In edit mode, move selected tiles together with the arrow keys. Turn it off to arrange tiles automatically.',
   'studio.reset': 'Close gaps',
   'studio.global': 'Use global',
   'studio.wall': 'Group wallpaper',
@@ -607,6 +607,13 @@ export const en: Messages = {
   'cal.pending': '{n} open tasks',
   'cal.addTask': 'Add a task for this day',
   'todo.schedule': 'Schedule',
+  'todo.steps': 'Subtasks',
+  'todo.stepCount': '{done}/{total} subtasks done',
+  'todo.stepAdd': 'Add subtasks, or paste a list',
+  'todo.stepText': 'Subtask',
+  'todo.stepCheck': 'Complete subtask “{name}”',
+  'todo.stepDelete': 'Delete subtask “{name}”',
+  'today.review': 'Weekly review',
   'todo.clearDate': 'Remove date',
   'todo.overdue': 'Overdue',
   'style.title': 'Customize widget',
@@ -799,7 +806,8 @@ export const en: Messages = {
   'key.close': 'Close dialog / cancel drag',
   'key.undo': 'Undo',
   'key.palette': 'Command palette',
-  'set.data.desc': 'Data is stored locally by default. Browser sync can share selected data across devices.',
+  'set.data.desc':
+    'Data is stored locally by default. Browser sync can share selected data across devices.',
   'set.import': 'Import',
   'set.importBookmarks': 'Import browser bookmarks',
   'set.importBookmarks.desc': 'Bookmark folders become icon folders; duplicate URLs are skipped',
@@ -808,7 +816,7 @@ export const en: Messages = {
   'set.backup': 'Backup',
   'set.export': 'Export backup',
   'set.export.desc':
-    'Plain text including links, projects, tasks and notes. Excludes searches, snippets, feeds, custom data and chart URLs.',
+    'Plain text including links, projects, tasks and notes. Excludes searches, snippets, pay, feeds, custom data and chart URLs.',
   'set.exportBtn': 'Export',
   'set.restore': 'Restore from backup',
   'set.restore.desc':
@@ -819,8 +827,10 @@ export const en: Messages = {
   'set.resetLayout': 'Reset layout',
   'set.resetLayout.desc': 'Restore the default icons and groups (undoable)',
   'set.layoutReset': 'Layout reset',
+  'set.settingsReset': 'Settings reset',
   'set.resetSettings': 'Reset settings',
-  'set.resetSettings.desc': 'Appearance, wallpaper, search and other settings',
+  'set.resetSettings.desc':
+    'Restore default appearance, wallpaper, search and other settings (undoable)',
   'set.clearAll': 'Delete all data',
   'set.clearAll.desc':
     'Permanently erase local data and uploads. Close other Perch tabs first. Synced copies are retained.',
@@ -854,7 +864,8 @@ export const en: Messages = {
   'storage.full':
     'Storage is full — recent changes were not saved. Try removing some custom image icons',
   'storage.loadFailed':
-    'Could not load your saved data; showing defaults. Export a backup before troubleshooting',
+    'Some saved data could not be read, so defaults are shown for now. You can restore an automatic backup',
+  'storage.openBackups': 'View backups',
   'storage.failed': 'Saving failed — recent changes may not have been saved',
   'cloud.applied': 'Synced layout from another device',
   'cloud.quota': 'Sync storage is full (about 100 KB). Try fewer icons or shorter notes',
@@ -953,6 +964,14 @@ export const en: Messages = {
   'offwork.end': 'End',
   'offwork.paydayField': 'Payday (day of month)',
   'offwork.workdays': 'Workdays',
+  'offwork.earned': 'Earned today',
+  'offwork.hidePay': 'Hide amount',
+  'offwork.showPay': 'Show amount',
+  'offwork.monthly': 'Monthly pay (optional)',
+  'offwork.monthlyPlaceholder': 'Shows what you have earned today',
+  'offwork.symbol': 'Currency',
+  'offwork.payHint':
+    'Spread evenly over this month’s workdays, without subtracting public holidays. Click the amount on the card to hide it. Your pay stays on this device and is left out of sync and plain backups.',
   'offwork.hint': 'If the payday is past the end of a month, the last day of that month is used.',
   'world.same': 'Same time',
   'world.tomorrow': 'Tomorrow',

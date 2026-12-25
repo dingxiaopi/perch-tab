@@ -148,6 +148,58 @@ test('页面把搜索内容和提醒同步给后台，取消后闹钟一并取�
   await expect.poll(alarms).toBe(0);
 });
 
+test('加密的数据损坏时仍能打开新标签页，并从自动备份恢复', async ({ context, origin }) => {
+  await context.addInitScript(() => {
+    if (!location.protocol.startsWith('chrome-extension') || localStorage['lifetab:data']) return;
+    localStorage['lifetab:data'] = JSON.stringify({
+      version: 1,
+      state: { todos: [{ id: 'real', text: '真正的待办', done: false, createdAt: 1 }] },
+    });
+    localStorage['lifetab:desktop'] = JSON.stringify({
+      version: 1,
+      state: {
+        groups: [
+          {
+            id: 'g',
+            name: '主页',
+            icon: 'House',
+            items: [{ id: 'todo', type: 'widget', kind: 'todo', size: '2x2' }],
+          },
+        ],
+      },
+    });
+  });
+  const page = await context.newPage();
+  await page.goto(origin + '/newtab.html');
+  const card = page.locator('[data-tile-id="todo"]');
+  await expect(card).toContainText('真正的待办');
+  // 自动备份在空闲时写入
+  await page.keyboard.press('Alt+Comma');
+  const settings = page.getByRole('dialog');
+  await expect(async () => {
+    await settings.getByRole('button', { name: '外观', exact: true }).click();
+    await settings.getByRole('button', { name: '数据', exact: true }).click();
+    await expect(settings.getByText('每日自动备份').first()).toBeVisible({ timeout: 500 });
+  }).toPass();
+  await page.evaluate(() => {
+    const sealed = localStorage['lifetab:data'];
+    if (!sealed.startsWith('perch:v1:')) throw new Error('not encrypted');
+    localStorage['lifetab:data'] = sealed.slice(0, -40);
+  });
+  await page.reload();
+  await expect(card).toBeVisible();
+  await expect(card).not.toContainText('真正的待办');
+  await page
+    .getByRole('status')
+    .filter({ hasText: '有一部分数据读不出来' })
+    .getByRole('button', { name: '查看备份' })
+    .click();
+  await settings.getByRole('button', { name: '恢复', exact: true }).click();
+  await settings.getByRole('button', { name: '替换当前数据' }).click();
+  await page.keyboard.press('Escape');
+  await expect(card).toContainText('真正的待办');
+});
+
 test('工具栏操作直接打开新标签页，不读取当前网页', async ({ context, worker }) => {
   const next = context.waitForEvent('page');
   await worker.evaluate(() =>
@@ -436,7 +488,7 @@ test('自定义数据只请求指定主机，拒绝后不访问地址', async ({
   expect(requests).toEqual([]);
 });
 
-test('首页四个管理入口直接打开 Chrome 原生页面，无需读取书签、历史或扩展', async ({
+test('四个管理入口直接打开 Chrome 原生页面，无需读取书签、历史或扩展', async ({
   context,
   origin,
   worker,
@@ -446,6 +498,23 @@ test('首页四个管理入口直接打开 Chrome 原生页面，无需读取书
     expect(permissions).not.toContain(name);
   const tab = await context.newPage();
   await tab.goto(origin + '/newtab.html');
+  await tab.evaluate(() => {
+    const items = Object.entries({
+      扩展管理: 'extensions',
+      书签管理: 'bookmarks',
+      历史记录: 'history',
+      浏览器设置: 'settings',
+    }).map(([name, path]) => ({
+      id: path,
+      type: 'site',
+      name,
+      url: 'chrome://' + path + '/',
+      icon: { mode: 'auto' },
+    }));
+    const groups = [{ id: 'home', name: '主页', icon: 'House', items }];
+    localStorage['lifetab:desktop'] = JSON.stringify({ version: 1, state: { groups } });
+  });
+  await tab.reload();
   for (const [name, path] of Object.entries({
     扩展管理: 'extensions',
     书签管理: 'bookmarks',

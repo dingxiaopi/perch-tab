@@ -321,8 +321,15 @@ export function expandIcs(events: IcsEvent[], from: Date, to: Date): IcsOccurren
     const limit = until ? stampInstant(until) + (until.allDay ? DAY - 1 : 0) : Infinity;
     // 时区最多相差一天多，多看两天再按本机日期过滤
     const stop = Date.UTC(to.getFullYear(), to.getMonth(), to.getDate()) + 2 * DAY;
+    // 重复了很多年的日程，前面的只计次数。换算时区很慢，留给可能显示出来的那几天
+    const near =
+      Date.UTC(from.getFullYear(), from.getMonth(), from.getDate()) - (event.days + 2) * DAY;
     let n = 0;
     for (const wall of occurrences(event)) {
+      if (wall < near) {
+        if (++n > count) break;
+        continue;
+      }
       const instant = instantOf(wall, start.zone);
       if (wall > stop || instant > limit || ++n > count) break;
       if (except.has(instant)) continue;

@@ -146,15 +146,17 @@ export function sanitizeGroups(input: unknown): Group[] | null {
     const items = Array.isArray(g.items)
       ? g.items.map((it) => sanitizeItem(it, ids)).filter((it): it is DesktopItem => !!it)
       : [];
-    const saved = g.positions;
-    const positions = isObj(saved)
-      ? Object.fromEntries(
-          items.flatMap(({ id }) => {
-            const cell = readCell(saved[id]);
-            return cell ? [[id, cell]] : [];
-          }),
-        )
-      : undefined;
+    const readCells = (saved: unknown) =>
+      isObj(saved)
+        ? Object.fromEntries(
+            items.flatMap(({ id }) => {
+              const cell = readCell(saved[id]);
+              return cell ? [[id, cell]] : [];
+            }),
+          )
+        : undefined;
+    const positions = readCells(g.positions);
+    const compact = readCells(g.compact);
     const addCell = readCell(g.addCell);
     groups.push({
       ...(addCell && { addCell }),
@@ -162,8 +164,9 @@ export function sanitizeGroups(input: unknown): Group[] | null {
         Number.isInteger(g.addIndex) &&
         g.addIndex >= 0 &&
         g.addIndex < items.length && { addIndex: g.addIndex }),
-      ...(g.free === true && { free: true }),
+      ...(typeof g.free === 'boolean' && { free: g.free }),
       ...(positions && { positions }),
+      ...(compact && { compact }),
       ...(typeof g.gradient === 'string' &&
         GRADIENTS.some((p) => p.id === g.gradient) && { gradient: g.gradient }),
       id: freshId(g.id, ids, 'g'),

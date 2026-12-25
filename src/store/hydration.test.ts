@@ -15,6 +15,29 @@ beforeEach(() => {
 });
 
 describe('hydration on startup', () => {
+  it('says so when saved data cannot be read, instead of quietly showing defaults', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    localStorage.setItem('lifetab:data', '{"version":1,"state":{"todos":[{"id":"real"');
+    const { useData } = await import('./data');
+    const { useUI } = await import('./ui');
+    const { isUnreadable } = await import('./storage');
+    expect(useData.getState().todos).toHaveLength(3);
+    expect(isUnreadable('lifetab:data')).toBe(true);
+    await vi.waitFor(() => expect(useUI.getState().toasts).toHaveLength(1));
+    useUI.getState().toasts[0]!.action!.run();
+    expect(useUI.getState().modal).toMatchObject({
+      type: 'settings',
+      tab: 'data',
+      section: 'backups',
+    });
+    // 恢复以后重新读入就不再算损坏
+    write('lifetab:data', { todos: [{ id: 'real', text: 'x', done: false, createdAt: 1 }] });
+    await useData.persist.rehydrate();
+    expect(useData.getState().todos.map((x) => x.id)).toEqual(['real']);
+    expect(isUnreadable('lifetab:data')).toBe(false);
+    log.mockRestore();
+  });
+
   it.each(['glass', 'mono', 'app', 'glyph'] as const)(
     'restores the %s icon style from a backup',
     async (iconStyle) => {

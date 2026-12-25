@@ -27,7 +27,7 @@ export type MenuEntry =
 export type ModalState =
   | { type: 'site'; siteId?: string; containerId?: string; tab?: 'custom' | 'library' | 'batch' }
   | { type: 'widgets'; containerId?: string }
-  | { type: 'settings'; tab?: string }
+  | { type: 'settings'; tab?: string; section?: 'backups' }
   | { type: 'folder'; folderId: string }
   | { type: 'group'; groupId?: string }
   | { type: 'calendar'; almanac?: boolean; date?: string; cardId?: string }
@@ -54,11 +54,19 @@ export interface WidgetDrop {
   item: WidgetItem;
   index: number;
   positions?: Record<string, Cell>;
+  /** 坐标属于窄窗口布局 */
+  compact?: boolean;
 }
 
 interface UIStore {
   widgetDrop?: WidgetDrop;
-  addDrop?: { groupId: string; index?: number; cell?: Cell; positions?: Record<string, Cell> };
+  addDrop?: {
+    groupId: string;
+    index?: number;
+    cell?: Cell;
+    positions?: Record<string, Cell>;
+    compact?: boolean;
+  };
   editing: boolean;
   menu: { x: number; y: number; entries: MenuEntry[] } | null;
   modal: ModalState | null;
@@ -84,7 +92,8 @@ interface UIStore {
   openFolder: (id: string | null) => void;
   setSearchFocused: (v: boolean) => void;
   setDrag: (dragId: string | null, mergeTargetId?: string | null) => void;
-  toast: (message: string, action?: Toast['action']) => void;
+  /** ms：停留时间，默认有按钮时 5 秒，否则 2.6 秒 */
+  toast: (message: string, action?: Toast['action'], ms?: number) => void;
   dismissToast: (id: number) => void;
   toggleSelect: (id: string) => void;
   setSelected: (ids: string[]) => void;
@@ -119,10 +128,10 @@ export const useUI = create<UIStore>()((set, get) => ({
     const s = get();
     if (s.dragId !== dragId || s.mergeTargetId !== mergeTargetId) set({ dragId, mergeTargetId });
   },
-  toast: (message, action) => {
+  toast: (message, action, ms = action ? 5000 : 2600) => {
     const id = ++toastSeq;
     set((s) => ({ toasts: [...s.toasts.slice(-2), { id, message, action }] }));
-    setTimeout(() => get().dismissToast(id), action ? 5000 : 2600);
+    setTimeout(() => get().dismissToast(id), ms);
   },
   dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
   toggleSelect: (id) =>

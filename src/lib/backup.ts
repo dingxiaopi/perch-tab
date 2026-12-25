@@ -57,6 +57,7 @@ export function portableBackup(payload: Record<string, unknown>) {
     if (widgets) {
       delete widgets.rss;
       delete widgets.snippets;
+      delete widgets.offwork;
     }
     const charts = [state.hot, ...Object.values(state.hotByWidget ?? {})];
     for (const chart of charts)

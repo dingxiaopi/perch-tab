@@ -1,3 +1,4 @@
+import { isFree } from '@/lib/freeGrid';
 import { useState } from 'react';
 import { Check, Plus, Trash2 } from 'lucide-react';
 import { Button, IconButton, Switch } from '@/components/ui/controls';
@@ -133,7 +134,7 @@ export function Studio() {
   const group = useDesktop(activeGroup);
   const groups = useDesktop((s) => s.groups);
   const adaptive = useSettings((s) => s.adaptiveColor);
-  function patch(changes: Partial<Pick<Group, 'gradient' | 'positions' | 'free'>>) {
+  function patch(changes: Partial<Pick<Group, 'gradient' | 'positions' | 'compact' | 'free'>>) {
     useDesktop.getState().updateGroup(group.id, changes);
   }
   return (
@@ -167,12 +168,12 @@ export function Studio() {
             {t('studio.free')}
             <p className={hint}>{t('studio.freeHint')}</p>
           </div>
-          {group.free && group.positions && (
+          {isFree(group) && (group.positions || group.compact) && (
             <Button
               size="sm"
               onClick={() => {
                 useDesktop.getState().checkpoint();
-                patch({ positions: undefined });
+                patch({ free: true, positions: undefined, compact: undefined });
               }}
             >
               {t('studio.reset')}
@@ -180,7 +181,7 @@ export function Studio() {
           )}
           <Switch
             label={t('studio.free')}
-            checked={!!group.free}
+            checked={isFree(group)}
             onChange={(v) => patch({ free: v })}
           />
         </div>

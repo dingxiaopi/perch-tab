@@ -1,6 +1,13 @@
 import { describe, it, expect } from 'vitest';
 import { mergeItems, removeItem, tidyFolders } from './layout';
-import { arrange, gridColumns, moveSelection } from './freeGrid';
+import {
+  arrange,
+  currentAddCell,
+  currentCells,
+  gridColumns,
+  isFree,
+  moveSelection,
+} from './freeGrid';
 import { scheduledScene, validScene, type SceneRule } from './scenes';
 import { backgroundPalette, dominantHue } from './wallColor';
 import { sanitizeGroups } from './schema';
@@ -31,6 +38,51 @@ describe('free layout', () => {
       w: { row: 2, col: 0 },
     });
     expect(moved.w.col).toBe(1);
+  });
+  it('swaps same-size tiles and sends others to the nearest gap', () => {
+    const row = ['1', '2', '3', '4'].map((id) => ({ ...items[1]!, id }));
+    const base = arrange(row, 6);
+    const moved = arrange(row, 6, base, { id: '1', cell: { row: 0, col: 2 } });
+    expect(moved).toEqual({ ...base, 1: { row: 0, col: 2 }, 3: { row: 0, col: 0 } });
+    const cells = { a: { row: 4, col: 4 }, w: { row: 0, col: 0 } };
+    expect(arrange(items.slice(0, 2), 6, cells, { id: 'w', cell: { row: 4, col: 4 } }).a).toEqual({
+      row: 4,
+      col: 3,
+    });
+  });
+  it('is on by default, and stays off where it was switched off before', () => {
+    const positions = { a: { row: 0, col: 0 } };
+    expect(isFree({})).toBe(true);
+    expect(isFree({ positions })).toBe(false);
+    expect(isFree({ free: false })).toBe(false);
+    const [off, on] = sanitizeGroups([
+      { items: [], free: false },
+      {
+        items,
+        free: true,
+        positions,
+        compact: { b: { row: 1, col: 1 }, gone: { row: 0, col: 0 } },
+      },
+    ])!;
+    expect(off!.free).toBe(false);
+    expect(on).toMatchObject({ free: true, positions, compact: { b: { row: 1, col: 1 } } });
+    expect(on!.compact).not.toHaveProperty('gone');
+  });
+  it('freezes what is on screen, and keeps narrow windows separate', () => {
+    const group = { id: 'g', name: 'g', icon: 'House', items: items.slice(1) };
+    // 两个网站加「添加」，12 列里居中
+    expect(currentCells(group, 12, 12, true)).toEqual({
+      a: { row: 0, col: 4 },
+      b: { row: 0, col: 5 },
+    });
+    expect(currentAddCell(group, 12, 12, true)).toEqual({ row: 0, col: 6 });
+    const wide = { a: { row: 2, col: 9 }, b: { row: 0, col: 0 } };
+    const compact = { a: { row: 1, col: 1 }, b: { row: 0, col: 0 } };
+    const both = { ...group, positions: wide, compact };
+    expect(currentCells(both, 12, 12)).toEqual(wide);
+    expect(currentCells(both, 8, 12)).toEqual(compact);
+    const merged = mergeItems([both], 'b', 'a', 'folder').groups[0]!;
+    expect(merged.compact).toEqual({ folder: compact.a });
   });
   it('keeps a merged folder and its last remaining child in the target slot', () => {
     const cell = { row: 3, col: 5 };

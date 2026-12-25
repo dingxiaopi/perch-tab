@@ -22,23 +22,21 @@ test('模板新增独立分组，可以撤销，保留其他分组', async ({ pa
 
 test('自由拖放保留空位、适应窄屏、刷新持久化', async ({ page, errors }) => {
   await ready(page);
-  await studio(page);
-  await page.getByRole('switch', { name: '自由布局' }).click();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.waitForTimeout(800);
   const tile = page.locator('[data-tile-id="a"]');
   const box = (await tile.boundingBox())!;
   async function drag() {
     await page.mouse.move(box.x + 25, box.y + 25);
     await page.mouse.down();
-    await page.mouse.move(box.x + 25 + 94 * 8, box.y + 25 + 94 * 2, { steps: 12 });
+    await page.mouse.move(box.x + 25 + 94 * 4.5, box.y + 25 + 94 * 2, { steps: 12 });
     await page.mouse.up();
     await expect(tile).toHaveCSS('grid-row-start', '3');
     await expect(tile).toHaveCSS('grid-column-start', '9');
   }
   await drag();
   await page.keyboard.press('ControlOrMeta+z');
-  await expect(tile).toHaveCSS('grid-row-start', '1');
+  // 撤销后回到没拖过的状态，由浏览器自动排列
+  await expect(tile).toHaveCSS('grid-row-start', 'span 1');
   await page.waitForTimeout(500);
   await drag();
   await page.setViewportSize({ width: 800, height: 800 });
@@ -47,7 +45,7 @@ test('自由拖放保留空位、适应窄屏、刷新持久化', async ({ page,
   await expect(tile).toHaveCSS('grid-column-start', '9');
   await page.reload();
   await expect(tile).toHaveCSS('grid-row-start', '3');
-  await expect(page.locator('[data-tile-id="b"]')).toHaveCSS('grid-column-start', '2');
+  await expect(page.locator('[data-tile-id="b"]')).toHaveCSS('grid-column-start', '5');
   expect(errors).toEqual([]);
 });
 
@@ -108,10 +106,6 @@ test('跨过定时时间时延后到编辑结束再切换', async ({ page, error
 
 test('自由布局支持多选微调、整组撤销和边界保护', async ({ page, errors }) => {
   await ready(page);
-  await studio(page);
-  await page.getByRole('switch', { name: '自由布局' }).click();
-  await page.keyboard.press('Escape');
-  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.keyboard.press('Alt+e');
   const a = page.locator('[data-tile-id=a]');
   const c = page.locator('[data-tile-id=c]');
@@ -119,7 +113,8 @@ test('自由布局支持多选微调、整组撤销和边界保护', async ({ pa
   await c.click({ modifiers: ['Shift'] });
   await page.getByRole('button', { name: '下移一格' }).click();
   for (const x of [a, c]) await expect(x).toHaveCSS('grid-row-start', '2');
-  await page.keyboard.press('ArrowLeft');
+  // 一排网站居中显示，从第 4 列开始，第四次左移碰到边界
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowLeft');
   await expect(c).toHaveCSS('grid-column-start', '3');
   await page.keyboard.press('ArrowRight');
   await expect(a).toHaveCSS('grid-column-start', '2');

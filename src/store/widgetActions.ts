@@ -64,8 +64,24 @@ export function deleteTodos(id?: string) {
           if (ids.has(todo.id)) index = restored.findIndex((x) => x.id === todo.id);
           else if (removedIds.has(todo.id)) restored.splice(index, 0, todo);
         }
-        return { todos: restored };
+        return { todos: restored, doneLog: s.doneLog.filter((x) => !removedIds.has(x.id)) };
       }),
+  });
+}
+
+export function deleteStep(todoId: string, stepId: string) {
+  const { todos, updateSteps } = useData.getState();
+  const before = todos.find((x) => x.id === todoId)?.steps ?? [];
+  const index = before.findIndex((x) => x.id === stepId);
+  const step = before[index];
+  if (!step) return;
+  updateSteps(todoId, (steps) => steps.filter((x) => x.id !== stepId));
+  useUI.getState().toast(t('common.deleted', { name: step.text }), {
+    label: t('common.undo'),
+    run: () =>
+      updateSteps(todoId, (steps) =>
+        steps.some((x) => x.id === stepId) ? steps : steps.toSpliced(index, 0, step),
+      ),
   });
 }
 

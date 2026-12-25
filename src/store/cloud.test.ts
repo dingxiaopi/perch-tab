@@ -1,7 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { decodeChunks, encodeChunks, fingerprint, stableStringify } from '@/lib/syncCodec';
 import { readWidgetData } from '@/lib/widgetData';
-import { CloudSync, PUSH_DELAY, useCloud, type SyncArea } from './cloud';
+import {
+  CloudSync,
+  initCloudSync,
+  PUSH_DELAY,
+  setCloudSync,
+  useCloud,
+  type SyncArea,
+} from './cloud';
 import { useData } from './data';
 import { useDesktop } from './desktop';
 import { useSettings } from './settings';
@@ -386,6 +393,45 @@ describe('merging edits from two devices', () => {
     });
     await B((s) => s.reconcile());
     expect((await B(todos)).sort()).toEqual(['a', 'a1', 'b', 'b1']);
+  });
+
+  it('restores from the cloud when local data is damaged, and deletes nothing elsewhere', async () => {
+    const { area, A, B } = await pair();
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await A(async () => {
+      discardPendingWrites();
+      localStorage.setItem('lifetab:data', '{"version":1,"state":{"todos":[');
+      await useData.persist.rehydrate();
+      useData.setState({ todos: [todo('t1')], notes: {} }); // 启动时的默认内容
+      useCloud.setState({ enabled: true });
+      initCloudSync(area);
+      await vi.waitFor(() => expect(todos()).toEqual(['a', 'b']));
+      await setCloudSync(false, area);
+    });
+    await B((s) => s.reconcile());
+    expect(await B(todos)).toEqual(['a', 'b']);
+    localStorage.removeItem('lifetab:data');
+    await useData.persist.rehydrate();
+    log.mockRestore();
+  });
+
+  it('merges subtasks one by one when both devices change the same task', async () => {
+    const { A, B } = await pair();
+    const step = (id: string, done = false) => ({ id, text: id, done });
+    const set = (...steps: object[]) =>
+      useData.setState({ todos: [todo('a', { steps }) as never, todo('b')] });
+    await A((s) => (set(step('1'), step('2'), step('3')), s.reconcile()));
+    await B((s) => s.reconcile());
+    await A((s) => (set(step('1', true), step('2'), step('3'), step('from-a')), s.reconcile()));
+    await B((s) => (set(step('1'), step('3', true), step('from-b')), s.reconcile()));
+    await A((s) => s.reconcile());
+    const steps = () =>
+      useData
+        .getState()
+        .todos[0]!.steps!.map((x) => x.id + (x.done ? '+' : ''))
+        .sort();
+    expect(await B(steps)).toEqual(['1+', '3+', 'from-a', 'from-b']);
+    expect(await A(steps)).toEqual(await B(steps));
   });
 
   it('keeps both versions of a note edited on both devices', async () => {

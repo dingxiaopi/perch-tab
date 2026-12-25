@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { calendarUrl, expandIcs, parseIcs } from './ics';
 
 const cal = (...events: string[]) =>
@@ -28,6 +28,18 @@ describe('ics', () => {
     expect(range(text, [2026, 12, 1], [2026, 12, 31])).toEqual([
       { title: '周会, 第二次 B', day: '2026-12-16' },
     ]);
+  });
+
+  it('expands old repeats only around the visible days, still counting the earlier ones', () => {
+    const text = cal(
+      'UID:1\nDTSTART;TZID=America/New_York:20160104T090000\nRRULE:FREQ=DAILY;COUNT=4009\nSUMMARY:x',
+      'UID:2\nDTSTART;TZID=America/New_York:20160104T090000\nRRULE:FREQ=WEEKLY;UNTIL=20201231T000000Z\nSUMMARY:ended',
+    );
+    const format = vi.spyOn(Intl.DateTimeFormat.prototype, 'formatToParts');
+    // 第 4009 次是 2026-12-25
+    expect(days(text, [2026, 12, 23], [2026, 12, 31])).toEqual(['12-23', '12-24', '12-25']);
+    expect(format.mock.calls.length).toBeLessThan(40);
+    format.mockRestore();
   });
 
   it('converts time zones and follows daylight saving in repeats', () => {
