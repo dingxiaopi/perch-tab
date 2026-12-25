@@ -26,7 +26,7 @@ The p omnibox keyword is for explicit local lookup and quick task capture. It do
 
 ## Remote code
 
-No. All executable scripts are bundled. The extension retrieves public feeds (including AIHOT stories after the user adds the AI news widget), calendar data, image and video resources, and user-configured JSON data. Remote data is not executed as JavaScript or WebAssembly. The hosted web app is separate from the extension package.
+No. All executable scripts are bundled. The extension retrieves public feeds (including AIHOT stories for the AI news widget on the default home page), calendar data, image and video resources, and user-configured JSON data. Remote data is not executed as JavaScript or WebAssembly. The hosted web app is separate from the extension package.
 
 ## 审核测试说明 · Test instructions
 

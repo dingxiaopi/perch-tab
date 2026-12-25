@@ -488,7 +488,7 @@ test('自定义数据只请求指定主机，拒绝后不访问地址', async ({
   expect(requests).toEqual([]);
 });
 
-test('首页四个管理入口直接打开 Chrome 原生页面，无需读取书签、历史或扩展', async ({
+test('四个管理入口直接打开 Chrome 原生页面，无需读取书签、历史或扩展', async ({
   context,
   origin,
   worker,
@@ -498,6 +498,23 @@ test('首页四个管理入口直接打开 Chrome 原生页面，无需读取书
     expect(permissions).not.toContain(name);
   const tab = await context.newPage();
   await tab.goto(origin + '/newtab.html');
+  await tab.evaluate(() => {
+    const items = Object.entries({
+      扩展管理: 'extensions',
+      书签管理: 'bookmarks',
+      历史记录: 'history',
+      浏览器设置: 'settings',
+    }).map(([name, path]) => ({
+      id: path,
+      type: 'site',
+      name,
+      url: 'chrome://' + path + '/',
+      icon: { mode: 'auto' },
+    }));
+    const groups = [{ id: 'home', name: '主页', icon: 'House', items }];
+    localStorage['lifetab:desktop'] = JSON.stringify({ version: 1, state: { groups } });
+  });
+  await tab.reload();
   for (const [name, path] of Object.entries({
     扩展管理: 'extensions',
     书签管理: 'bookmarks',

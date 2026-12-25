@@ -107,7 +107,14 @@ export const useDesktop = create<DesktopStore>()(
         return id;
       },
       updateGroup: (id, patch) =>
-        set((s) => ({ groups: s.groups.map((g) => (g.id === id ? { ...g, ...patch } : g)) })),
+        set((s) => ({
+          groups: s.groups.map((g) =>
+            g.id === id
+              ? // 有了坐标就明确记下开关，与旧版「关闭后留下的坐标」区分
+                { ...g, ...((patch.positions || patch.compact) && { free: true }), ...patch }
+              : g,
+          ),
+        })),
       removeGroup: (id) => {
         const s = get();
         if (s.groups.length <= 1) return;

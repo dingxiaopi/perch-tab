@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { test, expect, ready } from './fixtures';
+import { test, expect, autoLayout, ready } from './fixtures';
 
 async function openPanel(page: Page, entry = '添加组件') {
   await ready(page);
@@ -244,6 +244,8 @@ test('命令面板打开批量添加，项目可全部选入并排除分组中�
 });
 
 test('拖动添加面板、双击居中，组件预览支持取消、按尺寸放置和撤销', async ({ page, errors }) => {
+  await ready(page);
+  await autoLayout(page);
   const d = await openPanel(page);
   const grip = d.getByTitle('拖动面板，双击居中');
   await grip.hover();
@@ -321,8 +323,9 @@ test('自由布局从添加按钮拖入，放置坐标与预览一致且刷新�
   expect(errors).toEqual([]);
 });
 
-test('桌面加号可调位置，支持刷新和点击打开菜单', async ({ page, errors }) => {
+test('自动排列时桌面加号可调位置，支持刷新和点击打开菜单', async ({ page, errors }) => {
   await ready(page);
+  await autoLayout(page);
   const grid = page.locator('[data-page=active] .desk-grid');
   const plus = grid.locator('.add-tile');
   await plus.hover();
@@ -411,8 +414,11 @@ test('自由布局把加号移到已有图标上时自动让位，坐标刷新�
   await expect(page.getByRole('menu')).toHaveCount(0);
   await page.reload();
   await expect(plus).toBeVisible();
-  await expect.poll(async () => Math.abs((await plus.boundingBox())!.x - box.x)).toBeLessThan(2);
-  expect((await first.boundingBox())!.x).toBeGreaterThan(box.x + 50);
+  // 奇数个图标居中时，固定到网格会偏移半格
+  await expect.poll(async () => Math.abs((await plus.boundingBox())!.x - box.x)).toBeLessThan(48);
+  await expect
+    .poll(async () => Math.abs((await first.boundingBox())!.x - (await plus.boundingBox())!.x))
+    .toBeGreaterThan(50);
   expect(errors).toEqual([]);
 });
 

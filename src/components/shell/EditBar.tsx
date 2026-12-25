@@ -1,3 +1,4 @@
+import { useSettings } from '@/store/settings';
 /**
  * 编辑模式底栏 + 框选。
  *  - 未选中：添加网站 / 添加组件 / 完成
@@ -6,7 +7,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, m as motion } from 'motion/react';
-import { moveSelection } from '@/lib/freeGrid';
+import { cellsPatch, currentCells, isFree, moveSelection } from '@/lib/freeGrid';
 import {
   ArrowLeft,
   ArrowRight,
@@ -96,7 +97,7 @@ export function EditBar() {
 }
 
 function SelectionActions({ count }: { count: number }) {
-  const free = useDesktop((s) => !!activeGroup(s).free);
+  const free = useDesktop((s) => isFree(activeGroup(s)));
   const moveBtn = useRef<HTMLButtonElement>(null);
 
   const ids = () => useUI.getState().selected;
@@ -280,15 +281,23 @@ export function nudgeSelection(key: string) {
   if (!d || !ui.selected.length || ui.dragId || ui.marquee || ui.standby) return false;
   const desk = useDesktop.getState();
   const group = activeGroup(desk);
-  if (!group.free) return false;
+  if (!isFree(group)) return false;
   const grid = document.querySelector<HTMLElement>('[data-page=active] [data-free-cols]');
   const columns = Number(grid?.dataset.freeCols);
   if (!columns) return false;
-  const positions = moveSelection(group.items, columns, group.positions, ui.selected, d.dx, d.dy);
+  const { maxCols, showAddTile } = useSettings.getState();
+  const positions = moveSelection(
+    group.items,
+    columns,
+    currentCells(group, columns, maxCols, showAddTile),
+    ui.selected,
+    d.dx,
+    d.dy,
+  );
   if (!positions) ui.toast(t('edit.edge'));
   else {
     desk.checkpoint();
-    desk.updateGroup(group.id, { positions });
+    desk.updateGroup(group.id, cellsPatch(positions, columns < maxCols));
     requestAnimationFrame(() =>
       grid
         ?.querySelector('.tile-selected')

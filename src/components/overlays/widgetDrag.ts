@@ -1,7 +1,8 @@
 import { flushSync } from 'react-dom';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { freeGridTarget } from '@/components/shell/drag';
-import { arrange } from '@/lib/freeGrid';
+import { arrange, currentCells, isFree } from '@/lib/freeGrid';
+import { useSettings } from '@/store/settings';
 import { activeGroup, useDesktop } from '@/store/desktop';
 import type { Group, WidgetItem } from '@/store/types';
 import { useUI, type WidgetDrop } from '@/store/ui';
@@ -17,17 +18,19 @@ function placement(
   if (!grid) return;
   const previous = useUI.getState().widgetDrop;
   const { items, id: groupId } = group;
-  if (group.free) {
+  if (isFree(group)) {
     const target = freeGridTarget(grid, item.size, x, y);
     if (!target) return;
     const { columns, col, row } = target;
     const cell = previous?.positions?.[item.id];
     if (cell?.col === col && cell.row === row) return previous;
-    const positions = arrange([...items, item], columns, arrange(items, columns, group.positions), {
+    const { maxCols, showAddTile } = useSettings.getState();
+    const base = currentCells(group, columns, maxCols, showAddTile);
+    const positions = arrange([...items, item], columns, base, {
       id: item.id,
       cell: { col, row },
     });
-    return { groupId, item, index: items.length, positions };
+    return { groupId, item, index: items.length, positions, compact: columns < maxCols };
   }
 
   const hit = document.elementFromPoint(x, y);

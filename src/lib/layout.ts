@@ -70,11 +70,16 @@ function mapFolder(
 
 // 文件夹合并和解散时，新条目继承原坐标；删除时一并释放位置。
 function transferCell(group: Group, from: string, to?: string): Group {
-  if (!group.positions || !Object.hasOwn(group.positions, from)) return group;
-  const positions = { ...group.positions };
-  if (to) positions[to] = positions[from];
-  delete positions[from];
-  return { ...group, positions };
+  let next = group;
+  for (const key of ['positions', 'compact'] as const) {
+    const saved = group[key];
+    if (!saved || !Object.hasOwn(saved, from)) continue;
+    const cells = { ...saved };
+    if (to) cells[to] = cells[from]!;
+    delete cells[from];
+    next = { ...next, [key]: cells };
+  }
+  return next;
 }
 
 /** 从任意位置移除，返回新树和被移除的条目 */

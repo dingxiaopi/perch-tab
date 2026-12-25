@@ -41,7 +41,7 @@ export function defaultGroups(): Group[] {
   return getLang() === 'zh' ? zhGroups() : enGroups();
 }
 
-// 网址导航和默认布局共用分区，旧桌面可按需补齐缺少的入口。
+// 网址导航的「首页常用」，可按需补齐缺少的入口。默认主页取其中一部分。
 export function homeShortcuts(lang = getLang()) {
   const zh = lang === 'zh';
   return {
@@ -56,8 +56,8 @@ export function homeShortcuts(lang = getLang()) {
   };
 }
 
-/** 默认 12 列。信息卡片占上两行，一言下接在左侧，右侧为两排网站。
- * 保持普通自动布局，让用户可以直接拖动，窄窗口也能自动换行。
+/** 默认 12 列，按负责人的桌面排列：天气、日历、热搜和 AI 资讯，GitHub 与一言，四张小卡，右侧是常用网站。
+ * 这里只给顺序，由网格自动排布，窄窗口能换行。用户拖动后才固定位置。
  */
 function homeGroup(lang: 'zh' | 'en'): Group {
   const zh = lang === 'zh';
@@ -70,31 +70,23 @@ function homeGroup(lang: 'zh' | 'en'): Group {
       w(onlineWeather ? 'weather' : 'pomodoro', '2x2'),
       w('calendar', '2x2'),
       w('hot', '4x2'),
-      w('offwork', '2x2'),
-      // 这张节假日卡使用中国大陆的调休安排。
-      w(zh ? 'holiday' : 'todo', '2x2'),
+      w('ai-news', '4x2'),
+      w('trending', '4x2'),
       w('quote', '4x2'),
-      ...sites(
-        ...(zh
-          ? ['DeepSeek', 'Claude', 'ChatGPT', 'WorkBuddy', 'Kimi', 'GitHub', '哔哩哔哩', '抖音']
-          : [...shortcuts.social, ...shortcuts.work]),
-      ),
-      ...sites(
-        ...(zh
-          ? ['小红书', '知乎', '淘宝', '京东', '网易云音乐']
-          : [...shortcuts.daily, ...shortcuts.media]),
-      ),
+      ...sites(...(zh ? ['哔哩哔哩', '知乎', '小红书', 'YouTube'] : shortcuts.social)),
+      ...sites(...shortcuts.work),
+      w('todo', '2x2'),
+      w('progress', '2x2'),
+      w('fx', '2x2'),
+      // 节假日卡使用中国大陆的调休安排。
+      w(zh ? 'holiday' : 'offwork', '2x2'),
       folder(
         t('defaults.folder.tools'),
         zh
           ? ['Notion', '飞书', '腾讯文档', '百度网盘', 'QQ 邮箱', 'DeepL']
           : ['Notion', 'Google Drive', 'Trello', 'DeepL', 'Figma'],
       ),
-      ...sites(
-        ...(zh ? ['豆包', '通义', '微博', 'YouTube', '微信读书'] : shortcuts.more),
-        ...shortcuts.browser,
-      ),
-      // 「添加」跟在浏览器入口后面，其余列留空。
+      ...sites(...(zh ? ['淘宝', '网易云音乐'] : ['Spotify', 'Amazon'])),
     ],
   };
 }

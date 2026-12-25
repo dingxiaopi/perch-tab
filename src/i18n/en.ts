@@ -78,7 +78,7 @@ export const en: Messages = {
   'studio.current': 'Current group',
   'studio.free': 'Free layout',
   'studio.freeHint':
-    'Drop tiles into empty spaces. In edit mode use arrow keys to move selected tiles together. Turn off for automatic layout.',
+    'On by default: tiles stay where you drop them. In edit mode, move selected tiles together with the arrow keys. Turn it off to arrange tiles automatically.',
   'studio.reset': 'Close gaps',
   'studio.global': 'Use global',
   'studio.wall': 'Group wallpaper',

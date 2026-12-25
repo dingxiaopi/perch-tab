@@ -74,7 +74,8 @@ export const zh = {
   'studio.create': '添加「{name}」分组',
   'studio.current': '当前分组',
   'studio.free': '自由布局',
-  'studio.freeHint': '拖到空白处留出间隔。编辑时可用方向键一起移动选中项，关闭后恢复自动排列。',
+  'studio.freeHint':
+    '默认开启，图标拖到哪里就留在哪里。编辑时可用方向键一起移动选中项，关闭后恢复自动排列。',
   'studio.reset': '整理空位',
   'studio.global': '跟随全局',
   'studio.wall': '分组壁纸',

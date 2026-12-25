@@ -54,11 +54,19 @@ export interface WidgetDrop {
   item: WidgetItem;
   index: number;
   positions?: Record<string, Cell>;
+  /** 坐标属于窄窗口布局 */
+  compact?: boolean;
 }
 
 interface UIStore {
   widgetDrop?: WidgetDrop;
-  addDrop?: { groupId: string; index?: number; cell?: Cell; positions?: Record<string, Cell> };
+  addDrop?: {
+    groupId: string;
+    index?: number;
+    cell?: Cell;
+    positions?: Record<string, Cell>;
+    compact?: boolean;
+  };
   editing: boolean;
   menu: { x: number; y: number; entries: MenuEntry[] } | null;
   modal: ModalState | null;
