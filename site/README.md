@@ -2,7 +2,7 @@
 
 在仓库根目录执行 `npm run build:site`，再执行 `npm run preview:site`，访问 [本地官网](http://localhost:3020/)。修改源码后重新构建即可。需要先按仓库 README 安装依赖。
 
-这个构建目标会重新打包当前工作区的 Chrome 扩展，并在 `dist-site/` 中生成内部官网、`app/` 网页版及下载 ZIP。扩展文件名和官网展示的版本自动读取根目录的 `package.json`。桌面预览使用示例数据截图，更新产品界面后可在 `site/images/` 替换。官网插画也用于生成商店宣传图。
+这个构建目标会重新打包当前工作区的 Chrome 扩展，并在 `dist-site/` 中生成内部官网、`app/` 网页版及下载 ZIP。扩展文件名和官网展示的版本自动读取根目录的 `package.json`。桌面预览使用示例数据截图，更新产品界面后运行 `npm run store:assets` 重拍 `site/images/`。官网插画也用于生成商店宣传图。
 
 原有的 `npm run build:web` 和 GitHub Pages 工作流仍然仅生成新标签页应用。安装指南和隐私说明可用 `/#install`、`/#privacy` 打开。不同源的网页版数据各自保存。
 

@@ -49,7 +49,7 @@
 | 扩展调试 | `npm run dev:ext`，或 `npm run build` 后加载 `.output/chrome-mv3/` | [扩展配置](../wxt.config.ts) · [后台](../src/entrypoints/background.ts) · [扩展测试](../e2e/extension.spec.ts) |
 | 内部官网 | `npm run build:site` 后执行 `npm run preview:site`，默认 [3020](http://localhost:3020/) | `dist-site/` 含测试 ZIP 和 `app/`，用于内部试装 |
 | 公开官网 | `npm run build:public`，预览见上文 | 仅部署 `dist-public/`。现有 [Pages 工作流](../.github/workflows/pages.yml) 只部署独立网页版 `dist-web/` |
-| 生成商店素材 | `npm run store:assets` | 从隔离的 Chromium 生成中英文演示图，手动查看字体、动效、组件加载和敏感信息。官网预览图另在 `site/images/` |
+| 生成商店素材 | `npm run store:assets` | 从隔离的 Chromium 生成中英文演示图，同时更新 `site/images/` 里的官网预览图。手动查看字体、动效、组件加载和敏感信息 |
 | 完整候选版 | `npm run release:chrome` | 本地检查、测试、双站构建、打包及静态预检。不会提交商店。同版本重跑会刷新候选文件，已送审版本先归档 |
 
 ## 发布与兼容性决策
@@ -446,8 +446,9 @@
 - 按[素材核验报告](ASSET-AUDIT-0.9.11.md)调整：热搜默认直达各平台，不再请求 UAPI，自建服务仍可在卡片内显示。GitHub 新星改用官方搜索接口。移除部分品牌标志，补上拼音字表许可。
 - 合并后默认首页的热搜卡片显示平台入口，GitHub 卡片显示新仓库和累计星标，两者都沿用 PR #18 的位置和四条布局。
 - 两条仍按旧榜单写的浏览器测试改为适配平台入口和自建服务。
-- **待确认**：热搜不再显示标题，与负责人 12-25 截图中的首页不同。合并到 main 会自动上线，合并前请负责人确认。
-- **待处理**：AIHOT 书面授权仍未取得，扩展提交商店前必须解决。官网和商店截图拍摄于新首页之前，送审前需重拍。
+- 负责人已确认热搜改为平台入口，并要求更新截图、合并部署。
+- **待处理**：AIHOT 书面授权仍未取得，扩展提交商店前必须解决。
+- 官网 6 张预览图和商店中英文截图已按新首页重拍，AI 资讯、仓库和汇率均为虚构的演示数据。`npm run store:assets` 现在一并生成官网的高清图。
 
 ### 以后如何接续
 

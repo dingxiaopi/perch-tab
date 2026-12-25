@@ -39,16 +39,54 @@ async function feed(route) {
   if (url.startsWith('https://api.github.com/search/repositories?'))
     return route.fulfill({
       json: {
-        items: ['example/field-notes', 'example/sky', 'example/timer'].map((full_name, i) => ({
-          full_name,
-          language: 'TypeScript',
-          stargazers_count: [468, 317, 192][i],
+        items: ['example/field-notes', 'example/sky', 'example/timer', 'example/reader'].map(
+          (full_name, i) => ({
+            full_name,
+            language: 'TypeScript',
+            stargazers_count: [468, 317, 192, 154][i],
+          }),
+        ),
+      },
+    });
+  if (url.startsWith('https://api.frankfurter.dev/'))
+    return route.fulfill({
+      json: {
+        base: new URL(url).searchParams.get('base'),
+        date: '2026-04-17',
+        rates: { CNY: 7, EUR: 0.9, JPY: 150, HKD: 7.8, GBP: 0.8, USD: 1 },
+      },
+    });
+  // 虚构的示例，不使用真实报道
+  if (url.startsWith('https://aihot.news/')) {
+    const zh = url.includes('lang=zh');
+    const titles = zh
+      ? [
+          '示例：小模型在笔记本上离线整理会议纪要',
+          '示例：开源语音工具新增多语言字幕',
+          '示例：用一周时间搭建个人知识库',
+          '示例：图像模型的提示词入门指南',
+        ]
+      : [
+          'Demo: small models take meeting notes offline',
+          'Demo: open speech tool adds live captions',
+          'Demo: build a personal wiki in one week',
+          'Demo: a beginner guide to image prompts',
+        ];
+    return route.fulfill({
+      json: {
+        items: titles.map((title, i) => ({
+          title,
+          links: { story: 'https://example.org/story/' + i },
+          source: { name: zh ? '示例来源' : 'Demo source' },
+          publishedAt: new Date(Date.parse(date) - (i * 2 + 1) * 3600000).toISOString(),
         })),
       },
     });
+  }
   return route.abort();
 }
-async function desktop(language) {
+// site 为 true 时拍官网用的高清图，其余为商店要求的 1280 × 800
+async function desktop(language, site = false) {
   const dir = join(out, language);
   await mkdir(dir, { recursive: true });
   const zh = language === 'zh_CN';
@@ -57,7 +95,8 @@ async function desktop(language) {
     channel: 'chromium',
     locale,
     timezoneId: 'Asia/Shanghai',
-    viewport: { width: 1280, height: 800 },
+    viewport: site ? { width: 1440, height: 765 } : { width: 1280, height: 800 },
+    deviceScaleFactor: site ? 1.6 : 1,
     args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, `--lang=${locale}`],
   });
   try {
@@ -65,7 +104,9 @@ async function desktop(language) {
     const url = 'chrome-extension://' + new URL(worker.url()).host + '/newtab.html';
     await ctx.clock.install({ time: new Date(date) });
     await ctx.route(/^https?:/, feed);
-    for (const [index, mode] of ['home', 'widgets', 'work', 'search', 'minimal'].entries()) {
+    const modes = ['home', 'widgets', 'work', 'search', 'minimal'];
+    if (site) modes.push('focus');
+    for (const [index, mode] of modes.entries()) {
       const p = await ctx.newPage();
       p.setDefaultTimeout(7000);
       p.on('pageerror', (error) => console.log(error.message));
@@ -109,9 +150,14 @@ async function desktop(language) {
       await p.bringToFront();
       await p.locator('.search-bar').waitFor();
       await p.waitForTimeout(850);
-      if (mode === 'work') {
+      if (mode === 'work' || mode === 'focus') {
         await p.keyboard.press('Alt+ArrowDown');
         await p.waitForSelector('[data-page=active] .pomo-card');
+        if (mode === 'focus') {
+          await p.waitForTimeout(500);
+          await p.locator('[data-page=active] .pomo-card').click({ position: { x: 12, y: 12 } });
+          await p.getByRole('dialog').first().waitFor();
+        }
       } else if (mode === 'widgets') {
         await p.locator('[data-page=active] .add-tile').click();
         await p.getByRole('menuitem', { name: zh ? '添加组件' : 'Add widget' }).click();
@@ -125,24 +171,40 @@ async function desktop(language) {
       if (mode === 'widgets' || mode === 'search') await p.getByRole('dialog').first().waitFor();
       if (mode === 'work') await p.waitForSelector('[data-page=active] .pomo-card');
       await p.waitForFunction(() => !!globalThis.localStorage.getItem('lifetab:snapshot'));
-      await p.screenshot({ animations: 'disabled', path: join(dir, `0${index + 1}-${mode}.png`) });
-      if (zh && (mode === 'home' || mode === 'work')) {
-        await p.setViewportSize({ width: 1280, height: 680 });
-        await p.waitForTimeout(550);
-        const session = await ctx.newCDPSession(p);
-        const { data } = await session.send('Page.captureScreenshot', {
-          format: 'webp',
-          quality: 94,
+      if (site) {
+        const dialog = ['widgets', 'search', 'focus'].includes(mode);
+        const target = dialog ? p.getByRole('dialog').first() : p;
+        await saveWebp(ctx, await target.screenshot({ animations: 'disabled' }), mode);
+      } else
+        await p.screenshot({
+          animations: 'disabled',
+          path: join(dir, `0${index + 1}-${mode}.png`),
         });
-        await writeFile(join('site/images', mode + '.webp'), Buffer.from(data, 'base64'));
-        await session.detach();
-      }
       await p.close();
       console.log(language, mode);
     }
   } finally {
     await ctx.close();
   }
+}
+/** 用浏览器自带的编码器转成 WebP，不增加依赖 */
+async function saveWebp(ctx, png, name) {
+  const p = await ctx.newPage();
+  const data = await p.evaluate(
+    async (src) => {
+      const img = new globalThis.Image();
+      img.src = src;
+      await img.decode();
+      const canvas = globalThis.document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      canvas.getContext('2d').drawImage(img, 0, 0);
+      return canvas.toDataURL('image/webp', 0.9);
+    },
+    'data:image/png;base64,' + png.toString('base64'),
+  );
+  await writeFile(join('site/images', name + '.webp'), Buffer.from(data.split(',')[1], 'base64'));
+  await p.close();
 }
 async function branding() {
   const browser = await chromium.launch();
@@ -176,6 +238,7 @@ try {
   });
   await branding();
   for (const lang of ['zh_CN', 'en']) await desktop(lang);
+  await desktop('zh_CN', true);
 } finally {
   await rm(temp, { recursive: true, force: true });
 }
