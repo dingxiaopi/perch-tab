@@ -1,15 +1,9 @@
 import { ConnectSource } from '@/components/ui/ConnectSource';
 import { HotTabs } from '../HotTabs';
+import { HotVisit } from '../HotVisit';
 /** 热搜榜详情：完整榜单、选择显示的榜单、可选的 DailyHotApi 实例。 */
 import { useState } from 'react';
-import {
-  ArrowUpRight,
-  ChevronUp,
-  ChevronDown,
-  RefreshCw,
-  Search,
-  SlidersHorizontal,
-} from 'lucide-react';
+import { ChevronUp, ChevronDown, RefreshCw, Search, SlidersHorizontal } from 'lucide-react';
 import { Button, Switch, TextInput } from '@/components/ui/controls';
 import { t } from '@/i18n';
 import { useFeedChoice } from '@/lib/feed';
@@ -183,39 +177,8 @@ export default function HotPanel({ id }: PanelProps) {
           </a>
         </p>
       </aside>
-      {cfg.api ? (
-        <FullList manage={manage} id={current} api={cfg.api} />
-      ) : (
-        <Destination id={current} manage={manage} />
-      )}
+      <FullList manage={manage} id={current} api={cfg.api} />
     </div>
-  );
-}
-
-function Destination({ id, manage }: { id: string; manage: boolean }) {
-  const source = hotSource(id)!;
-  const newTab = useSettings((s) => s.openInNewTab);
-  return (
-    <section
-      className={cn(
-        'flex flex-col items-center justify-center gap-3 rounded-2xl bg-soft px-3 py-10 text-center',
-        manage && 'max-md:hidden',
-      )}
-    >
-      <span className="flex items-center gap-2 text-sm text-muted">
-        <span className="size-2 rounded-full" style={{ background: source.color }} />
-        {new URL(source.url).hostname}
-      </span>
-      <a
-        href={source.url}
-        target={newTab ? '_blank' : undefined}
-        rel="noopener noreferrer"
-        className="flex items-center gap-1.5 rounded-full bg-accent-soft px-4 py-2 text-sm font-semibold text-accent hover:underline"
-      >
-        {t('hot.visit', { name: hotName(source) })}
-        <ArrowUpRight size={16} />
-      </a>
-    </section>
   );
 }
 
@@ -227,7 +190,18 @@ function FullList({ id, api, manage }: { id: string; api: string; manage: boolea
     ?.map((item, rank) => ({ item, rank }))
     .filter(({ item }) => item.title.toLowerCase().includes(term));
   const newTab = useSettings((s) => s.openInNewTab);
-  if (connect) return <ConnectSource url={connect} onConnect={reload} />;
+  if (connect)
+    return (
+      <section
+        className={cn(
+          'flex flex-col items-center justify-center gap-3 py-10',
+          manage && 'max-md:hidden',
+        )}
+      >
+        <ConnectSource url={connect} onConnect={reload} />
+        <HotVisit id={id} />
+      </section>
+    );
   return (
     <section
       className={cn(
@@ -239,6 +213,16 @@ function FullList({ id, api, manage }: { id: string; api: string; manage: boolea
         <div className="flex shrink-0 items-baseline gap-2 px-1">
           <strong className="hidden text-sm md:inline">{hotName(hotSource(id)!)}</strong>
           <span className="text-xs text-muted">{t('hot.top', { n: matches?.length ?? 0 })}</span>
+          {!api && !hotSource(id)?.direct && (
+            <a
+              href="https://uapis.cn/"
+              target="_blank"
+              rel="noreferrer"
+              className="text-xs text-muted hover:text-accent"
+            >
+              UAPI
+            </a>
+          )}
         </div>
         <label className="ml-auto flex h-8 min-w-0 max-w-52 flex-1 items-center gap-1.5 rounded-lg bg-field px-2 text-muted focus-within:ring-2 focus-within:ring-accent/40">
           <Search size={14} className="shrink-0" />
@@ -266,9 +250,16 @@ function FullList({ id, api, manage }: { id: string; api: string; manage: boolea
         </p>
       )}
       {!matches ? (
-        <p className="py-16 text-center text-[13px] text-muted">
-          {error ? t('hot.failed') : <RefreshCw size={18} className="mx-auto animate-spin" />}
-        </p>
+        <div className="flex flex-col items-center gap-3 py-16 text-[13px] text-muted">
+          {error ? (
+            <>
+              {t('hot.failed')}
+              <HotVisit id={id} />
+            </>
+          ) : (
+            <RefreshCw size={18} className="animate-spin" />
+          )}
+        </div>
       ) : (
         <ol
           key={id + ':' + term}

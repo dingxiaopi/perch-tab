@@ -29,6 +29,7 @@ export const en: Messages = {
   'backup.unlockFailed': 'Check the password and backup file and try again',
   'backup.lockFailed': 'Encryption failed. Try again.',
   'set.licenses': 'Licenses and data sources',
+  'access.charts': 'Load charts from uapis.cn',
   'app.name': 'Perch',
   'project.title': 'Pick up where you left off',
   'project.short': 'Projects',
@@ -373,6 +374,8 @@ export const en: Messages = {
   'add.demoTodo1': 'Review reading notes',
   'add.demoTodo2': 'Book train tickets',
   'add.demoTodo3': 'Morning walk',
+  'add.demoTrends':
+    'City walks,Meteor showers,Music festival,Mountain trails,Book picks,Outdoor photos,Coffee shops,Book clubs,Park rides,Illustration show',
   'site.edit': 'Edit icon',
   'site.add': 'Add icon',
   'site.tab.custom': 'Custom',
@@ -855,7 +858,7 @@ export const en: Messages = {
     'Data stays local by default. Browser sync and backup exports are optional.',
   'set.thirdParty': 'Third-party services used',
   'set.thirdParty.desc':
-    '{weather}Rates, rising repositories and online images use Frankfurter, GitHub and image providers. AI news comes from AIHOT. Trending shortcuts open the sites you select. Subscriptions contact the URLs you specify. The web app offers optional Baidu suggestions. The extension uses browser search and local favicons.',
+    '{weather}Rates, trending lists and online images use Frankfurter, UAPI, GitHub, Hacker News (Algolia) and image providers. AI news comes from AIHOT. Subscriptions contact the URLs you specify. The web app offers optional Baidu suggestions. The extension uses browser search and local favicons.',
   'set.customColor': 'Custom color',
 
   'storage.full':
@@ -979,7 +982,7 @@ export const en: Messages = {
   'world.search': 'Search cities',
   // 热搜榜
   'widget.hot.name': 'Trending',
-  'widget.hot.desc': 'Open popular sites directly or connect your own feed',
+  'widget.hot.desc': 'Trending lists: Hacker News, GitHub, Weibo, Zhihu and more',
   'reading.rename': 'Rename',
   'reading.title': 'Read later',
   'reading.desc': 'Save web pages, trends and repositories to read later',
@@ -1020,7 +1023,7 @@ export const en: Messages = {
   'hot.failed': 'Could not load',
   'hot.api': 'DailyHotApi instance (optional)',
   'hot.apiDescWeb':
-    'Shortcuts open each site. To read lists here, connect a server you have permission to use. Its URL stays local. Supports',
+    'UAPI provides Chinese charts. Hacker News and GitHub connect directly. You can use your own server instead. Its URL stays local. Supports',
   'feed.cached': 'Refresh failed · cached',
   'hot.visit': 'Visit {name}',
   'trending.short': 'Rising',

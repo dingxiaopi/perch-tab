@@ -1,6 +1,8 @@
-import { fetchSource, useNeedsAccess } from './siteAccess';
+/** 中文榜单默认读取 UAPI，Hacker News 和 GitHub 直连。自选 DailyHotApi 实例优先。 */
+import { chartsOrigin, fetchSource, useNeedsAccess } from './siteAccess';
 import { getLang } from '@/i18n';
 import { useFeed } from './feed';
+import { parseRepositories, repositoryQuery } from './trending';
 import { hashString } from './utils';
 
 export interface HotItem {
@@ -15,8 +17,19 @@ export interface HotSource {
   id: string;
   name: { zh: string; en: string };
   color: string;
+  /** 平台自己的榜单页，未连接或加载失败时使用 */
   url: string;
+  /** 开放跨域的接口，未提供时使用 UAPI */
+  direct?: (signal: AbortSignal) => Promise<HotItem[]>;
 }
+
+const json = async <T>(url: string, signal: AbortSignal, source?: string): Promise<T> => {
+  const res = source
+    ? await fetchSource(url, signal, source)
+    : await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+  if (!res.ok) throw new Error(String(res.status));
+  return (await res.json()) as T;
+};
 
 const num = (v: unknown) => {
   const n = typeof v === 'number' ? v : parseFloat(String(v ?? ''));
@@ -89,35 +102,98 @@ export const HOT_SOURCES: HotSource[] = [
     url: 'https://news.ycombinator.com/',
     name: { zh: 'Hacker News', en: 'Hacker News' },
     color: '#ff6600',
+    // Algolia 的 HN 搜索接口：一次请求拿到首页，支持 CORS（网页版也能直连）
+    direct: async (signal) => {
+      const d = await json<{
+        hits: Array<{ title: string; url?: string; objectID: string; points?: number }>;
+      }>('https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=40', signal);
+      return d.hits.map((v) => ({
+        title: v.title,
+        url: v.url || `https://news.ycombinator.com/item?id=${v.objectID}`,
+        hot: v.points,
+      }));
+    },
   },
   {
     id: 'github',
     url: 'https://github.com/trending',
-    name: { zh: 'GitHub 趋势', en: 'GitHub Trending' },
+    name: { zh: 'GitHub 新星', en: 'GitHub rising' },
     color: '#24292f',
+    // 近 7 天创建、累计星标最多的仓库，与 GitHub 新星组件同一口径
+    direct: async (signal) =>
+      parseRepositories(
+        await json(
+          'https://api.github.com/search/repositories?' + repositoryQuery('weekly', Date.now()),
+          signal,
+        ),
+      ).map((r) => ({
+        title: r.full_name,
+        url: 'https://github.com/' + r.full_name,
+        hot: r.stars,
+      })),
   },
 ];
 
 export const hotSource = (id: string) => HOT_SOURCES.find((s) => s.id === id);
 export const hotName = (s: HotSource) => (getLang() === 'zh' ? s.name.zh : s.name.en);
 
-// Only mounted when the user configured a DailyHotApi instance.
+type Board = {
+  type: string;
+  list?: Array<{ title: string; url: string; hot_value?: string; extra?: { info?: string[] } }>;
+};
+
+export function parseBoard(d: Board, id: string): HotItem[] {
+  if (d.type !== id) throw new Error('Board mismatch');
+  return (d.list ?? []).map((v) => {
+    const value = v.hot_value || v.extra?.info?.[0] || '';
+    const match = /^(?:热度[:：]\s*)?([\d.]+)\s*(万|亿)?\s*(?:播放|热度)?$/.exec(value);
+    return {
+      title: v.title,
+      url: v.url,
+      hot: match
+        ? Number(match[1]) * (match[2] === '万' ? 10000 : match[2] === '亿' ? 1e8 : 1)
+        : undefined,
+    };
+  });
+}
+
+/** 通过 DailyHotApi 实例取数 */
+async function viaApi(base: string, id: string, signal: AbortSignal): Promise<HotItem[]> {
+  const d = await json<{ data?: Array<{ title: string; url: string; hot?: number | string }> }>(
+    `${base.replace(/\/+$/, '')}/${id}`,
+    signal,
+    base,
+  );
+  return (d.data ?? []).map(({ title, url, hot }) => ({ title, url, hot: num(hot) }));
+}
+
 export function useHotList(id: string, api: string) {
-  const blocked = useNeedsAccess(api);
-  const result = useFeed('lifetab:hot:custom-' + hashString(api) + ':' + id, async (signal) => {
-    if (!hotSource(id) || !api) throw new Error('Unknown board');
-    const res = await fetchSource(api.replace(/\/+$/, '') + '/' + id, signal, api);
-    if (!res.ok) throw new Error(String(res.status));
-    const d: { data?: Array<{ title: string; url: string; hot?: number | string }> } =
-      await res.json();
-    const clean = (d.data ?? [])
-      .map(({ title, url, hot }) => ({ title, url, hot: num(hot) }))
+  const source = hotSource(id);
+  const direct = source?.direct;
+  const host = api || (direct ? '' : chartsOrigin);
+  const blocked = useNeedsAccess(host);
+  const provider = api ? 'custom-' + hashString(api) : direct ? 'direct' : 'uapi';
+  const result = useFeed('lifetab:hot:' + provider + ':' + id, async (signal) => {
+    if (!source) throw new Error('Unknown board');
+    const list = api
+      ? await viaApi(api, id, signal)
+      : direct
+        ? await direct(signal)
+        : parseBoard(
+            await json<Board>(
+              'https://uapis.cn/api/v1/misc/hotboard?type=' + id,
+              signal,
+              chartsOrigin,
+            ),
+            id,
+          );
+    const clean = list
       .filter((x) => typeof x.title === 'string' && x.title.trim() && /^https?:\/\//i.test(x.url))
       .slice(0, 50);
     if (!clean.length) throw new Error('Empty board');
     return clean;
   });
-  return { ...result, items: result.data, connect: blocked ? api : '' };
+  return { ...result, items: result.data, connect: blocked ? host : '' };
 }
 
 /** 1234567 → 123.5万 / 1.2M */

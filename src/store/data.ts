@@ -84,7 +84,7 @@ export interface OffWork {
 export interface HotConfig {
   /** 显示为页签的榜单（DailyHotApi 路由名） */
   sources: string[];
-  /** 自部署的 DailyHotApi 实例地址；为空时插件版直连各站 */
+  /** 自部署的 DailyHotApi 实例地址；为空时用默认来源 */
   api: string;
 }
 

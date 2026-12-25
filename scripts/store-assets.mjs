@@ -1,5 +1,6 @@
 // 从隔离的 Chromium 配置和实际的 MV3 构建截图，所有联网组件只读演示数据。
 import { chromium } from '@playwright/test';
+import { createHash } from 'node:crypto';
 import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -8,9 +9,12 @@ const out = resolve('store/assets');
 const temp = await mkdtemp(join(tmpdir(), 'perch-store-'));
 const ext = join(temp, 'extension');
 const date = '2026-04-18T10:24:00+08:00';
+// 演示用户已连接中文榜单后的样子，键名与 src/lib/siteAccess.ts 一致
+const charts = 'https://uapis.cn/';
+const approved =
+  'lifetab:approved:' + charts + '*:' + createHash('sha256').update(charts).digest('base64');
 async function feed(route) {
   const url = route.request().url();
-
   if (url.includes('api.met.no/'))
     return route.fulfill({
       json: {
@@ -34,6 +38,33 @@ async function feed(route) {
             },
           })),
         },
+      },
+    });
+  if (url.includes('hotboard'))
+    return route.fulfill({
+      json: {
+        type: new URL(url).searchParams.get('type'),
+        list: [
+          '春日赏花地图上线',
+          '城市里的小众周末路线',
+          '今天一起看流星雨',
+          '春天的第一份书单',
+        ].map((title, i) => ({
+          title,
+          url: 'https://example.com/' + i,
+          hot_value: ['167万', '102万', '76万', '52万'][i],
+        })),
+      },
+    });
+  if (url.includes('hn.algolia'))
+    return route.fulfill({
+      json: {
+        hits: [
+          'A field guide to urban birds',
+          'Building a tiny reading app',
+          'Notes on writing good documentation',
+          'Exploring open data on city parks',
+        ].map((title, i) => ({ title, objectID: String(i + 1), points: 341 - i * 45 })),
       },
     });
   if (url.startsWith('https://api.github.com/search/repositories?'))
@@ -111,10 +142,12 @@ async function desktop(language, site = false) {
       p.setDefaultTimeout(7000);
       p.on('pageerror', (error) => console.log(error.message));
       await p.addInitScript(
-        ({ mode, zh }) => {
+        ({ mode, zh, charts, approved }) => {
           if (globalThis.location.protocol !== 'chrome-extension:') return;
           globalThis.localStorage.clear();
           globalThis.localStorage.setItem('lifetab:onboarded', '1');
+          globalThis.localStorage.setItem(approved, '1');
+          globalThis.chrome.permissions.contains = async (p) => p.origins?.[0] === charts + '*';
           const settings = {
             language: zh ? 'zh' : 'en',
             theme: 'light',
@@ -144,7 +177,7 @@ async function desktop(language, site = false) {
             JSON.stringify({ version: 1, state: { todos } }),
           );
         },
-        { mode, zh },
+        { mode, zh, charts, approved },
       );
       await p.goto(url);
       await p.bringToFront();
