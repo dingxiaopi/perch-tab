@@ -178,7 +178,7 @@ Don't call `t()` directly in module-level constants (it's evaluated only once at
 - For address bar search, the extension keeps a local copy of the titles and URLs of your sites, reading list and projects for the background script. It is never uploaded.
 - The extension sends queries on submission. Optional suggestions in the web app send typed queries to Baidu and are off by default. Use `/` local search to look things up on your device. When the web app fetches an icon for a site that isn't built in, it sends the site's origin to Google.
 - Online features call third-party services on demand, including MET Norway / Meteostat, Frankfurter, Baidu, Unsplash and trending-list providers. Built-in quotes, icons and gradient rotation work offline. See [API costs and licensing](docs/API-COSTS.md) before release. Weather requests send the location you chose. Availability and update frequency of these services may change.
-- Trending opens each platform directly and fetches no lists by default. Add your own DailyHotApi address and grant access to show lists inside the card. Rising on GitHub uses GitHub's official search API and ranks recently created repositories by total stars.
+- The extension asks for permission before fetching Chinese trending lists from [UAPI](https://uapis.cn/docs/api-reference/get-misc-hotboard?type=weibo); you can also point it at your own DailyHotApi instance. If a list is not connected or fails to load, the card links to the platform's own page. Rising on GitHub uses GitHub's official search API and ranks recently created repositories by total stars.
 
 ## License and credits
 

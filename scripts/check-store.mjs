@@ -100,7 +100,7 @@ for (const name of [
 for (const dir of ['dist-public', 'dist-site'])
   assert.deepEqual(await readFile(dir + '/app/credits.txt'), credits);
 const js = unzip('-p', zip, '*.js').toString();
-const retired = /uapis\.cn|github-trending-data|hn\.algolia\.com|t2\.gstatic\.com/;
+const retired = /github-trending-data|t2\.gstatic\.com/;
 assert.doesNotMatch(js, retired);
 for (const dir of ['dist-public/app', 'dist-site/app']) {
   for (const file of await readdir(dir, { recursive: true }))

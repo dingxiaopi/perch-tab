@@ -1,9 +1,10 @@
 import { ConnectSource } from '@/components/ui/ConnectSource';
 import { HotTabs } from './HotTabs';
-import { ArrowUpRight, Flame } from 'lucide-react';
+import { HotVisit } from './HotVisit';
+import { Flame } from 'lucide-react';
 import { t } from '@/i18n';
 import { useFeedChoice } from '@/lib/feed';
-import { fmtHot, hotName, hotSource, useHotList, type HotItem } from '@/lib/hot';
+import { fmtHot, hotSource, useHotList, type HotItem } from '@/lib/hot';
 import { cn } from '@/lib/utils';
 import { hotFor, useData } from '@/store/data';
 import { useSettings } from '@/store/settings';
@@ -22,55 +23,15 @@ export default function Hot(props: WidgetProps) {
       </WidgetShell>
     );
   const view = { ...props, sources, current, pick };
-  if (props.preview || !cfg.api) return <Shortcuts {...view} />;
-  return <Live {...view} api={cfg.api} />;
-}
-
-function Shortcuts({ id, sources, cols, preview, pick }: View) {
-  const newTab = useSettings((s) => s.openInNewTab);
-  const wide = cols >= 4;
-  const columns = wide && sources.length > 4 ? 4 : wide || sources.length > 4 ? 2 : 1;
-  return (
-    <WidgetShell className="hot-card flex flex-col gap-1.5 px-3 py-3">
-      <div className="flex items-center gap-1.5">
-        <Flame size={16} fill="#ff744d" color="#ffad79" />
-        <span className="mr-auto truncate text-[13px] font-semibold">{t('widget.hot.name')}</span>
-        <FeedActions kind="hot" id={id} loading={false} />
-      </div>
-      <div
-        data-scroll
-        className="scroll-thin grid min-h-0 flex-1 gap-1 overflow-y-auto overscroll-contain"
-        style={{
-          gridTemplateColumns: 'repeat(' + columns + ',minmax(0,1fr))',
-          gridAutoRows: 'minmax(30px,1fr)',
-        }}
-      >
-        {sources.map((key) => {
-          const source = hotSource(key)!;
-          const name = hotName(source);
-          return (
-            <a
-              key={key}
-              href={preview ? undefined : source.url}
-              title={source.url}
-              aria-label={t('hot.visit', { name })}
-              onClick={() => pick(key)}
-              target={newTab ? '_blank' : undefined}
-              rel="noopener noreferrer"
-              draggable={false}
-              className="flex min-w-0 items-center justify-center gap-1.5 rounded-lg bg-[var(--w-soft)] px-1 text-[12px] hover:bg-[var(--w-field)]"
-            >
-              <span
-                className="size-1.5 shrink-0 rounded-full"
-                style={{ background: source.color }}
-              />
-              <span className="truncate">{name}</span>
-              {columns < 4 && wide && <ArrowUpRight size={12} className="text-[var(--w-muted)]" />}
-            </a>
-          );
-        })}
-      </div>
-    </WidgetShell>
+  return props.preview ? (
+    <Board
+      {...view}
+      items={t('add.demoTrends')
+        .split(',')
+        .map((title) => ({ title, url: '' }))}
+    />
+  ) : (
+    <Live {...view} api={cfg.api} />
   );
 }
 
@@ -92,6 +53,7 @@ function Board({
   error = false,
   reload = () => {},
   loading = false,
+  preview,
 }: View & {
   connect?: string;
   items: HotItem[] | null;
@@ -110,11 +72,15 @@ function Board({
         {!connect && <FeedActions kind="hot" id={id} loading={loading} reload={reload} />}
       </div>
       {connect ? (
-        <div className="grid min-h-0 flex-1 place-items-center">
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2">
           <ConnectSource url={connect} onConnect={reload} />
+          <HotVisit id={current} />
         </div>
       ) : !items ? (
-        <FeedStatus error={error} reload={reload} />
+        <>
+          <FeedStatus error={error} reload={reload} />
+          {error && <HotVisit id={current} />}
+        </>
       ) : (
         <>
           {error && (
@@ -130,7 +96,7 @@ function Board({
             {items.map((it, i) => (
               <li key={it.url + i} className="min-w-0" style={{ height: 100 / limit + '%' }}>
                 <a
-                  href={it.url}
+                  href={preview ? undefined : it.url}
                   target={newTab ? '_blank' : undefined}
                   rel="noopener noreferrer"
                   draggable={false}
