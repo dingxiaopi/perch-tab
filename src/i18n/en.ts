@@ -816,7 +816,7 @@ export const en: Messages = {
   'set.backup': 'Backup',
   'set.export': 'Export backup',
   'set.export.desc':
-    'Plain text including links, projects, tasks and notes. Excludes searches, snippets, feeds, custom data and chart URLs.',
+    'Plain text including links, projects, tasks and notes. Excludes searches, snippets, pay, feeds, custom data and chart URLs.',
   'set.exportBtn': 'Export',
   'set.restore': 'Restore from backup',
   'set.restore.desc':
@@ -964,6 +964,14 @@ export const en: Messages = {
   'offwork.end': 'End',
   'offwork.paydayField': 'Payday (day of month)',
   'offwork.workdays': 'Workdays',
+  'offwork.earned': 'Earned today',
+  'offwork.hidePay': 'Hide amount',
+  'offwork.showPay': 'Show amount',
+  'offwork.monthly': 'Monthly pay (optional)',
+  'offwork.monthlyPlaceholder': 'Shows what you have earned today',
+  'offwork.symbol': 'Currency',
+  'offwork.payHint':
+    'Spread evenly over this month’s workdays, without subtracting public holidays. Click the amount on the card to hide it. Your pay stays on this device and is left out of sync and plain backups.',
   'offwork.hint': 'If the payday is past the end of a month, the last day of that month is used.',
   'world.same': 'Same time',
   'world.tomorrow': 'Tomorrow',

@@ -816,7 +816,7 @@ export const zh = {
   'set.backup': '备份',
   'set.export': '导出备份',
   'set.export.desc':
-    '明文文件，包含网址、项目、待办和便签。排除搜索记录、常用文本、订阅、自定义数据和热榜地址。',
+    '明文文件，包含网址、项目、待办和便签。排除搜索记录、常用文本、月薪、订阅、自定义数据和热榜地址。',
   'set.exportBtn': '导出',
   'set.restore': '从备份恢复',
   'set.restore.desc': '覆盖当前数据。恢复订阅和自定义来源后需要重新连接。',
@@ -958,6 +958,14 @@ export const zh = {
   'offwork.end': '下班时间',
   'offwork.paydayField': '每月发薪日',
   'offwork.workdays': '工作日',
+  'offwork.earned': '今天已赚',
+  'offwork.hidePay': '遮住金额',
+  'offwork.showPay': '显示金额',
+  'offwork.monthly': '月薪（可选）',
+  'offwork.monthlyPlaceholder': '填写后显示今天已赚多少',
+  'offwork.symbol': '货币符号',
+  'offwork.payHint':
+    '按当月工作日平摊，不扣法定节假日。在卡片上点金额可以遮住。月薪只存本机，不参与同步，也不进普通备份。',
   'offwork.hint': '发薪日大于当月天数时，按月末计算。',
   'world.same': '同一时区',
   'world.tomorrow': '明天',

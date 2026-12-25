@@ -56,6 +56,9 @@ The repo ships with a [GitHub Pages workflow](.github/workflows/pages.yml). Push
   - Click the toolbar icon (`Alt+Shift+P`) to open Perch. Save a page with the context menu or `Alt+Shift+S`.
   - Type `p` and a space in the address bar to open your sites, reading list and project pages, or enter `todo report Friday`
 - **Pinyin search**: `weibo` and `wb` both find 微博, in the search box, the command palette and the address bar. Matching happens on your device.
+- **AI news widget**: Picks, hot topics and the daily digest from [AIHOT](https://aihot.news/en), with category and keyword filters, a link to each original and Read later. It goes online only after you add it and refreshes every 15 minutes. See [usage terms](docs/API-COSTS.md).
+- **Pick for me widget**: What to eat, who goes first: pick one at random from your own list. Each card keeps its own options, with no network use.
+- **Off-work countdown**: Enter your monthly pay to see what you have earned today, and click the amount to hide it. Pay stays on this device and is left out of sync and plain backups.
 - **Focus history**: The Pomodoro detail shows a 16-week heatmap, this week against last week, and time per project. Stored on this device only.
 - **Tool widgets**: Translate (built-in on-device translation in desktop Chrome 138 or later), QR code (with shapes, colors and center text), calculator, unit converter, password generator and text tools (JSON, timestamps, Base64, URL encoding, word count). No account needed. Choosing web translation sends text to the selected site.
 - **Feeds widget**: Enter a site or RSS address to see new posts from up to 20 sources, and save them for later. Most sites can only be read by the extension. Addresses stay on this device and are never synced.
@@ -103,7 +106,7 @@ The repo ships with a [GitHub Pages workflow](.github/workflows/pages.yml). Push
   and the lunar calendar library isn't loaded by default
 - **Cross-device sync** (extension, optional): Uses your browser's built-in sync and never touches a Perch server; search history, focus history, weekly notes and local images stay on the device. Changes from two devices are merged item by item, and if both edit the same note, both versions are kept. Habit check-ins are merged day by day
 - **Automatic backups**: One copy a day is saved on this device (the latest 7 are kept), plus one before each import, restore, layout reset or when sync is turned on. Restore them in Settings → Data. Clearing browser data removes them too, so still export important data now and then
-- **Your data**: Plain JSON includes links and notes but excludes searches, snippets, subscriptions and custom sources. Use encrypted backups for transfers. Keep wallpaper and calendar files separately. Reconnect restored sources individually. Changes sync between open new tabs.
+- **Your data**: Plain JSON includes links and notes but excludes searches, snippets, pay, subscriptions and custom sources. Use encrypted backups for transfers. Keep wallpaper and calendar files separately. Reconnect restored sources individually. Changes sync between open new tabs.
 - **Resilience**: Everything read from storage is validated and repaired, and a failing widget only affects itself. If the whole page ever crashes, a fallback screen lets you export a backup or reset to defaults in one click
 
 ### Features made for Chinese users
