@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { allowSite, chartsOrigin } from '@/lib/siteAccess';
+import { allowSite } from '@/lib/siteAccess';
 import { hostOf } from '@/lib/url';
 import { t } from '@/i18n';
 
@@ -8,7 +8,7 @@ export function ConnectSource({ url, onConnect }: { url: string; onConnect: () =
   return (
     <div className="flex min-w-0 flex-col items-center justify-center gap-2 px-1 text-center text-xs">
       <span className="max-w-full truncate" title={hostOf(url)}>
-        {url === chartsOrigin ? t('access.charts') : hostOf(url)}
+        {hostOf(url)}
       </span>
       <button
         type="button"

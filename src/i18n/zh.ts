@@ -25,7 +25,6 @@ export const zh = {
   'backup.unlockFailed': '无法恢复，请检查密码和备份文件',
   'backup.lockFailed': '加密失败，请重试',
   'set.licenses': '开源许可与数据来源',
-  'access.charts': '通过 uapis.cn 获取所选榜单',
   'app.name': '栖点',
   // 通用
   'project.title': '接着做',
@@ -377,8 +376,6 @@ export const zh = {
   'add.demoTodo1': '整理读书笔记',
   'add.demoTodo2': '预订周末车票',
   'add.demoTodo3': '晨间散步',
-  'add.demoTrends':
-    '城市春日漫游指南,一起看流星雨,周末音乐节,山间徒步路线,新书推荐,晴天摄影技巧,探访街角咖啡店,读书分享会,公园骑行,插画展览',
   'site.edit': '编辑图标',
   'site.add': '添加图标',
   'site.tab.custom': '自定义',
@@ -856,7 +853,7 @@ export const zh = {
   'set.noAccount.desc': '数据默认保存在本机。可自愿开启浏览器同步或导出备份。',
   'set.thirdParty': '会访问的第三方服务',
   'set.thirdParty.desc':
-    '{weather}汇率、榜单和在线图片按需访问 Frankfurter、UAPI、GitHub、Hacker News（Algolia）和图片服务。内置一言与图标库可离线使用。订阅和自定义数据会请求你指定的地址。网页版可选百度联想和 Google 网站图标，插件使用浏览器搜索和本机网站图标。',
+    '{weather}汇率、GitHub 新星和在线图片按需访问 Frankfurter、GitHub 和图片服务。AI 资讯来自 AIHOT。热搜默认直达各平台。订阅和自定义数据会请求你指定的地址。网页版可选百度联想，扩展使用浏览器搜索和本机网站图标。',
   'set.customColor': '自定义颜色',
 
   // 存储 / 同步 / 备份 / 错误
@@ -977,7 +974,7 @@ export const zh = {
   'world.search': '搜索城市',
   // 热搜榜
   'widget.hot.name': '热搜榜',
-  'widget.hot.desc': '微博、知乎、百度、头条等热榜，一处看全',
+  'widget.hot.desc': '一键打开常用热榜，也可连接自建接口查看列表',
   'reading.rename': '修改标题',
   'reading.title': '稍后读',
   'reading.desc': '收藏网页、热搜和 GitHub 项目，集中阅读',
@@ -1018,22 +1015,23 @@ export const zh = {
   'hot.failed': '获取失败',
   'hot.api': 'DailyHotApi 实例（可选）',
   'hot.apiDescWeb':
-    '连接 UAPI 可查看中文榜单，Hacker News 和 GitHub 直连。自建地址仅存本机，可使用',
+    '默认直接打开各平台。若要在卡片内阅读，可连接你有权使用的自建服务。地址仅存本机，支持',
   'feed.cached': '更新失败，显示缓存',
-  'feed.snapshot': '快照',
-  'widget.trending.name': 'GitHub Trending',
-  'widget.trending.desc': '查看 GitHub 日榜、周榜和月榜，追踪项目新增星标',
+  'hot.visit': '前往{name}',
+  'trending.short': '新星',
+  'widget.trending.name': 'GitHub 新星',
+  'widget.trending.desc': '按累计星标查看近 1 天、7 天或 30 天创建的 GitHub 仓库',
   'trending.search': '搜索仓库或简介',
   'trending.languages': '编程语言',
   'trending.all': '全部语言',
   'trending.empty': '没有匹配的仓库',
   'trending.reset': '清除筛选',
-  'trending.daily': '今日',
-  'trending.weekly': '本周',
-  'trending.monthly': '本月',
-  'trending.period': '榜单周期',
-  'trending.delta': '新增星标',
-  'trending.original': 'GitHub 原榜',
+  'trending.daily': '近1天',
+  'trending.weekly': '近7天',
+  'trending.monthly': '近30天',
+  'trending.period': '仓库创建时间',
+  'trending.stars': '累计星标',
+  'trending.original': 'GitHub 趋势页',
   'hot.top': '共 {n} 条',
   // 待机
   'menu.standby': '待机模式',

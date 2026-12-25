@@ -42,31 +42,45 @@ test('live feeds stay scoped to each list and share refresh state with details',
   errors,
 }) => {
   let offline = false;
-  await page.route('https://uapis.cn/**', async (route) => {
-    const type = new URL(route.request().url()).searchParams.get('type');
+  await page.route('https://charts.test/**', async (route) => {
+    const type = new URL(route.request().url()).pathname.slice(1);
     await route.fulfill({
       json: {
-        type,
-        list: [
+        data: [
           { title: 'Unsafe', url: 'javascript:alert(1)' },
-          { title: 'Test ' + type, url: 'https://example.org/' + type, hot_value: '3.2万' },
+          { title: 'Test ' + type, url: 'https://example.org/' + type, hot: 32000 },
         ],
       },
     });
   });
-  await page.route('https://raw.githubusercontent.com/**', async (route) => {
+  await page.route('https://api.github.com/search/repositories?**', async (route) => {
     if (offline) return route.abort();
-    const since = route.request().url().split('/').at(-2);
+    const params = new URL(route.request().url()).searchParams;
+    const days = Math.round(
+      (Date.now() - Date.parse(params.get('q')!.slice('created:>='.length))) / 86400000,
+    );
+    const since = new Map([
+      [1, 'daily'],
+      [7, 'weekly'],
+      [30, 'monthly'],
+    ]).get(days);
     await route.fulfill({
       json: {
-        since,
-        generated_at: '2026-12-15T01:00:00Z',
-        list: [{ full_name: 'demo/' + since, stars: 151, delta_stars: 12, language: 'TypeScript' }],
+        items: [{ full_name: 'demo/' + since, stargazers_count: 151, language: 'TypeScript' }],
       },
     });
   });
   await ready(page);
   await page.evaluate(() => {
+    localStorage['lifetab:data'] = JSON.stringify({
+      version: 1,
+      state: {
+        hot: {
+          api: 'https://charts.test',
+          sources: ['weibo', 'zhihu', 'baidu', 'toutiao', 'bilibili', 'douyin', 'juejin', 'sspai'],
+        },
+      },
+    });
     const desk = JSON.parse(localStorage['lifetab:desktop']);
     desk.state.groups[0].items = ['hot', 'trending'].map((kind) => ({
       id: kind,
@@ -83,12 +97,12 @@ test('live feeds stay scoped to each list and share refresh state with details',
   await hot.getByRole('button', { name: '知乎' }).click();
   await expect(hot.getByRole('link')).toHaveAttribute('href', 'https://example.org/zhihu');
   await expect(tr.getByRole('link')).toHaveAttribute('href', 'https://github.com/demo/daily');
-  await tr.getByRole('button', { name: '本周' }).click();
-  await expect(tr.getByRole('link')).toContainText('+12');
+  await tr.getByRole('button', { name: '近7天' }).click();
+  await expect(tr.getByRole('link')).toContainText('151');
   await tr.getByRole('button', { name: '展开' }).click();
   const detail = page.getByRole('dialog');
   await expect(detail).toContainText('demo/weekly');
-  await detail.getByRole('button', { name: '本月' }).click();
+  await detail.getByRole('button', { name: '近30天' }).click();
   await expect(detail).toContainText('demo/monthly');
   await expect(tr.getByRole('link')).toHaveAttribute('href', 'https://github.com/demo/monthly');
   offline = true;
@@ -111,12 +125,11 @@ test('live feeds stay scoped to each list and share refresh state with details',
 });
 
 test('热搜榜在桌面和详情中独立滚动，滚到末尾不切组，换榜回到顶部', async ({ page, errors }) => {
-  await page.route('https://uapis.cn/**', async (route) => {
-    const type = new URL(route.request().url()).searchParams.get('type');
+  await page.route('https://charts.test/**', async (route) => {
+    const type = new URL(route.request().url()).pathname.slice(1);
     await route.fulfill({
       json: {
-        type,
-        list: Array.from({ length: 40 }, (_, i) => ({
+        data: Array.from({ length: 40 }, (_, i) => ({
           title: type + ' ' + i,
           url: 'https://example.org/' + i,
         })),
@@ -125,6 +138,15 @@ test('热搜榜在桌面和详情中独立滚动，滚到末尾不切组，换�
   });
   await ready(page);
   await page.evaluate(() => {
+    localStorage['lifetab:data'] = JSON.stringify({
+      version: 1,
+      state: {
+        hot: {
+          api: 'https://charts.test',
+          sources: ['weibo', 'zhihu', 'baidu', 'toutiao', 'bilibili', 'douyin', 'juejin', 'sspai'],
+        },
+      },
+    });
     const desk = JSON.parse(localStorage['lifetab:desktop']);
     desk.state.groups[0].items = [{ id: 'hot', type: 'widget', kind: 'hot', size: '4x2' }];
     localStorage['lifetab:desktop'] = JSON.stringify(desk);

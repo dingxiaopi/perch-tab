@@ -6,7 +6,7 @@
 
 使用 Node.js 24、npm 及系统 unzip。先运行 `npm ci` 和 `npx playwright install chromium`。在仓库根目录运行以下命令。
 
-- `npm run store:assets` 在界面改动后重拍中英文演示图，用原有品牌矢量和官网插画生成宣传素材。检查字体、图片与联网组件。若更换图标源，请把生成的 `store/assets/icon.png` 同步到 `src/public/icon/128.png`。
+- `npm run store:assets` 在界面改动后重拍中英文演示图和官网预览图，用原有品牌矢量和官网插画生成宣传素材。检查字体、图片与联网组件。若更换图标源，请把生成的 `store/assets/icon.png` 同步到 `src/public/icon/128.png`。
 - `npm run release:chrome` 运行类型检查、Lint、单元测试、浏览器测试、打包、官网构建和 ZIP 预检。输出 `release/chrome-版本号/`。请保存曾经提交的文件和 SHA256SUMS，同一版本重新构建会刷新当前候选文件。
 - 修改商店材料后可单独运行 `npm run store:check`。它校验已生成的 ZIP、权限白名单、部分远程代码标记、文案长度、素材尺寸及网站包的一致性，不代替浏览器测试和官方审核。
 

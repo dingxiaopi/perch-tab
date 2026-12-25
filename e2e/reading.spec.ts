@@ -4,12 +4,11 @@ test('每张热搜卡独立订阅、排序和记忆榜单。筛选保留原排�
   page,
   errors,
 }) => {
-  await page.route('https://uapis.cn/**', async (route) => {
-    const type = new URL(route.request().url()).searchParams.get('type');
+  await page.route('https://charts.test/**', async (route) => {
+    const type = new URL(route.request().url()).pathname.slice(1);
     await route.fulfill({
       json: {
-        type,
-        list: ['今日新闻', '本地资讯', '周末阅读'].map((title, i) => ({
+        data: ['今日新闻', '本地资讯', '周末阅读'].map((title, i) => ({
           title: type + ' ' + title,
           url: 'https://example.org/' + type + '/' + i,
         })),
@@ -18,6 +17,15 @@ test('每张热搜卡独立订阅、排序和记忆榜单。筛选保留原排�
   });
   await ready(page);
   await page.evaluate(() => {
+    localStorage['lifetab:data'] = JSON.stringify({
+      version: 1,
+      state: {
+        hot: {
+          api: 'https://charts.test',
+          sources: ['weibo', 'zhihu', 'baidu', 'toutiao', 'bilibili', 'douyin', 'juejin', 'sspai'],
+        },
+      },
+    });
     const desk = JSON.parse(localStorage['lifetab:desktop']);
     desk.state.groups[0].items = ['a', 'b', 'reading'].map((id) => ({
       id,

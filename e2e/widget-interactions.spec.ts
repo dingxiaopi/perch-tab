@@ -132,7 +132,18 @@ test('年和月可独立切换，月末与闰年自动校正', async ({ page, er
 });
 
 test('超过四个来源仍用标签，点击居中，方向键可继续浏览', async ({ page, errors }) => {
+  await page.route('https://charts.test/**', (route) =>
+    route.fulfill({ json: { data: [{ title: 'Demo', url: 'https://example.org/' }] } }),
+  );
   const hot = await showWidget(page, 'hot');
+  await page.evaluate(() => {
+    const sources = ['weibo', 'zhihu', 'baidu', 'toutiao', 'bilibili', 'douyin', 'juejin', 'sspai'];
+    localStorage['lifetab:data'] = JSON.stringify({
+      version: 1,
+      state: { hot: { api: 'https://charts.test', sources } },
+    });
+  });
+  await page.reload();
   const strip = hot.getByRole('group', { name: '榜单' });
   await expect(strip.getByRole('button')).toHaveCount(8);
   const centerDistance = () =>
@@ -221,16 +232,13 @@ test('待办卡片标星、今日筛选、折叠完成项和快速改期', async
 });
 
 test('GitHub 榜单按语言和简介筛选，保留原排名并和首页同步稍后读', async ({ page, errors }) => {
-  await page.route('https://raw.githubusercontent.com/**', (route) =>
+  await page.route('https://api.github.com/search/repositories?**', (route) =>
     route.fulfill({
       json: {
-        since: 'daily',
-        generated_at: '2026-12-16T00:00:00Z',
-        list: ['Rust', 'Python', 'Python'].map((language, i) => ({
+        items: ['Rust', 'Python', 'Python'].map((language, i) => ({
           full_name: 'demo/repo' + i,
           language,
-          stars: 100,
-          delta_stars: 10,
+          stargazers_count: 100,
           description: i === 2 ? 'Toolbox' : 'Code',
         })),
       },
@@ -239,7 +247,7 @@ test('GitHub 榜单按语言和简介筛选，保留原排名并和首页同步�
   const card = await showWidget(page, 'trending');
   await card.getByRole('button', { name: '加入稍后读' }).last().click();
   await card.getByRole('button', { name: '展开' }).click();
-  const panel = page.getByRole('dialog', { name: 'GitHub Trending' });
+  const panel = page.getByRole('dialog', { name: 'GitHub 新星' });
   await panel.getByRole('button', { name: 'Python' }).click();
   await expect(panel.getByRole('listitem')).toHaveCount(2);
   await panel.getByRole('searchbox').fill('toolbox');

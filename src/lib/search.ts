@@ -107,7 +107,6 @@ const SITE_ENGINES: SearchEngine[] = [
       return t('engine.douban');
     },
     url: 'https://www.douban.com/search?q=%s',
-    slug: 'douban',
     color: '#2d9678',
   },
   {
@@ -115,7 +114,6 @@ const SITE_ENGINES: SearchEngine[] = [
     keys: ['yt'],
     name: 'YouTube',
     url: 'https://www.youtube.com/results?search_query=%s',
-    slug: 'youtube',
     color: '#ff0000',
   },
   {

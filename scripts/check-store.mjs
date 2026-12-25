@@ -93,11 +93,20 @@ for (const name of [
   'Motion',
   'SunCalc',
   'uqr',
+  'pinyin-pro',
+  'zh-lx',
 ])
   assert.ok(credits.toString().toLowerCase().includes(name.toLowerCase()), name);
 for (const dir of ['dist-public', 'dist-site'])
   assert.deepEqual(await readFile(dir + '/app/credits.txt'), credits);
 const js = unzip('-p', zip, '*.js').toString();
+const retired = /uapis\.cn|github-trending-data|hn\.algolia\.com|t2\.gstatic\.com/;
+assert.doesNotMatch(js, retired);
+for (const dir of ['dist-public/app', 'dist-site/app']) {
+  for (const file of await readdir(dir, { recursive: true }))
+    if (file.endsWith('.js'))
+      assert.doesNotMatch(await readFile(dir + '/' + file, 'utf8'), retired);
+}
 assert.match(js, /chrome\.search\.query\(/);
 assert.doesNotMatch(
   js,

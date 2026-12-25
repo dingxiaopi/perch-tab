@@ -10,7 +10,7 @@ export function FeedActions({
   id,
 }: {
   loading: boolean;
-  reload: () => void;
+  reload?: () => void;
   kind: 'trending' | 'hot';
   id: string;
 }) {
@@ -18,15 +18,17 @@ export function FeedActions({
     'grid size-6 shrink-0 place-items-center rounded-full text-[var(--w-muted)] transition-colors hover:bg-[var(--w-field)] hover:text-[var(--w-fg)]';
   return (
     <div data-no-drag className="flex shrink-0">
-      <button
-        aria-label={t('common.refresh')}
-        title={t('common.refresh')}
-        disabled={loading}
-        onClick={reload}
-        className={style}
-      >
-        <RefreshCw size={13} className={cn(loading && 'animate-spin')} />
-      </button>
+      {reload && (
+        <button
+          aria-label={t('common.refresh')}
+          title={t('common.refresh')}
+          disabled={loading}
+          onClick={reload}
+          className={style}
+        >
+          <RefreshCw size={13} className={cn(loading && 'animate-spin')} />
+        </button>
+      )}
       <button
         className={style}
         onClick={() => openWidget(kind, id)}

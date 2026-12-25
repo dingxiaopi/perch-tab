@@ -38,7 +38,7 @@ test('首页按信息卡片、榜单和常用网站分行，窄窗口自动换�
   await page.reload();
   const rows = [
     ['天气', '日历', '热搜榜', 'AI 资讯'],
-    ['GitHub Trending', '一言', '哔哩哔哩', '知乎', '小红书', 'YouTube'],
+    ['GitHub 新星', '一言', '哔哩哔哩', '知乎', '小红书', 'YouTube'],
     ['GitHub', 'Claude', 'ChatGPT', 'DeepSeek'],
     ['待办', '时间进度', '汇率', '节假日倒计时', '效率工具', '淘宝', '网易云音乐', '添加'],
   ];
@@ -271,7 +271,7 @@ test('常用网站在新标签打开，网页版管理入口不拦截桌面', as
   });
   await page.goto('/');
   const home = page.locator('[data-page="active"]');
-  // 热搜的来源按钮也叫「抖音」，只匹配桌面上的网站链接。
+  // 热搜卡片里的平台入口名称不同，只匹配桌面上的网站链接。
   const shortcut = (name: string) => home.getByRole('link', { name, exact: true });
   for (const [name, url] of Object.entries({
     抖音: 'https://www.douyin.com',
@@ -284,7 +284,7 @@ test('常用网站在新标签打开，网页版管理入口不拦截桌面', as
     await expect(entry.locator('img')).toHaveJSProperty('naturalWidth', 128);
   }
   await context.route('https://www.douyin.com/**', (route) => route.fulfill({ body: 'OK' }));
-  await expect(home.getByRole('button', { name: '抖音', exact: true })).toBeAttached();
+  await expect(home.locator('[data-tile-id=hot] a[href*="douyin.com"]')).toBeAttached();
   const [site] = await Promise.all([context.waitForEvent('page'), shortcut('抖音').click()]);
   await expect(site).toHaveURL('https://www.douyin.com/');
   await site.close();

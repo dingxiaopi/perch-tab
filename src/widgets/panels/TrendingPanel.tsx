@@ -15,8 +15,8 @@ export default function TrendingPanel({ id }: PanelProps) {
   const newTab = useSettings((s) => s.openInNewTab);
   const [query, setQuery] = useState('');
   const [language, setLanguage] = useState('');
-  const languages = new Map(
-    data?.repos.filter((repo) => repo.language).map((repo) => [repo.language, repo.language_color]),
+  const languages = new Set(
+    data?.repos.filter((repo) => repo.language).map((repo) => repo.language),
   );
   const active = languages.has(language) ? language : '';
   const { ref, recenter } = useChoiceStrip([...languages.keys()].join('|'), active);
@@ -97,12 +97,6 @@ export default function TrendingPanel({ id }: PanelProps) {
             aria-pressed={lang === active}
             className="flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs whitespace-nowrap text-muted hover:bg-hover aria-pressed:bg-accent-soft aria-pressed:font-medium aria-pressed:text-accent"
           >
-            {lang && (
-              <span
-                className="size-2 rounded-full"
-                style={{ backgroundColor: languages.get(lang) }}
-              />
-            )}
             {lang || t('trending.all')}
           </button>
         ))}
@@ -121,18 +115,18 @@ export default function TrendingPanel({ id }: PanelProps) {
         <>
           <div className="flex flex-wrap justify-between gap-1 px-1 pt-3 pb-2 text-[11px] text-muted">
             <a
-              href="https://github.com/chenrongjian/github-trending-data"
+              href="https://docs.github.com/en/rest/search/search#search-repositories"
               rel="noopener noreferrer"
               target="_blank"
               className="hover:underline"
             >
-              {t('feed.snapshot')} ·{' '}
+              GitHub API ·{' '}
               {new Date(data.at).toLocaleString(getLang(), {
                 dateStyle: 'medium',
                 timeStyle: 'short',
               })}
             </a>
-            {t('trending.delta')}
+            {t('trending.stars')}
           </div>
           {!results.length && (
             <div
@@ -183,21 +177,12 @@ export default function TrendingPanel({ id }: PanelProps) {
                       {repo.description}
                     </p>
                     <div className="flex items-center gap-1 text-[11px] text-muted">
-                      {repo.language && (
-                        <>
-                          <span
-                            className="size-2 rounded-full"
-                            style={{ backgroundColor: repo.language_color }}
-                          />
-                          {repo.language}
-                        </>
-                      )}
-                      <Star size={12} className={repo.language ? 'ml-2' : ''} />
-                      {repo.stars.toLocaleString()}
+                      {repo.language}
                     </div>
                   </div>
                   <span className="shrink-0 rounded-md bg-emerald-500/10 px-1.5 py-0.5 text-xs font-semibold text-emerald-700 tabular-nums dark:text-emerald-400">
-                    +{repo.delta_stars.toLocaleString()}
+                    <Star size={12} className="mr-1 inline" />
+                    {repo.stars.toLocaleString()}
                   </span>
                 </a>
                 <SaveForLater url={'https://github.com/' + repo.full_name} title={repo.full_name} />

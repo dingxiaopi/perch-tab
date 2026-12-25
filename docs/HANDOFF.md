@@ -15,12 +15,12 @@
 | 网站图标 | 90 个内置入口提供[微光](perch-icons.png)、[磨砂玻璃与极简单色](icon-styles.png)，原简约风格仍可选。默认微光 | 新增网站时核对小尺寸预览和品牌使用范围，补充绘图规格与测试 |
 | 接口成本 | 默认天气已切换到 MET Norway、GeoNames 离线地名库和 Meteostat 小时观测。无第三方天气固定月费。空气质量暂未启用 | [天气维护与验证](WEATHER.md) · [接口成本与商用准备](API-COSTS.md)。评估应用总请求量和站点覆盖，复核榜单与图片授权 |
 | 官网 | 已上线 <https://perchtab.com/>，托管在 Cloudflare Pages 项目 `perch-tab`，备用地址 [perch-tab-a6d.pages.dev](https://perch-tab-a6d.pages.dev/)。域名注册在 Spaceship，DNS 在 Cloudflare。HTTPS 与四个页面已验证。`www` 以 301 跳转到主域名。Cloudflare Web Analytics 已禁用。DNSSEC 仍关闭，旧委派缓存等待期已过 | 等待负责人在 Ego 重新登录 Spaceship，之后复查委派和 DS 再继续 |
-| Chrome 商品 | 已针对 [v0.9.9 合规报告](STORE-AUDIT-0.9.9.md)更新代码和商店材料。未确认商品 ID、上传或送审 | 已验证热榜原生授权提示和线上隐私页。待核实第三方内容使用范围、真实账号跨设备同步、商店更新和后台数据声明 |
-| 代码与部署 | 官网已部署 v0.9.11，源码和商店材料通过 [v0.9.11 合并记录](https://github.com/dingxiaopi/perch-tab/pulls?q=is%3Apr+head%3Acodex%2Ftext-tools) 跟踪 | 以 [main CI](https://github.com/dingxiaopi/perch-tab/actions/workflows/ci.yml?query=branch%3Amain) 的 deploy 成功和线上文件比对为准。2027-12-21 前轮换 Pages 令牌 |
+| Chrome 商品 | 已针对 [v0.9.9 合规报告](STORE-AUDIT-0.9.9.md)更新代码和商店材料。未确认商品 ID、上传或送审 | 已验证热榜原生授权提示和线上隐私页。按[素材核验报告](ASSET-AUDIT-0.9.11.md)处理品牌图形、榜单来源、拼音字表署名，再核实真实账号跨设备同步、商店更新和后台声明 |
+| 代码与部署 | [PR #17](https://github.com/dingxiaopi/perch-tab/pull/17) 已合并为 `0f2af2e`，[main CI](https://github.com/dingxiaopi/perch-tab/actions/runs/51520909739) 部署 v0.9.11 成功，生产文件比对通过 | 功能或声明变更后重新构建、打包并比对。2027-12-21 前轮换 Pages 令牌 |
 
 ## 下一个可执行节点
 
-**当前优先级（2026-12-24）** 为核对首次商店提交所需的授权、账号状态和申报材料。按[上架准备清单](../store/README.md)检查 12 张在线风景图、品牌图标、GitHub 趋势快照和热榜上游内容的使用范围。官网隐私页与候选版已比对一致。官网部署已完成，Chrome 商品上传、送审和公开发布仍为独立步骤。
+**当前优先级（2026-12-24）** 为落实[素材核验报告](ASSET-AUDIT-0.9.11.md)中的送审前调整。12 张预设照片已匹配免费作品页。先复核豆瓣和 Cloudflare 标志、其他品牌效果及宣传截图，补拼音字表许可，决定第三方趋势快照和热榜的展示方式。按[上架准备清单](../store/README.md)重跑验收。官网隐私页与候选版已比对一致。官网部署已完成，Chrome 商品上传、送审和公开发布仍为独立步骤。
 
 1. DNSSEC 恢复任务暂停。待 Spaceship 重新登录后，复核父区委派、DS 和 Cloudflare 设置，再按原计划继续。后续更新遵循[官网发布说明](../site/README.md)，留意不同网络下的访问延迟。对外推广前按[接口清单](API-COSTS.md)核对署名、联系入口及天气峰值请求量。可运行 `npm run build:public` 和 `npx vite preview --outDir dist-public --port 3021 --strictPort` 本地预览。
 2. 正式网址为 <https://perchtab.com/>，隐私政策为 <https://perchtab.com/privacy/>。每次重新部署后，用无痕窗口分别检查首页、`/privacy/`、`/guide/#feedback` 和 `/app/`。部署到子路径时保留站点前缀。
@@ -49,7 +49,7 @@
 | 扩展调试 | `npm run dev:ext`，或 `npm run build` 后加载 `.output/chrome-mv3/` | [扩展配置](../wxt.config.ts) · [后台](../src/entrypoints/background.ts) · [扩展测试](../e2e/extension.spec.ts) |
 | 内部官网 | `npm run build:site` 后执行 `npm run preview:site`，默认 [3020](http://localhost:3020/) | `dist-site/` 含测试 ZIP 和 `app/`，用于内部试装 |
 | 公开官网 | `npm run build:public`，预览见上文 | 仅部署 `dist-public/`。现有 [Pages 工作流](../.github/workflows/pages.yml) 只部署独立网页版 `dist-web/` |
-| 生成商店素材 | `npm run store:assets` | 从隔离的 Chromium 生成中英文演示图，手动查看字体、动效、组件加载和敏感信息。官网预览图另在 `site/images/` |
+| 生成商店素材 | `npm run store:assets` | 从隔离的 Chromium 生成中英文演示图，同时更新 `site/images/` 里的官网预览图。手动查看字体、动效、组件加载和敏感信息 |
 | 完整候选版 | `npm run release:chrome` | 本地检查、测试、双站构建、打包及静态预检。不会提交商店。同版本重跑会刷新候选文件，已送审版本先归档 |
 
 ## 发布与兼容性决策
@@ -386,6 +386,12 @@
 - 送交 CI 前已核对 v0.9.11 候选包 SHA-256，解压内容与扩展专项测试使用的构建一致。合并和生产部署结果分别以本页顶部的合并记录和 main CI 为准。原直接部署的记录保留在上一节。
 - 仓库自动发布范围为官网。首次创建 Chrome 商品、上传 ZIP、提交审核与公开发布需在商店另行操作。首次上传前检查发布者、已有草稿与包版本，详见[上架手册](../store/README.md)。
 
+### 2026-12-24 · v0.9.11 第三方素材与许可核验
+
+- 核对 [PR #17](https://github.com/dingxiaopi/perch-tab/pull/17) 合并版本和同摘要候选 ZIP。[报告](ASSET-AUDIT-0.9.11.md)列出 12 张照片的一一对应关系，全部作品页标记 Unsplash 免费许可。负责人确认小鸟图标和官网山谷插画均由 AI 生成，工具与适用条款待归档。
+- [图标清单](ICON-SOURCES-0.9.11.md)核对包内 59 条 Simple Icons 路径及 90 个内置入口。豆瓣、Cloudflare 标志有明确限制，其他品牌需分场景审核。第三方 GitHub 趋势快照及 UAPI 上游整榜复用仍缺许可依据。pinyin-pro 3.29.5 可复现 410 组音节，随包许可未见对应声明。
+- 本轮只记录核验结果。产品功能、官网和候选 ZIP 未变，未上传、送审或发布 Chrome 商品。后续调整需同步官网和商店截图。
+
 ### 2026-12-25 · 待办子任务和每周回顾（分支 `claude/weekly-review`，未合并）
 
 - 负责人授权自行选题。按此前列出的候选完成待办子任务和每周回顾。分支基于 `0f2af2e`，不含同期工作区里未提交的 0.9.12 改动。版本号和官网更新日志未改，合并时一并更新。没有新增权限、联网请求或依赖。
@@ -433,6 +439,16 @@
 - 包含分支 `claude/weekly-review` 和 `claude/ai-news` 的全部改动。版本号仍为 0.9.11，更新日志以「网页版 12 月 25 日更新」标明。本次未打包扩展，未提交 Chrome 商店。扩展提交商店前仍须先取得授权。
 - 不含负责人工作区里未提交的 0.9.12 改动。合并时 `docs/HANDOFF.md` 会冲突，保留两边记录即可。GitHub 数据源和热搜改版以 0.9.12 为准。
 - 部署结果以 main 的 CI 为准。
+
+### 2026-12-25 · v0.9.12 品牌图形、榜单来源与分支合并
+
+- 负责人要求提交并合并本地代码。工作区里的 0.9.12 改动在分支 `release/0.9.12` 提交，并合入 PR #18 之后的 main。
+- 按[素材核验报告](ASSET-AUDIT-0.9.11.md)调整：热搜默认直达各平台，不再请求 UAPI，自建服务仍可在卡片内显示。GitHub 新星改用官方搜索接口。移除部分品牌标志，补上拼音字表许可。
+- 合并后默认首页的热搜卡片显示平台入口，GitHub 卡片显示新仓库和累计星标，两者都沿用 PR #18 的位置和四条布局。
+- 两条仍按旧榜单写的浏览器测试改为适配平台入口和自建服务。
+- 负责人已确认热搜改为平台入口，并要求更新截图、合并部署。
+- **待处理**：AIHOT 书面授权仍未取得，扩展提交商店前必须解决。
+- 官网 6 张预览图和商店中英文截图已按新首页重拍，AI 资讯、仓库和汇率均为虚构的演示数据。`npm run store:assets` 现在一并生成官网的高清图。
 
 ### 以后如何接续
 

@@ -7,49 +7,59 @@ export type Repository = {
   full_name: string;
   description: string;
   language: string;
-  language_color: string;
   stars: number;
-  delta_stars: number;
 };
-type Snapshot = { generated_at: string; since: Period; list: Repository[] };
 
-export function parseSnapshot(data: Snapshot, period: Period) {
-  if (data.since !== period || !Number.isFinite(Date.parse(data.generated_at)))
-    throw new Error('Invalid snapshot');
-  const repos = data.list
+const days = { daily: 1, weekly: 7, monthly: 30 };
+
+export function repositoryQuery(period: Period, now: number) {
+  const since = new Date(now - days[period] * 86400000).toISOString().slice(0, 19) + 'Z';
+  return new URLSearchParams({
+    q: 'created:>=' + since,
+    sort: 'stars',
+    order: 'desc',
+    per_page: '30',
+  });
+}
+
+type Result = {
+  full_name: string;
+  description?: string | null;
+  language?: string | null;
+  stargazers_count: number;
+};
+
+export function parseRepositories(data: { items: Result[] }): Repository[] {
+  const repos = data.items
     .filter(
       (r) =>
         typeof r?.full_name === 'string' &&
         /^[\w-]+\/[\w.-]+$/.test(r.full_name) &&
-        !r.full_name.endsWith('/.') &&
-        !r.full_name.endsWith('/..') &&
-        Number.isFinite(r.stars) &&
-        Number.isFinite(r.delta_stars),
+        !/\/\.{1,2}$/.test(r.full_name) &&
+        Number.isSafeInteger(r.stargazers_count) &&
+        r.stargazers_count >= 0,
     )
     .map((r) => ({
       full_name: r.full_name,
-      stars: r.stars,
-      delta_stars: r.delta_stars,
-      language: typeof r.language === 'string' ? r.language : '',
-      language_color: /^#[a-f\d]{6}$/i.test(r.language_color) ? r.language_color : '#8295ab',
+      stars: r.stargazers_count,
       description: typeof r.description === 'string' ? r.description : '',
+      language: typeof r.language === 'string' ? r.language : '',
     }));
-  if (!repos.length) throw new Error('Empty snapshot');
-  return { repos, at: data.generated_at };
+  if (!repos.length) throw new Error('Empty search results');
+  return repos;
 }
 
 export function useTrending(period: Period) {
   return useFeed(
-    'lifetab:trending:' + period,
+    'lifetab:rising:' + period,
     async (signal) => {
+      const at = Date.now();
       const res = await fetch(
-        'https://raw.githubusercontent.com/chenrongjian/github-trending-data/main/data/' +
-          period +
-          '/all.json',
+        'https://api.github.com/search/repositories?' + repositoryQuery(period, at),
         { signal, credentials: 'omit', referrerPolicy: 'no-referrer' },
       );
       if (!res.ok) throw new Error(String(res.status));
-      return parseSnapshot(await res.json(), period);
+      return { repos: parseRepositories(await res.json()), at };
     },
     60 * 60_000,
   );

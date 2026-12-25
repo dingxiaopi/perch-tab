@@ -1,7 +1,7 @@
 /**
  * 图标解析链：
  *   显式图标（文字/图片） → 本机图标包 / 微光 → 单色品牌矢量
- *   → favicon（插件内用 _favicon API，网页用 gstatic）→ 字母图标
+ *   → 本机 favicon（仅扩展）→ 字母图标
  */
 import { BRAND_PATHS } from '@/data/brandIcons';
 import { hashString, isExtension } from './utils';
@@ -11,17 +11,15 @@ export function brandPath(slug: string | undefined): string | null {
   return (slug && BRAND_PATHS[slug]) || null;
 }
 
-export function faviconUrl(pageUrl: string, size = 64): string {
-  if (isExtension && typeof chrome !== 'undefined' && chrome.runtime?.id) {
-    return `chrome-extension://${chrome.runtime.id}/_favicon/?pageUrl=${encodeURIComponent(pageUrl)}&size=${size}`;
-  }
-  let origin = pageUrl;
+export function faviconUrl(pageUrl: string, size = 64): string | undefined {
+  if (!isExtension || typeof chrome === 'undefined' || !chrome.runtime?.id) return;
   try {
-    origin = new URL(pageUrl).origin;
+    const host = new URL(pageUrl).hostname.replace(/\.$/, '');
+    if (/(^|\.)(douban|cloudflare|chatgpt|openai|figma|youtube)\.com$/.test(host)) return;
+    return `chrome-extension://${chrome.runtime.id}/_favicon/?pageUrl=${encodeURIComponent(pageUrl)}&size=${size}`;
   } catch {
-    /* noop */
+    return;
   }
-  return `https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&url=${encodeURIComponent(origin)}&size=${size}`;
 }
 
 /** 字母图标的配色：根据字符串稳定取色 */

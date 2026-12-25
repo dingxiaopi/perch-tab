@@ -291,10 +291,11 @@ function AutoTile({
     );
   }
   // 2) favicon：已知品牌的网站（无矢量）用品牌色字母更统一；其余用白底 favicon
-  if (!favFailed && !brand && !bg && url) {
+  const favicon = !favFailed && !brand && !bg && url && faviconUrl(url, 128);
+  if (favicon) {
     return (
       <FaviconTile
-        url={url}
+        url={favicon}
         className={className}
         style={style}
         onFail={() => setFavFailed(true)}
@@ -327,7 +328,7 @@ function FaviconTile({
   const [loaded, setLoaded] = useState(false);
   const failRef = useRef(onFail);
   failRef.current = onFail;
-  // 网络受限时 favicon 服务可能长时间无响应：超时即降级为字母图标
+  // 本机 favicon 加载超时后降级为文字图标
   useEffect(() => {
     if (loaded) return;
     const timer = setTimeout(() => failRef.current(), 3500);
@@ -336,7 +337,7 @@ function FaviconTile({
   return (
     <div className={cn(className, 'flex items-center justify-center bg-white')} style={style}>
       <img
-        src={faviconUrl(url, 128)}
+        src={url}
         alt=""
         draggable={false}
         className={cn(
