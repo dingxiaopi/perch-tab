@@ -13,6 +13,7 @@ import { useDesktop } from '@/store/desktop';
 import { useSettings } from '@/store/settings';
 import type { Group } from '@/store/types';
 import { useUI } from '@/store/ui';
+import { isFree } from '@/lib/freeGrid';
 import { isDragging } from './drag';
 import { Grid } from './Grid';
 import { PageActiveContext } from './pageActive';
@@ -76,7 +77,7 @@ export function Pages() {
 
   return (
     <motion.div
-      className="relative mt-9 min-h-0 w-full flex-1"
+      className="relative mt-4 min-h-0 w-full flex-1"
       initial={{ opacity: 0, y: 30 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 30, transition: { duration: 0.18 } }}
@@ -120,8 +121,9 @@ const Page = memo(function Page({
         <Grid
           addIndex={group.addIndex}
           addCell={group.addCell}
-          free={group.free}
+          free={isFree(group)}
           positions={group.positions}
+          compact={group.compact}
           items={group.items}
           containerId={group.id}
           cols={maxCols}

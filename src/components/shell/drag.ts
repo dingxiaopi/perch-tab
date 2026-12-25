@@ -5,7 +5,8 @@
  * 这里的做法：
  *  - 按下后移动超过阈值才进入拖拽，否则就是普通点击；
  *  - 克隆被拖元素做「幽灵」跟随指针（直接改 transform，不触发 React 渲染）；
- *  - 原位置保留透明占位，指针进入其它图标边缘区 → 立即与之交换位置（重排数组），
+ *  - 默认自由摆放：虚线框标出落点，松手才写入坐标，其余图标不动；
+ *  - 关闭自由布局的分组：原位置保留透明占位，指针进入其它图标边缘区 → 立即与之交换位置（重排数组），
  *    其余图标由 motion 的 layout 动画平滑让位；
  *  - 指针停在可合并图标的中心区 300ms → 进入「合并」态，松手即建文件夹/放入文件夹；
  *  - 悬停侧栏分组 450ms → 移入该分组并切换过去；
@@ -14,7 +15,8 @@
  */
 import { containerItems, findItem, locate, tidyFolders } from '@/lib/layout';
 import { useDesktop } from '@/store/desktop';
-import { arrange } from '@/lib/freeGrid';
+import { arrange, cellsPatch, currentAddCell, currentCells, isFree } from '@/lib/freeGrid';
+import { useSettings } from '@/store/settings';
 import { itemSize, parseSize, type TileSize, type Cell, type Group } from '@/store/types';
 import { useUI } from '@/store/ui';
 import { afterLastTile, inMergeZone, mergeZone, swapSettled } from './dragMath';
@@ -238,6 +240,15 @@ function previewCell(session: Session, group: Group, els: HTMLElement[]) {
   Object.assign(session.marker.style, style);
 }
 
+function gridState(group: Group, columns: number) {
+  const { maxCols, showAddTile } = useSettings.getState();
+  return {
+    base: currentCells(group, columns, maxCols, showAddTile),
+    addCell: currentAddCell(group, columns, maxCols, showAddTile),
+    compact: columns < maxCols,
+  };
+}
+
 /** 「添加」只在当前分组内调位置，不参与文件夹合并或跨组移动。 */
 function previewAdd(session: Session, group: Group | undefined) {
   const hit = document.elementFromPoint(session.x, session.y);
@@ -249,15 +260,15 @@ function previewAdd(session: Session, group: Group | undefined) {
     return;
   }
   const previous = useUI.getState().addDrop;
-  if (group.free) {
+  if (isFree(group)) {
     const target = freeGridTarget(grid, '1x1', session.x, session.y, session.offX, session.offY);
     if (!target) return;
     const { col, row, columns } = target;
     if (previous?.cell?.col === col && previous.cell.row === row) return;
     const cell = { col, row };
-    const base = arrange(group.items, columns, group.positions);
+    const { base, compact } = gridState(group, columns);
     const positions = arrange(group.items, columns, base, undefined, cell);
-    useUI.setState({ addDrop: { groupId: group.id, cell, positions } });
+    useUI.setState({ addDrop: { groupId: group.id, cell, positions, compact } });
     return;
   }
   const tile = hit?.closest<HTMLElement>('[data-tile-id]');
@@ -285,7 +296,7 @@ function hitTest() {
   const item = findItem(desk.groups, s.id)!;
   const containerId = loc.folderId ?? desk.groups[loc.groupIndex]!.id;
   const group = desk.groups[loc.groupIndex]!;
-  const free = group.free && !loc.folderId;
+  const free = isFree(group) && !loc.folderId;
   s.drop = undefined;
   if (s.marker) s.marker.style.display = 'none';
   const els = document.elementsFromPoint(s.x, s.y) as HTMLElement[];
@@ -324,7 +335,8 @@ function hitTest() {
         const st = useDesktop.getState();
         const g = st.groups.find((x) => x.id === st.activeGroupId)!;
         const folderIndex = g.items.findIndex((x) => x.id === loc.folderId);
-        st.moveItem(s.id, g.id, folderIndex + 1);
+        // 自由摆放时放到末尾，避免把后面的图标整体推开
+        st.moveItem(s.id, g.id, isFree(g) ? g.items.length : folderIndex + 1);
         useUI.getState().openFolder(null);
       }, FOLDER_LEAVE_DELAY);
     } else if (!outside && s.folderTimer) {
@@ -447,11 +459,14 @@ function finish(cancelled: boolean) {
     const { addDrop } = useUI.getState();
     const group = desk.groups.find((g) => g.id === sess.addGroupId);
     if (!cancelled && group && addDrop) {
-      const { index, cell, positions } = addDrop;
+      const { index, cell, positions, compact } = addDrop;
       const addIndex = index === group.items.length ? undefined : index;
       if (cell || group.addIndex !== addIndex) {
         desk.checkpoint();
-        desk.updateGroup(group.id, cell ? { addCell: cell, positions } : { addIndex });
+        desk.updateGroup(
+          group.id,
+          cell ? { addCell: cell, ...cellsPatch(positions!, !!compact) } : { addIndex },
+        );
       }
     }
     useUI.setState({ addDrop: undefined });
@@ -474,10 +489,15 @@ function finish(cancelled: boolean) {
   if (!cancelled && !merged && sess.drop) {
     const { groupId, columns, cell } = sess.drop;
     const group = desk.groups.find((g) => g.id === groupId);
-    if (group?.free && group.items.some((it) => it.id === sess.id)) {
-      const base = arrange(group.items, columns, group.positions);
-      const positions = arrange(group.items, columns, base, { id: sess.id, cell });
-      desk.updateGroup(groupId, { positions });
+    if (group && isFree(group) && group.items.some((it) => it.id === sess.id)) {
+      const { base, addCell, compact } = gridState(group, columns);
+      const from = base[sess.id];
+      // 放回原处不算改动，没拖过的分组继续自动排列
+      if (from?.col !== cell.col || from.row !== cell.row)
+        desk.updateGroup(groupId, {
+          ...(addCell && { addCell }),
+          ...cellsPatch(arrange(group.items, columns, base, { id: sess.id, cell }), compact),
+        });
     }
   }
   // 拖出后可能只剩一个图标的文件夹，自动解散

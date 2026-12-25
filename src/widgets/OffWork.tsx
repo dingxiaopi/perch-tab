@@ -1,18 +1,22 @@
 /** 下班倒计时：距下班还有多久、今天的工作进度、距周末和发薪日。 */
-import { getLang, t } from '@/i18n';
+import { getLang, locale, t } from '@/i18n';
 import { useNow } from '@/lib/hooks';
 import { fmtDuration, workStatus } from '@/lib/offwork';
+import { earnedToday, payConfig } from '@/lib/pay';
 import { cn } from '@/lib/utils';
 import { useData } from '@/store/data';
 import type { WidgetProps } from './registry';
 import { WidgetShell } from './shell';
+import { useWidgetConfig } from './useWidgetConfig';
 
-export default function OffWork({ cols }: WidgetProps) {
+export default function OffWork({ id, cols, preview }: WidgetProps) {
+  const [pay, setPay] = useWidgetConfig(payConfig, id);
   const cfg = useData((s) => s.offWork);
   const now = useNow(1000);
   const s = workStatus(cfg, now);
   const wide = cols >= 4;
   const counting = s.phase === 'before' || s.phase === 'working';
+  const showPay = !preview && pay.monthly > 0 && s.phase !== 'rest';
 
   return (
     <WidgetShell
@@ -56,7 +60,28 @@ export default function OffWork({ cols }: WidgetProps) {
             !wide && !counting ? 'absolute bottom-[47px] left-3.5' : 'mt-1',
           )}
         >
-          {cfg.start} – {cfg.end}
+          {showPay ? (
+            <button
+              data-no-drag
+              title={t(pay.hidden ? 'offwork.showPay' : 'offwork.hidePay')}
+              aria-label={t(pay.hidden ? 'offwork.showPay' : 'offwork.hidePay')}
+              onClick={() => setPay((prev) => ({ ...prev, hidden: !prev.hidden }))}
+              className="max-w-full truncate rounded-md hover:text-[var(--w-fg)]"
+            >
+              {t('offwork.earned')}{' '}
+              <strong className="font-semibold text-[var(--w-fg)]">
+                {pay.symbol}
+                {pay.hidden
+                  ? '••••'
+                  : earnedToday(pay.monthly, cfg, s.progress, now).toLocaleString(locale(), {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })}
+              </strong>
+            </button>
+          ) : (
+            `${cfg.start} – ${cfg.end}`
+          )}
         </span>
       </div>
       {(wide || !counting) && <PerchedBird resting={!counting} wide={wide} />}

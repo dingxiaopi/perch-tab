@@ -377,6 +377,7 @@ function useLocalCommands() {
         id: 'todo:' + todo.id,
         section: 'local',
         title: todo.text,
+        keywords: todo.steps?.map((x) => x.text),
         subtitle: t('widget.todo.name'),
         icon: <ListTodo size={16} />,
         run: () => openWidget('todo', todo.id),

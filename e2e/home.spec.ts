@@ -5,7 +5,7 @@ test.beforeEach(async ({ page }) => {
   await page.route(/^(?!http:\/\/localhost)/, (route) => route.abort());
 });
 
-test('首页按信息卡片、常用网站和浏览器工具分行，窄窗口自动换行', async ({ page }) => {
+test('首页按信息卡片、榜单和常用网站分行，窄窗口自动换行', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('dialog', { name: /欢迎使用栖点/ })).toBeVisible();
   const home = page.locator('[data-page="active"]');
@@ -33,27 +33,14 @@ test('首页按信息卡片、常用网站和浏览器工具分行，窄窗口�
           ),
       };
     });
-  const first = ['天气', '日历', '热搜榜', '下班倒计时', '节假日倒计时'];
-  const sites = [
-    'DeepSeek',
-    'Claude',
-    'ChatGPT',
-    'WorkBuddy',
-    'Kimi',
-    'GitHub',
-    '哔哩哔哩',
-    '抖音',
-  ];
-  const tools = ['小红书', '知乎', '淘宝', '京东', '网易云音乐', '效率工具', '豆包', '千问'];
-  const last = [
-    '微博',
-    'YouTube',
-    '微信读书',
-    '扩展管理',
-    '书签管理',
-    '历史记录',
-    '浏览器设置',
-    '添加',
+  // 引导显示时会占去一部分高度，关掉后各尺寸都能一屏放下
+  await page.evaluate(() => localStorage.setItem('lifetab:onboarded', '1'));
+  await page.reload();
+  const rows = [
+    ['天气', '日历', '热搜榜', 'AI 资讯'],
+    ['GitHub 新星', '一言', '哔哩哔哩', '知乎', '小红书', 'YouTube'],
+    ['GitHub', 'Claude', 'ChatGPT', 'DeepSeek'],
+    ['待办', '时间进度', '汇率', '节假日倒计时', '效率工具', '淘宝', '网易云音乐', '添加'],
   ];
   for (const [width, height] of [
     [1440, 900],
@@ -62,14 +49,12 @@ test('首页按信息卡片、常用网站和浏览器工具分行，窄窗口�
     [1024, 768],
   ] as const) {
     await page.setViewportSize({ width, height });
-    await expect
-      .poll(layout)
-      .toEqual({ full: true, rows: [first, ['一言', ...sites], tools, last] });
+    await expect.poll(layout).toEqual({ full: true, rows });
   }
+  // 八列时换行，不丢失或裁掉任何一项
   await page.setViewportSize({ width: 960, height: 768 });
-  await expect
-    .poll(layout)
-    .toMatchObject({ rows: [first.slice(0, 3), [...first.slice(3), '一言'], sites, tools, last] });
+  await expect.poll(async () => (await layout()).rows[0]).toEqual(['天气', '日历', '热搜榜']);
+  expect((await layout()).rows.flat().sort()).toEqual(rows.flat().sort());
 });
 
 test('新布局不会覆盖已经保存的主页', async ({ page }) => {
@@ -260,11 +245,33 @@ test('四种风格只替换自动图标，偏好可跨标签同步并在刷新�
 });
 
 test('常用网站在新标签打开，网页版管理入口不拦截桌面', async ({ page, context }) => {
-  await page.addInitScript(() => localStorage.setItem('lifetab:onboarded', '1'));
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(() => {
+    const sites = {
+      抖音: 'https://www.douyin.com',
+      豆包: 'https://www.doubao.com',
+      千问: 'https://www.qianwen.com/chat/',
+      WorkBuddy: 'https://www.workbuddy.cn/',
+      书签管理: 'chrome://bookmarks/',
+      浏览器设置: 'chrome://settings/',
+    };
+    const items = [
+      { id: 'hot', type: 'widget', kind: 'hot', size: '4x2' },
+      ...Object.entries(sites).map(([name, url], i) => ({
+        id: 's' + i,
+        type: 'site',
+        name,
+        url,
+        icon: { mode: 'auto' },
+      })),
+    ];
+    const groups = [{ id: 'home', name: '主页', icon: 'House', items }];
+    localStorage.setItem('lifetab:onboarded', '1');
+    localStorage.setItem('lifetab:desktop', JSON.stringify({ version: 1, state: { groups } }));
+  });
   await page.goto('/');
   const home = page.locator('[data-page="active"]');
-  // 热搜的来源按钮也叫「抖音」，只匹配桌面上的网站链接。
+  // 热搜卡片里的平台入口名称不同，只匹配桌面上的网站链接。
   const shortcut = (name: string) => home.getByRole('link', { name, exact: true });
   for (const [name, url] of Object.entries({
     抖音: 'https://www.douyin.com',
@@ -277,7 +284,7 @@ test('常用网站在新标签打开，网页版管理入口不拦截桌面', as
     await expect(entry.locator('img')).toHaveJSProperty('naturalWidth', 128);
   }
   await context.route('https://www.douyin.com/**', (route) => route.fulfill({ body: 'OK' }));
-  await expect(home.getByRole('button', { name: '抖音', exact: true })).toBeAttached();
+  await expect(home.locator('[data-tile-id=hot] a[href*="douyin.com"]')).toBeAttached();
   const [site] = await Promise.all([context.waitForEvent('page'), shortcut('抖音').click()]);
   await expect(site).toHaveURL('https://www.douyin.com/');
   await site.close();

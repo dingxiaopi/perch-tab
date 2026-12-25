@@ -50,7 +50,7 @@ function Card({
   const newTab = useSettings((s) => s.openInNewTab);
   const wide = cols >= 4;
   const tall = rows >= 4;
-  const count = (wide ? (tall ? 7 : 3) : tall ? 6 : 2) - (error ? 1 : 0);
+  const count = (wide ? (tall ? 7 : 4) : tall ? 6 : 2) - (error ? 1 : 0);
 
   return (
     <WidgetShell className="trending-card flex flex-col gap-1.5 px-3 py-3">

@@ -69,8 +69,12 @@ export interface Group {
   addIndex?: number;
   addCell?: Cell;
   gradient?: string;
+  /** 未设置时可以自由摆放，false 表示用户改回自动排列。用 isFree 读取。 */
   free?: boolean;
+  /** 没有坐标时自动排列，首次拖动后固定 */
   positions?: Record<string, Cell>;
+  /** 窗口放不下最大列数时使用的坐标 */
+  compact?: Record<string, Cell>;
   id: string;
   name: string;
   icon: string;

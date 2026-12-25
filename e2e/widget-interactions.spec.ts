@@ -132,7 +132,18 @@ test('年和月可独立切换，月末与闰年自动校正', async ({ page, er
 });
 
 test('超过四个来源仍用标签，点击居中，方向键可继续浏览', async ({ page, errors }) => {
+  await page.route('https://charts.test/**', (route) =>
+    route.fulfill({ json: { data: [{ title: 'Demo', url: 'https://example.org/' }] } }),
+  );
   const hot = await showWidget(page, 'hot');
+  await page.evaluate(() => {
+    const sources = ['weibo', 'zhihu', 'baidu', 'toutiao', 'bilibili', 'douyin', 'juejin', 'sspai'];
+    localStorage['lifetab:data'] = JSON.stringify({
+      version: 1,
+      state: { hot: { api: 'https://charts.test', sources } },
+    });
+  });
+  await page.reload();
   const strip = hot.getByRole('group', { name: '榜单' });
   await expect(strip.getByRole('button')).toHaveCount(8);
   const centerDistance = () =>

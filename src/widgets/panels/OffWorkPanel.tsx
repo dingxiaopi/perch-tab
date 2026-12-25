@@ -1,10 +1,14 @@
 /** 下班倒计时设置：上下班时间、发薪日、工作日。 */
-import { t } from '@/i18n';
+import { getLang, t } from '@/i18n';
 import { fmtWeekdayShort } from '@/lib/date';
 import { cn } from '@/lib/utils';
+import { MAX_PAY, payConfig } from '@/lib/pay';
 import { useData } from '@/store/data';
+import { useWidgetConfig } from '../useWidgetConfig';
+import type { PanelProps } from '../registry';
 
-export default function OffWorkPanel() {
+export default function OffWorkPanel({ id }: PanelProps) {
+  const [pay, setPay] = useWidgetConfig(payConfig, id);
   const cfg = useData((s) => s.offWork);
   const set = useData((s) => s.setOffWork);
   // 2023-01-01 是周日：new Date(2023, 0, 1 + d) 的 getDay() 正好是 d
@@ -77,6 +81,42 @@ export default function OffWorkPanel() {
         </div>
       </div>
       <p className="text-[12px] text-faint">{t('offwork.hint')}</p>
+      <div className="flex flex-col gap-1.5 border-t border-line pt-4">
+        <div className="grid grid-cols-[1fr_88px] gap-3">
+          <label className="flex flex-col gap-1.5 text-[12.5px] text-muted">
+            {t('offwork.monthly')}
+            <input
+              type="number"
+              min={0}
+              max={MAX_PAY}
+              step="any"
+              inputMode="decimal"
+              placeholder={t('offwork.monthlyPlaceholder')}
+              className={field}
+              value={pay.monthly || ''}
+              onChange={(e) => {
+                const monthly = Number(e.target.value);
+                if (monthly >= 0 && monthly <= MAX_PAY)
+                  setPay((prev) => ({
+                    ...prev,
+                    monthly,
+                    symbol: prev.symbol || (getLang() === 'zh' ? '¥' : '$'),
+                  }));
+              }}
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-[12.5px] text-muted">
+            {t('offwork.symbol')}
+            <input
+              maxLength={3}
+              className={field}
+              value={pay.symbol}
+              onChange={(e) => setPay((prev) => ({ ...prev, symbol: e.target.value }))}
+            />
+          </label>
+        </div>
+        <p className="text-[12px] text-faint">{t('offwork.payHint')}</p>
+      </div>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { Search, X, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { t } from '@/i18n';
+import { cellsPatch } from '@/lib/freeGrid';
 import { findItem } from '@/lib/layout';
 import { useDesktop } from '@/store/desktop';
 import { useUI, type WidgetDrop } from '@/store/ui';
@@ -17,7 +18,7 @@ export function addToGroup(
   if (Array.isArray(item)) desk.addSites(item, group.id);
   else {
     desk.addItem(item, group.id, drop?.index);
-    if (drop?.positions) desk.updateGroup(group.id, { positions: drop.positions });
+    if (drop?.positions) desk.updateGroup(group.id, cellsPatch(drop.positions, !!drop.compact));
   }
   if (desk.activeGroupId !== group.id) desk.setActiveGroup(group.id);
   const after = useDesktop.getState().groups;

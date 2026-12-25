@@ -72,4 +72,15 @@ export async function ready(page: Page) {
     .toBeGreaterThan(1);
 }
 
+/** 改回自动排列：拖动时其他图标依次让位 */
+export async function autoLayout(page: Page) {
+  await page.evaluate(() => {
+    const desk = JSON.parse(localStorage['lifetab:desktop']);
+    for (const group of desk.state.groups) group.free = false;
+    localStorage['lifetab:desktop'] = JSON.stringify(desk);
+  });
+  await page.reload();
+  await expect(page.locator('[data-tile-id="a"]')).toBeVisible();
+}
+
 export { expect };

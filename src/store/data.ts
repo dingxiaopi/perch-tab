@@ -6,6 +6,7 @@ import { readCustomConfig, type CustomConfig } from '@/lib/customData';
 import { sitePattern } from '@/lib/siteAccess';
 import { calendarUrl } from '@/lib/ics';
 import { sanitizeByDefaults } from '@/lib/schema';
+import { readSteps, type TodoStep } from '@/lib/todoSteps';
 import { nextDue, TODO_REPEATS, type ParsedTodo, type TodoRepeat } from '@/lib/todoInput';
 import { readReadingList, type ReadingItem } from '@/lib/reading';
 import { uid } from '@/lib/utils';
@@ -27,8 +28,13 @@ export interface Todo {
   nextId?: string;
   /** 完成时间（毫秒）。0.9.7 之前完成的没有 */
   doneAt?: number;
+  /** 子任务，没有时不存 */
+  steps?: TodoStep[];
   createdAt: number;
 }
+
+/** 清除已完成的待办后留下的记录，供每周回顾使用 */
+export type DoneRecord = Pick<Todo, 'id' | 'text'> & { doneAt: number };
 
 /** 订阅或导入的日历。内容缓存在 IndexedDB，见 store/calendars.ts */
 export interface CalendarSource {
@@ -110,6 +116,8 @@ export interface DataStore {
   savedQuotes: Quote[];
   toggleQuote: (quote: Quote) => void;
   todos: Todo[];
+  /** 保留最近一年，只存本机 */
+  doneLog: DoneRecord[];
   notes: Record<string, Note>;
   /** 旧版共享列表只作为尚未编辑过的旧卡片的初值。 */
   countdowns: CountdownEvent[];
@@ -147,6 +155,7 @@ export interface DataStore {
   toggleTodo: (id: string) => void;
   starTodo: (id: string) => void;
   editTodo: (id: string, text: string) => void;
+  updateSteps: (id: string, update: (steps: TodoStep[]) => TodoStep[]) => void;
   removeTodo: (id: string) => void;
   clearDoneTodos: () => void;
 
@@ -207,6 +216,7 @@ export const useData = create<DataStore>()(
         { id: 't2', text: t('defaults.todo.2'), done: false, createdAt: 2 },
         { id: 't3', text: t('defaults.todo.3'), done: true, createdAt: 3 },
       ],
+      doneLog: [],
       notes: {},
       countdowns: [],
       countdownsByWidget: {},
@@ -286,8 +296,20 @@ export const useData = create<DataStore>()(
       toggleTodo: (id) => set((s) => ({ todos: toggleTodoIn(s.todos, id) })),
       editTodo: (id, text) =>
         set((s) => ({ todos: s.todos.map((x) => (x.id === id ? { ...x, text } : x)) })),
+      updateSteps: (id, update) =>
+        set((s) => ({
+          todos: s.todos.map((x) => {
+            if (x.id !== id) return x;
+            const steps = update(x.steps ?? []);
+            return { ...x, steps: steps.length ? steps : undefined };
+          }),
+        })),
       removeTodo: (id) => set((s) => ({ todos: s.todos.filter((t) => t.id !== id) })),
-      clearDoneTodos: () => set((s) => ({ todos: s.todos.filter((t) => !t.done) })),
+      clearDoneTodos: () =>
+        set((s) => ({
+          todos: s.todos.filter((t) => !t.done),
+          doneLog: keepDone(s.doneLog, s.todos),
+        })),
 
       setNote: (id, note) =>
         set((s) => ({
@@ -369,6 +391,12 @@ export function sanitizeData(input: unknown, current: DataStore): Partial<DataSt
     p.todos = p.todos
       .filter((t) => t && typeof t.id === 'string' && typeof t.text === 'string')
       .map(readTodo);
+  if (p.doneLog)
+    p.doneLog = p.doneLog.flatMap((x) =>
+      typeof x?.id === 'string' && typeof x.text === 'string' && Number.isFinite(x.doneAt)
+        ? [{ id: x.id, text: x.text, doneAt: x.doneAt }]
+        : [],
+    );
   if (p.countdowns) p.countdowns = readCountdowns(p.countdowns);
   if (p.countdownsByWidget)
     p.countdownsByWidget = Object.fromEntries(
@@ -475,13 +503,23 @@ function readTodo(t: Todo): Todo {
   const repeat = due && TODO_REPEATS.includes(t.repeat!) ? t.repeat : undefined;
   const nextId = typeof t.nextId === 'string' ? t.nextId : undefined;
   const doneAt = t.done && Number.isFinite(t.doneAt) ? t.doneAt : undefined;
-  return due === t.due &&
+  const steps = readSteps(t.steps);
+  return !t.steps &&
+    due === t.due &&
     time === t.time &&
     repeat === t.repeat &&
     nextId === t.nextId &&
     doneAt === t.doneAt
     ? t
-    : { ...t, due, time, repeat, nextId, doneAt };
+    : { ...t, due, time, repeat, nextId, doneAt, steps };
+}
+
+function keepDone(log: DoneRecord[], cleared: Todo[], now = Date.now()): DoneRecord[] {
+  const from = now - FOCUS_LOG_DAYS * 86_400_000;
+  const all = new Map(log.map((x) => [x.id, x]));
+  for (const { id, text, done, doneAt } of cleared)
+    if (done && doneAt !== undefined) all.set(id, { id, text, doneAt });
+  return [...all.values()].filter((x) => x.doneAt >= from);
 }
 
 /**
@@ -509,6 +547,8 @@ export function toggleTodoIn(todos: Todo[], id: string, now = new Date()): Todo[
     ...todo,
     id: uid('t'),
     due: nextDue(todo.due, todo.repeat, now),
+    // 下一次从头做起
+    ...(todo.steps && { steps: todo.steps.map((x) => ({ ...x, done: false })) }),
     createdAt: now.getTime(),
   };
   const out = [...todos];

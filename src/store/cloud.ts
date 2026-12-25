@@ -27,6 +27,7 @@ import { sanitizeData, useData } from './data';
 import { useDesktop } from './desktop';
 import { sanitizeSettings, useSettings, type Settings } from './settings';
 import type { Group } from './types';
+import { isUnreadable } from './storage';
 import { useUI } from './ui';
 import { t } from '@/i18n';
 
@@ -566,9 +567,29 @@ let engine: CloudSync | null = null;
 
 export const cloudAvailable = () => chromeSyncArea() !== null;
 
+const STORES: Record<Namespace, string> = {
+  desktop: 'lifetab:desktop',
+  settings: 'lifetab:settings',
+  data: 'lifetab:data',
+  widgets: 'lifetab:data',
+};
+
+/**
+ * 本机数据读不出来时，屏幕上是默认内容。照常合并会被当成「用户删光了」，连其他设备上的也删掉。
+ * 所以忘掉同步起点，这一部分以云端为准，正好也能把数据找回来。
+ */
+function forgetUnreadable() {
+  for (const ns of NAMESPACES) {
+    if (!isUnreadable(STORES[ns])) continue;
+    localStorage.removeItem(baselineKey(ns));
+    useCloud.setState((s) => ({ syncedAt: { ...s.syncedAt, [ns]: undefined } }));
+  }
+}
+
 /** 应用启动时调用：已开启则开始同步 */
 export function initCloudSync(area: SyncArea | null = chromeSyncArea()) {
   if (!area || engine || !useCloud.getState().enabled) return;
+  forgetUnreadable();
   engine = new CloudSync(area);
   engine.start();
   void engine.reconcile();

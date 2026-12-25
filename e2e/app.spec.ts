@@ -1,4 +1,4 @@
-import { expect, ready, test, tileIds } from './fixtures';
+import { expect, autoLayout, ready, test, tileIds } from './fixtures';
 
 test('renders the seeded desktop without errors', async ({ page, errors }) => {
   await ready(page);
@@ -72,8 +72,9 @@ test('rejects javascript: urls in the site editor', async ({ page }) => {
   await expect(page.getByText('请输入有效的网址')).toBeVisible();
 });
 
-test('drag to reorder, then undo', async ({ page }) => {
+test('drag to reorder with free layout off, then undo', async ({ page }) => {
   await ready(page);
+  await autoLayout(page);
   const from = await page.locator('[data-tile-id="a"]').boundingBox();
   const to = await page.locator('[data-tile-id="c"]').boundingBox();
   await page.mouse.move(from!.x + from!.width / 2, from!.y + 20);

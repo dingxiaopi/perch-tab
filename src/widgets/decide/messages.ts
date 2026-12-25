@@ -1,0 +1,51 @@
+import { widgetMessages } from '../define';
+
+export const t = widgetMessages({
+  zh: {
+    name: '帮我选',
+    desc: '吃什么、去哪儿、谁来做，拿不定主意时随机选一个',
+    question: '要选什么',
+    items: '选项，每行一个',
+    itemsHint: '共 {n} 个，至少填两个才能选',
+    pick: '选一个',
+    again: '换一个',
+    choosing: '正在选',
+    ready: '点一下帮你选',
+    presets: '换一组选项',
+    few: '先填两个以上的选项',
+    replaced: '已换成「{title}」',
+    meal: '今天吃什么',
+    mealItems:
+      '盖浇饭\n牛肉面\n麻辣烫\n饺子\n黄焖鸡\n沙拉\n寿司\n火锅\n炒饭\n汉堡\n米线\n粥和小菜\n麻辣香锅\n家常菜',
+    drink: '喝点什么',
+    drinkItems: '白开水\n美式\n拿铁\n奶茶\n柠檬茶\n绿茶\n酸奶\n果汁',
+    weekend: '周末做什么',
+    weekendItems: '看电影\n爬山\n逛博物馆\n骑车\n约朋友吃饭\n在家看书\n大扫除\n睡到自然醒',
+    yesno: '做还是不做',
+    yesnoItems: '做\n先不做',
+  },
+  en: {
+    name: 'Pick for me',
+    desc: 'What to eat, where to go, who goes first: pick one at random',
+    question: 'What are you choosing?',
+    items: 'Options, one per line',
+    itemsHint: '{n} options. Add at least two to pick',
+    pick: 'Pick one',
+    again: 'Pick again',
+    choosing: 'Picking',
+    ready: 'Tap to pick',
+    presets: 'Use another list',
+    few: 'Add two or more options first',
+    replaced: 'Switched to “{title}”',
+    meal: 'What to eat',
+    mealItems:
+      'Sandwich\nSalad\nPizza\nSushi\nTacos\nBurger\nNoodles\nCurry\nSoup\nPasta\nLeftovers\nCook at home',
+    drink: 'What to drink',
+    drinkItems: 'Water\nCoffee\nLatte\nTea\nJuice\nSmoothie\nLemonade',
+    weekend: 'Weekend plans',
+    weekendItems:
+      'See a film\nGo for a hike\nVisit a museum\nBike ride\nDinner with friends\nRead at home\nTidy up\nSleep in',
+    yesno: 'Do it or not',
+    yesnoItems: 'Do it\nNot now',
+  },
+});

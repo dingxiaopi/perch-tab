@@ -8,9 +8,21 @@ import { useDoneTodos } from '../useDoneTodos';
 import { useNow } from '@/lib/hooks';
 import { DatePicker } from '@/components/ui/DatePicker';
 import { Button } from '@/components/ui/controls';
+import { GrowingText } from '@/components/ui/GrowingText';
+import { TodoSteps } from './TodoSteps';
 import { ymd } from '@/lib/date';
-import { CalendarDays, Star, Check, Trash2, ArrowUp, ChevronDown, Plus } from 'lucide-react';
+import {
+  CalendarDays,
+  Star,
+  Check,
+  Trash2,
+  ArrowUp,
+  ChevronDown,
+  ListTree,
+  Plus,
+} from 'lucide-react';
 import { t, type MessageKey } from '@/i18n';
+import { stepCount } from '@/lib/todoSteps';
 import { cn } from '@/lib/utils';
 import { useData, type Todo } from '@/store/data';
 
@@ -185,7 +197,7 @@ export default function TodoPanel({ id }: { id: string }) {
       >
         {highlight && (
           <ul className="rounded-xl bg-accent-soft">
-            <Row onSchedule={schedule} key={highlight.id} todo={highlight} />
+            <Row onSchedule={schedule} key={highlight.id} todo={highlight} expanded />
           </ul>
         )}
         {(!todos.length || (!visible.length && filter !== 'all')) && (
@@ -249,92 +261,94 @@ export default function TodoPanel({ id }: { id: string }) {
   );
 }
 
-function Row({ todo, onSchedule }: { todo: Todo; onSchedule: (todo: Todo) => void }) {
-  const [draft, setText] = useState<string>();
-  const text = draft ?? todo.text;
-  const commit = () => {
-    const v = text.trim();
-    setText(undefined);
-    if (v && v !== todo.text) useData.getState().editTodo(todo.id, v);
-  };
+function Row({
+  todo,
+  expanded,
+  onSchedule,
+}: {
+  todo: Todo;
+  /** 从别处点进来的那条，有子任务时直接展开 */
+  expanded?: boolean;
+  onSchedule: (todo: Todo) => void;
+}) {
+  const [open, setOpen] = useState(!!expanded && !!todo.steps);
+  const steps = stepCount(todo);
   return (
-    <li className="group flex items-center gap-1.5 rounded-[10px] px-2 py-2 hover:bg-hover focus-within:bg-soft max-sm:grid max-sm:grid-cols-[20px_minmax(0,1fr)_auto_auto_auto] max-sm:gap-1">
-      <button
-        onClick={() => useData.getState().toggleTodo(todo.id)}
-        aria-label={t(todo.done ? 'todo.markUndone' : 'todo.markDone')}
-        className={cn(
-          'flex size-[20px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors',
-          todo.done
-            ? 'border-[#34c759] bg-[#34c759] text-white'
-            : 'border-faint hover:border-accent',
-        )}
-      >
-        {todo.done && <Check size={12} strokeWidth={3.5} />}
-      </button>
-      {/* 看不见的同样文字撑开高度，长任务自动换行 */}
-      <span
-        className={cn(
-          'grid min-w-0 flex-1 text-[14px] leading-[20px] [&>*]:col-start-1 [&>*]:row-start-1',
-          todo.done && 'text-faint line-through',
-        )}
-      >
-        <span aria-hidden className="invisible whitespace-pre-wrap [overflow-wrap:anywhere]">
-          {text + '\u200b'}
-        </span>
-        <textarea
-          rows={1}
-          aria-label={t('todo.text')}
-          value={text}
-          onChange={(e) => setText(e.target.value.replace(/\s*\n\s*/g, ' '))}
-          onBlur={commit}
-          onKeyDown={(e) => {
-            if (e.key !== 'Enter' || e.nativeEvent.isComposing) return;
-            e.preventDefault();
-            e.currentTarget.blur();
-          }}
-          className="size-full resize-none overflow-hidden bg-transparent outline-none [overflow-wrap:anywhere] [text-decoration:inherit]"
-        />
-      </span>
-      <button
-        aria-label={t('todo.schedule')}
-        title={todo.due ?? t('todo.schedule')}
-        onClick={() => onSchedule(todo)}
-        className={cn(
-          'flex h-7 shrink-0 items-center gap-1 rounded-lg px-1.5 text-xs hover:bg-hover',
-          todo.due &&
-            'bg-soft max-sm:col-start-2 max-sm:col-end-6 max-sm:row-start-2 max-sm:justify-self-start',
-          todo.due && !todo.done
-            ? todo.due < ymd(new Date())
-              ? 'text-red-500'
-              : 'text-accent'
-            : 'text-muted',
-        )}
-      >
-        <CalendarDays size={14} />
-        {dueLabel(todo, ymd(new Date()))}
-        <RepeatIcon todo={todo} />
-      </button>
-      {!todo.done && (
+    <li className="rounded-[10px] hover:bg-hover focus-within:bg-soft">
+      <div className="group flex items-center gap-1.5 px-2 py-2 max-sm:grid max-sm:grid-cols-[20px_minmax(0,1fr)_auto_auto_auto_auto] max-sm:gap-1">
         <button
-          aria-label={t(todo.important ? 'todo.unstar' : 'todo.star')}
-          title={t(todo.important ? 'todo.unstar' : 'todo.star')}
-          aria-pressed={!!todo.important}
-          onClick={() => useData.getState().starTodo(todo.id)}
+          onClick={() => useData.getState().toggleTodo(todo.id)}
+          aria-label={t(todo.done ? 'todo.markUndone' : 'todo.markDone')}
           className={cn(
-            'grid size-7 shrink-0 place-items-center rounded-md hover:bg-hover',
-            todo.important ? 'text-amber-500' : 'text-faint hover:text-amber-500',
+            'flex size-[20px] shrink-0 items-center justify-center rounded-full border-[1.5px] transition-colors',
+            todo.done
+              ? 'border-[#34c759] bg-[#34c759] text-white'
+              : 'border-faint hover:border-accent',
           )}
         >
-          <Star size={15} fill={todo.important ? 'currentColor' : 'none'} />
+          {todo.done && <Check size={12} strokeWidth={3.5} />}
         </button>
-      )}
-      <button
-        onClick={() => deleteTodos(todo.id)}
-        aria-label={t('common.delete')}
-        className="flex size-7 items-center justify-center rounded-md text-faint max-sm:col-start-5 max-sm:row-start-1 [@media(hover:hover)]:opacity-0 hover:bg-[#ff453a]/10 hover:text-[#ff453a] group-hover:opacity-100 focus:opacity-100"
-      >
-        <Trash2 size={14} />
-      </button>
+        <GrowingText
+          value={todo.text}
+          label={t('todo.text')}
+          onSave={(text) => useData.getState().editTodo(todo.id, text)}
+          className={cn('text-[14px]', todo.done && 'text-faint line-through')}
+        />
+        <button
+          aria-label={steps ? t('todo.stepCount', steps) : t('todo.steps')}
+          title={t('todo.steps')}
+          aria-expanded={open}
+          onClick={() => setOpen(!open)}
+          className={cn(
+            'flex h-7 shrink-0 items-center gap-1 rounded-lg px-1.5 text-xs tabular-nums hover:bg-hover hover:text-fg',
+            steps ? 'text-muted' : 'text-faint',
+          )}
+        >
+          <ListTree size={14} />
+          {steps && `${steps.done}/${steps.total}`}
+        </button>
+        <button
+          aria-label={t('todo.schedule')}
+          title={todo.due ?? t('todo.schedule')}
+          onClick={() => onSchedule(todo)}
+          className={cn(
+            'flex h-7 shrink-0 items-center gap-1 rounded-lg px-1.5 text-xs hover:bg-hover',
+            todo.due &&
+              'bg-soft max-sm:col-start-2 max-sm:col-end-7 max-sm:row-start-2 max-sm:justify-self-start',
+            todo.due && !todo.done
+              ? todo.due < ymd(new Date())
+                ? 'text-red-500'
+                : 'text-accent'
+              : 'text-muted',
+          )}
+        >
+          <CalendarDays size={14} />
+          {dueLabel(todo, ymd(new Date()))}
+          <RepeatIcon todo={todo} />
+        </button>
+        {!todo.done && (
+          <button
+            aria-label={t(todo.important ? 'todo.unstar' : 'todo.star')}
+            title={t(todo.important ? 'todo.unstar' : 'todo.star')}
+            aria-pressed={!!todo.important}
+            onClick={() => useData.getState().starTodo(todo.id)}
+            className={cn(
+              'grid size-7 shrink-0 place-items-center rounded-md hover:bg-hover',
+              todo.important ? 'text-amber-500' : 'text-faint hover:text-amber-500',
+            )}
+          >
+            <Star size={15} fill={todo.important ? 'currentColor' : 'none'} />
+          </button>
+        )}
+        <button
+          onClick={() => deleteTodos(todo.id)}
+          aria-label={t('common.delete')}
+          className="flex size-7 items-center justify-center rounded-md text-faint max-sm:col-start-6 max-sm:row-start-1 [@media(hover:hover)]:opacity-0 hover:bg-[#ff453a]/10 hover:text-[#ff453a] group-hover:opacity-100 focus:opacity-100"
+        >
+          <Trash2 size={14} />
+        </button>
+      </div>
+      {open && <TodoSteps todo={todo} />}
     </li>
   );
 }

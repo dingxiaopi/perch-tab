@@ -32,7 +32,7 @@
 
 桌面默认保存在当前浏览器。搜索历史默认关闭，开启后最多保留 12 条。你可以导出普通或加密备份。开启浏览器同步后，桌面快捷方式（含导入书签）、便签、待办、城市等随账号同步。书签、标签页和通知按需授权。
 
-天气会向 MET Norway 发送预设或选定城市的坐标，使用设备定位需另行授权。中文榜单经授权后向 UAPI 请求所选类别。网页翻译会将文字发送给你选择的服务。订阅和自定义数据按你的设置访问相应网站，详见隐私政策。
+天气会向 MET Norway 发送预设或选定城市的坐标，使用设备定位需另行授权。热搜默认直达各平台。AI 资讯向 AIHOT 请求所选栏目。网页翻译会将文字发送给你选择的服务。订阅和自定义数据按你的设置访问相应网站，详见隐私政策。
 
 ## English
 
@@ -64,7 +64,7 @@ See your forecast and calendar, keep tasks in view and start a focus timer. Save
 
 Perch stores your desktop in this browser by default. Search history is off by default and keeps up to 12 searches if enabled. Choose a plain or encrypted backup. Optional browser sync includes shortcuts (including imported bookmarks), notes, tasks and city settings. Bookmark, tab and notification access require permission.
 
-Weather sends default or selected city coordinates to MET Norway. Device location requires separate permission. Chinese charts request selected categories from UAPI after approval. Web translation sends text to the service you choose. Feeds and custom data contact the sites you configure. See the privacy policy for details.
+Weather sends default or selected city coordinates to MET Norway. Device location requires separate permission. Trending opens each platform directly. AI news requests the selected section from AIHOT. Web translation sends text to the service you choose. Feeds and custom data contact the sites you configure. See the privacy policy for details.
 
 ## 配图顺序
 

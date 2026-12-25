@@ -36,10 +36,12 @@ export function Grid({
   addCell,
   cols,
   free,
-  positions: savedPositions,
+  positions: widePositions,
+  compact,
 }: {
   free?: boolean;
   positions?: Record<string, Cell>;
+  compact?: Record<string, Cell>;
   items: DesktopItem[];
   containerId: string;
   inFolder?: boolean;
@@ -60,12 +62,10 @@ export function Grid({
     return preview;
   }, [drop, savedItems]);
   const addDrop = useUI((s) => (s.addDrop?.groupId === containerId ? s.addDrop : undefined));
-  const positions = addDrop?.positions ?? drop?.positions ?? savedPositions;
   const icon = useSettings((s) => s.iconSize);
   const gap = useSettings((s) => s.iconGap);
-  // 默认主页为三个四列区。小屏只临时收紧间距和图标，保留自定义尺寸和自由布局。
+  // 默认主页为三个四列区。小屏只临时收紧间距和图标，保留自定义尺寸和摆放位置。
   const fitHome =
-    !free &&
     !inFolder &&
     containerId === 'home' &&
     cols === DEFAULT_SETTINGS.maxCols &&
@@ -87,23 +87,37 @@ export function Grid({
     if (fitHome && page) observer.observe(page);
     return () => observer.disconnect();
   }, [free, fitHome]);
-  const columns = gridColumns(width, icon, gap);
+  const count = fitHome && width ? (width >= 850 ? cols : width >= 560 ? 8 : 4) : cols;
+  const columns = fitHome ? count : gridColumns(width, icon, gap);
+  const positions =
+    addDrop?.positions ??
+    drop?.positions ??
+    (columns < cols ? compact : undefined) ??
+    widePositions;
+  // 没有坐标时由 CSS 自动排列，首次拖动后才按格子固定。
   const cells = useMemo(
-    () => (free && width ? arrange(items, columns, positions) : undefined),
+    () => (free && width && positions ? arrange(items, columns, positions) : undefined),
     [free, !!width, columns, positions, items],
   );
-  const count = fitHome && width ? (width >= 850 ? cols : width >= 560 ? 8 : 4) : cols;
-  const hasFifthRow =
-    fitHome &&
-    count === 12 &&
-    savedItems.reduce((total, item) => {
-      const { cols, rows } = parseSize(itemSize(item));
-      return total + cols * rows;
-    }, Number(!!showAdd)) > 48;
+  let rows = 0;
+  if (fitHome && count === 12) {
+    if (cells)
+      for (const item of items)
+        rows = Math.max(rows, cells[item.id]!.row + parseSize(itemSize(item)).rows);
+    else {
+      const area = items.reduce((total, item) => {
+        const { cols, rows } = parseSize(itemSize(item));
+        return total + cols * rows;
+      }, Number(!!showAdd));
+      rows = Math.ceil(area / count);
+    }
+  }
   const fit =
-    fitHome && width ? homeGridStyle(width, count, icon, gap, hasFifthRow ? height : 0) : {};
-  // 只有几个网站的分组收起空列，保持整排居中。自由布局仍保留空位。
-  const centerSites = !free && !inFolder && items.every((it) => it.type === 'site');
+    fitHome && width
+      ? homeGridStyle(width, count, icon, gap, rows > 4 ? height : 0, Math.min(rows, 6))
+      : {};
+  // 只有几个网站的分组收起空列，保持整排居中。拖动过的分组保留空位。
+  const centerSites = !cells && !inFolder && items.every((it) => it.type === 'site');
   // 兼容原双榜主页。八列时让热搜另起一行，后面的四个网站自动补齐第一组。用户挪动卡片后交回自动排布。
   const wrapFeed =
     count === 8 &&
@@ -116,7 +130,7 @@ export function Grid({
   const tiles = items.map((item, index) => (
     <Tile
       placeholder={drop?.item === item}
-      cell={wrapFeed && index === 6 ? { col: 0, row: 2 } : cells?.[item.id]}
+      cell={cells ? cells[item.id] : wrapFeed && index === 6 ? { col: 0, row: 2 } : undefined}
       columns={cells ? columns : count}
       key={item.id}
       item={item}
@@ -125,7 +139,7 @@ export function Grid({
     />
   ));
   if (showAdd) {
-    const index = free ? items.length : (addDrop?.index ?? addIndex ?? items.length);
+    const index = cells ? items.length : (addDrop?.index ?? addIndex ?? items.length);
     const cell = availableAddCell(addDrop?.cell ?? addCell, columns, items, cells);
     tiles.splice(
       index,
@@ -142,7 +156,7 @@ export function Grid({
     <div
       ref={ref}
       className="desk-grid"
-      data-free-cols={cells ? columns : undefined}
+      data-free-cols={free && width ? columns : undefined}
       data-drop-container={containerId}
       style={{
         ['--cols' as string]: cols,
@@ -158,14 +172,21 @@ export function Grid({
   );
 }
 
-function homeGridStyle(width: number, count: number, icon: number, gap: number, height: number) {
+function homeGridStyle(
+  width: number,
+  count: number,
+  icon: number,
+  gap: number,
+  height: number,
+  rows: number,
+) {
   const cols = DEFAULT_SETTINGS.maxCols;
   const full = cols * icon + (cols - 1) * gap;
-  // 首次引导和低矮窗口会压缩桌面。五行各留 22px 标签、行间至少 8px。
+  // 首次引导和低矮窗口会压缩桌面。每行留 22px 标签、行间至少 8px。
   // 再矮就允许滚动，避免卡片文字小到看不清。
-  if (height && height < 5 * (icon + gap) - gap + 22) {
+  if (height && height < rows * (icon + gap) - gap + 22) {
     gap = Math.min(gap, 30);
-    icon = Math.max(52, Math.min(icon, Math.floor((height - 4 * 8) / 5) - 22));
+    icon = Math.max(52, Math.min(icon, Math.floor((height - (rows - 1) * 8) / rows) - 22));
   }
   const scale = Math.min(1, width / (count * icon + (count - 1) * gap));
   const size = Math.min(Math.floor(width / count), Math.round(icon * Math.sqrt(scale)));

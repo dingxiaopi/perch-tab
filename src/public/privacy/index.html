@@ -95,7 +95,7 @@
         </p>
         <h2>桌面与本机数据</h2>
         <p>
-          布局、网址、图标、便签、待办、日历、项目、稍后读、专注记录、习惯打卡、小游戏进度、偏好和可选搜索历史保存在浏览器存储中。上传的壁纸、日历缓存等使用
+          布局、网址、图标、便签、待办、日历、项目、稍后读、专注记录、习惯打卡、每周小结、已清除待办的完成记录（保留一年，可在每周回顾中删除）、小游戏进度、偏好和可选搜索历史保存在浏览器存储中。上传的壁纸、日历缓存等使用
           IndexedDB。扩展还在本机保存搜索索引、待处理的收藏和提醒。网页版与扩展分别存储。
           扩展使用保存在本机浏览器中的密钥加密组件数据（包括常用文本和订阅地址）、项目、日历缓存和自动备份。密钥随浏览器配置保存，不能防止他人使用已解锁的浏览器查看内容。桌面布局、设置、后台索引、收件箱、提醒和网页版存储不受这层加密保护。请勿在常用文本中保存密码或密钥。
         </p>
@@ -131,6 +131,9 @@
             热搜默认在点击后打开目标网站。GitHub 新星组件按所选时间范围请求 GitHub 公开仓库搜索结果，汇率由 Frankfurter 提供。内置一言和图标库在本机运行。翻译组件使用浏览器内置的本机翻译，首次使用某种语言时由浏览器下载语言包，文字不上传。点「在网页里翻译」时，文字会发给所选的 Google、Bing 或 DeepL。二维码、随机密码和文本工具在本机运行，密码和文本工具中的内容不保存。
           </li>
           <li>
+            桌面上有 AI 资讯组件时（默认首页包含），栖点会定时向 AIHOT（aihot.news）请求所选栏目的公开内容，只发送栏目和界面语言。删除组件后不再请求。
+          </li>
+          <li>
             查看或选择在线壁纸、网站图标时可能访问 Unsplash
             或你指定的网址。扩展用浏览器本机的网站图标接口，网页版对没有内置图标的网站默认显示文字。
           </li>
@@ -140,10 +143,10 @@
         </ul>
         <h2>同步、备份与删除</h2>
         <p>
-          跨设备同步默认关闭。主动开启后，浏览器同步服务会处理布局、网站、设置、待办、便签、倒数日、习惯打卡、城市和部分组件配置。旧版同步可能包含热榜地址，升级后再次同步会用不含该地址的配置更新云端。热榜地址、常用文本、搜索历史、项目、稍后读、小游戏进度、日历订阅、RSS 订阅、独立的自定义数据组件地址和本地上传图片不参与这项同步。关闭同步不会自动删除浏览器账户中已有的副本。
+          跨设备同步默认关闭。主动开启后，浏览器同步服务会处理布局、网站、设置、待办、便签、倒数日、习惯打卡、城市和部分组件配置。旧版同步可能包含热榜地址，升级后再次同步会用不含该地址的配置更新云端。热榜地址、常用文本、月薪、搜索历史、项目、稍后读、每周小结、已清除待办的完成记录、小游戏进度、日历订阅、RSS 订阅、独立的自定义数据组件地址和本地上传图片不参与这项同步。关闭同步不会自动删除浏览器账户中已有的副本。
         </p>
         <p>
-          数据保留到你修改、删除或清除相应存储时，部分记录可能仍在本地自动备份中。在设置的「数据」页可导出备份或清除本机数据。清除前请关闭其他栖点页面。浏览器同步副本需通过浏览器账户管理。普通 JSON 备份包含网址、项目、待办和便签，排除搜索记录、常用文本和自定义数据源（包括 RSS、日历订阅及热榜地址）。密码加密备份包含这些私人数据，可能带有访问令牌。两种备份均不含本地壁纸与日历文件。请妥善保管文件及密码，丢失密码无法恢复。卸载扩展前请按需备份。
+          数据保留到你修改、删除或清除相应存储时，部分记录可能仍在本地自动备份中。在设置的「数据」页可导出备份或清除本机数据。清除前请关闭其他栖点页面。浏览器同步副本需通过浏览器账户管理。普通 JSON 备份包含网址、项目、待办和便签，排除搜索记录、常用文本、月薪和自定义数据源（包括 RSS、日历订阅及热榜地址）。密码加密备份包含这些私人数据，可能带有访问令牌。两种备份均不含本地壁纸与日历文件。请妥善保管文件及密码，丢失密码无法恢复。卸载扩展前请按需备份。
         </p>
         <h2>数据使用承诺与联系</h2>
         <p>
@@ -172,7 +175,8 @@
         <h2>Your desktop</h2>
         <p>
           Browser storage holds your layout, links, icons, notes, tasks, calendars, projects,
-          reading list, focus records, habits, game progress, preferences and optional search
+          reading list, focus records, habits, weekly notes, records of cleared to-dos (kept for a year,
+          deletable in the weekly review), game progress, preferences and optional search
           history. IndexedDB stores uploads and calendar caches. The extension also keeps a local search index, pending saves
           and reminders. The web app has separate storage. The extension encrypts widget data (including snippets and feed URLs), projects, calendar caches and local snapshots
           with a key stored in this browser profile. Anyone using the unlocked profile can still view the data.
@@ -231,6 +235,11 @@
             device. Passwords and text entered in text tools are never saved.
           </li>
           <li>
+            While the AI news widget is on your desktop (the default home page includes it), Perch periodically requests public stories from AIHOT
+            (aihot.news), sending only the section and interface language. It stops when
+            you remove the widget.
+          </li>
+          <li>
             Online wallpapers and icons may contact Unsplash or URLs you specify. The extension uses
             local browser favicons. The web app defaults to text when no built-in icon is available.
           </li>
@@ -245,15 +254,15 @@
           Optional browser sync is off by default. If enabled, browser sync handles layout,
           shortcuts, settings, tasks, notes, countdowns, habits, city and selected widget settings.
           Older versions could sync chart URLs. The next sync after upgrading updates the remote configuration without those URLs.
-          Chart URLs, snippets, search history, projects, reading list,
-          game progress, calendar and RSS subscriptions, custom JSON widget endpoints and local
+          Chart URLs, snippets, monthly pay, search history, projects, reading list,
+          weekly notes, records of cleared to-dos, game progress, calendar and RSS subscriptions, custom JSON widget endpoints and local
           image uploads are excluded from this sync. Disabling sync does not erase existing remote copies.
         </p>
         <p>
           Records persist until edited, removed or cleared and may remain in local snapshots. Close
           other Perch tabs and use Settings → Data to export or clear local data. Manage remote
           copies in your browser account. Keep exported files private or delete them separately.
-          Plain JSON includes links, projects, tasks and notes. It excludes searches, snippets and
+          Plain JSON includes links, projects, tasks and notes. It excludes searches, snippets, monthly pay and
           custom sources including RSS, calendar, JSON and chart URLs. Password-encrypted backups include these
           private records and may contain tokens. Neither format includes local wallpapers or calendar files.
           Lost passwords cannot be recovered. Back up your data before uninstalling.
